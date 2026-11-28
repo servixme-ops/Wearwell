@@ -691,7 +691,7 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
       let r;try{r=await sb.functions.invoke(fn,{body:blob});}catch(e){r={error:e};}
       let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
       /* a long wait can drop the phone's connection even though the server finished: collect the finished artwork instead of failing */
-      if((!d||!(d.path||d.error))&&t0){for(let i=0;i<20&&!(d&&d.path);i++){await new Promise(z=>setTimeout(z,i?5000:1500));try{const c=await sb.rpc('photo_art_collect',{p_after:t0});if(c.data&&c.data.path)d={path:c.data.path};}catch(e){}}}
+      if((!d||!(d.path||d.error))&&t0){for(let i=0;i<50&&!(d&&d.path);i++){await new Promise(z=>setTimeout(z,i?5000:1500));try{const c=await sb.rpc('photo_art_collect',{p_after:t0});if(c.data&&c.data.path)d={path:c.data.path};}catch(e){}}}
       if(!d||!d.path)throw new Error((d&&d.error)||'Could not paint that picture. Try another one.');
       wait.remove();await onUse(d.path);
     }catch(e){wait.remove();toast(friendlyError(e),'err');}
@@ -1087,7 +1087,7 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>uploadPhoto(async path=>{await send_('ref','img:'+path);toast('Your photo is now an artwork to paint','ok');},{fn:'photo-art',max:1024,msg:'Painting your photo\u2026 this can take up to a minute'})},'Photo to artwork');
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>uploadPhoto(async path=>{await send_('ref','img:'+path);toast('Your photo is now an artwork to paint','ok');},{fn:'photo-art',max:1024,msg:'Painting your photo\u2026 this can take up to two minutes'})},'Photo to artwork');
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true)photoBtn.style.display='';}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Upload your artwork'),
         h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Upload an artwork (a flat, colourful illustration works best). We trace it into clean colour shapes, with guidelines and colours to paint on the canvas and print. Photo to artwork is coming soon.'),
