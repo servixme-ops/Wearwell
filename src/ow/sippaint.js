@@ -634,7 +634,7 @@ function flatten(c){const W=c.width,H=c.height,N=W*H,d=c.getContext('2d').getIma
     lab=o;}
   const out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d'),id=g.createImageData(W,H);
   for(let i=0;i<N;i++){const p=pal[lab[i]];id.data[i*4]=p[0];id.data[i*4+1]=p[1];id.data[i*4+2]=p[2];id.data[i*4+3]=255;}
-  g.putImageData(id,0,0);out._ok=true;return out;}
+  g.putImageData(id,0,0);out._ok=true;out._flat=true;return out;}
 function trCanvas(id,onLoad){const c=refCanvas(id,onLoad);
   if(!/^img:/.test(id||'')||!c._ok)return c;
   if(flatCache.has(id))return flatCache.get(id);
@@ -693,9 +693,28 @@ function guideCanvas(id,onLoad){
     for(let y=0;y<hh;y++)for(let x=0;x<w;x++){let gx=0,gy=0;for(let c=0;c<3;c++){gx+=at(x+1,y,c)-at(x-1,y,c);gy+=at(x,y+1,c)-at(x,y-1,c);}
       const m=Math.hypot(gx,gy);const k=y*w+x;mag[k]=m;gxs[k]=gx;gys[k]=gy;if(m>mx)mx=m;}
     const thr=Math.max(22,mx*.07),athr=Math.max(60,mx*.3),g=out.getContext('2d'),sx=CW/w,sy=CH/hh;
+    if(src._flat){
+      /* a painted picture is already flat colours: draw the true edges between colour areas (one thin line), and for thin dark strokes (brows, lashes, mouth line) draw the stroke itself rather than its two sides */
+      const W=src.width,H=src.height,N=W*H,fd=src.getContext('2d').getImageData(0,0,W,H).data,fx=CW/W,fy=CH/H;
+      const col=i=>fd[i*4]<<16|fd[i*4+1]<<8|fd[i*4+2];
+      const ink=new Uint8Array(N),thin=new Uint8Array(N);
+      for(let i=0;i<N;i++)ink[i]=(.299*fd[i*4]+.587*fd[i*4+1]+.114*fd[i*4+2])<70?1:0;
+      const runs=(len,at)=>{for(let a=0;a<len;){const k0=at(a);if(!ink[k0]){a++;continue;}let b=a;while(b<len&&ink[at(b)])b++;if(b-a<=6)for(let q=a;q<b;q++)thin[at(q)]=1;a=b;}};
+      for(let y=0;y<H;y++)runs(W,x=>y*W+x);
+      for(let x=0;x<W;x++)runs(H,y=>y*W+x);
+      const m=document.createElement('canvas');m.width=CW;m.height=CH;const mg=m.getContext('2d');mg.fillStyle='#4632c8';
+      const dot=(x,y)=>mg.fillRect(Math.round(x*fx),Math.round(y*fy),2,2);
+      for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){const i=y*W+x;
+        if(thin[i]){dot(x,y);continue;}
+        const r=i+1,dn=i+W;
+        if(col(i)!==col(r)&&!thin[r])dot(x+1,y);
+        if(col(i)!==col(dn)&&!thin[dn])dot(x,y+1);}
+      g.globalAlpha=.78;g.drawImage(m,0,0);g.globalAlpha=1;
+    }else{
     g.fillStyle='rgba(70,50,200,.55)';
     for(let y=1;y<hh-1;y++)for(let x=1;x<w-1;x++){const k=y*w+x,m=mag[k];if(m<thr)continue;
       g.fillRect(Math.round(x*sx-.5),Math.round(y*sy-.5),3,3);}
+    }
     /* arrows along the edges: the direction to sweep the brush */
     g.strokeStyle='#ff5a36';g.fillStyle='#ff5a36';g.lineWidth=4;g.lineCap='round';
     const cell=30;let n=0;
