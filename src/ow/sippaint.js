@@ -623,7 +623,7 @@ function flatten(c){const W=c.width,H=c.height,N=W*H,d=c.getContext('2d').getIma
   /* the colours that really make up the picture */
   const B=new Map();for(let i=0;i<N;i++){const r=a[i*3],g=a[i*3+1],b=a[i*3+2],k=(r>>4)<<8|(g>>4)<<4|(b>>4);let e=B.get(k);if(!e){e=[0,0,0,0];B.set(k,e);}e[0]+=r;e[1]+=g;e[2]+=b;e[3]++;}
   const arr=[...B.values()].map(e=>[e[0]/e[3],e[1]/e[3],e[2]/e[3],e[3]]).sort((x,y)=>y[3]-x[3]),pal=[];
-  for(const e of arr){if(e[3]<N*.0015)break;if(pal.every(p=>Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2])>((p[0]+p[1]+p[2])<260&&(e[0]+e[1]+e[2])<260?26:48)))pal.push(e);if(pal.length>=14)break;}
+  for(const e of arr){if(e[3]<N*.0015)break;if(pal.every(p=>Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2])>((p[0]+p[1]+p[2])<260&&(e[0]+e[1]+e[2])<260?26:34)))pal.push(e);if(pal.length>=16)break;}
   if(pal.length<3)return c;
   let lab=new Uint8Array(N);
   for(let i=0;i<N;i++){let b=0,bd=1e9;for(let k=0;k<pal.length;k++){const p=pal[k],e=(a[i*3]-p[0])**2+(a[i*3+1]-p[1])**2+(a[i*3+2]-p[2])**2;if(e<bd){bd=e;b=k;}}lab[i]=b;}
@@ -707,7 +707,7 @@ function guideCanvas(id,onLoad){
       const W=src.width,H=src.height,N=W*H,fd=src.getContext('2d').getImageData(0,0,W,H).data,fx=CW/W,fy=CH/H;
       const col=i=>fd[i*4]<<16|fd[i*4+1]<<8|fd[i*4+2];
       const ink=new Uint8Array(N),thin=new Uint8Array(N),TH=Math.round(W/66);
-      for(let i=0;i<N;i++)ink[i]=(.299*fd[i*4]+.587*fd[i*4+1]+.114*fd[i*4+2])<70?1:0;
+      for(let i=0;i<N;i++)ink[i]=(.299*fd[i*4]+.587*fd[i*4+1]+.114*fd[i*4+2])<85?1:0;
       const runs=(len,at)=>{for(let a=0;a<len;){const k0=at(a);if(!ink[k0]){a++;continue;}let b=a;while(b<len&&ink[at(b)])b++;if(b-a<=TH)for(let q=a;q<b;q++)thin[at(q)]=1;a=b;}};
       for(let y=0;y<H;y++)runs(W,x=>y*W+x);
       for(let x=0;x<W;x++)runs(H,y=>y*W+x);
