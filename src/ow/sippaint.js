@@ -17,7 +17,7 @@ function refPalette(id){
     const B=new Map(),same=(i,j)=>Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])<14;
     for(let y=0;y<hh-1;y++)for(let x=0;x<w-1;x++){const i=(y*w+x)*4;if(d[i+3]<200)continue;if(!same(i,i+4)||!same(i,i+w*4))continue;const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);let b=B.get(k);if(!b){b=[0,0,0,0];B.set(k,b);}b[0]+=d[i];b[1]+=d[i+1];b[2]+=d[i+2];b[3]++;}
     const arr=[...B.values()].map(b=>[b[0]/b[3],b[1]/b[3],b[2]/b[3],b[3]]).sort((a,b)=>b[3]-a[3]),out=[];
-    for(const a of arr){if(a[3]<30)break;if(out.every(o=>Math.hypot(o[0]-a[0],o[1]-a[1],o[2]-a[2])>40))out.push(a);if(out.length>=18)break;}
+    for(const a of arr){if(a[3]<30)break;if(out.every(o=>Math.hypot(o[0]-a[0],o[1]-a[1],o[2]-a[2])>((o[0]+o[1]+o[2])<260&&(a[0]+a[1]+a[2])<260?22:40)))out.push(a);if(out.length>=18)break;}
     const hex=a=>'#'+[a[0],a[1],a[2]].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
     const res=out.length>=3?out.map((a,i)=>['Colour '+(i+1),hex(a)]):COLS;
     /* only cache once the picture has really loaded (an uploaded image starts out blank) */
@@ -623,7 +623,7 @@ function flatten(c){const W=c.width,H=c.height,N=W*H,d=c.getContext('2d').getIma
   /* the colours that really make up the picture */
   const B=new Map();for(let i=0;i<N;i++){const r=a[i*3],g=a[i*3+1],b=a[i*3+2],k=(r>>4)<<8|(g>>4)<<4|(b>>4);let e=B.get(k);if(!e){e=[0,0,0,0];B.set(k,e);}e[0]+=r;e[1]+=g;e[2]+=b;e[3]++;}
   const arr=[...B.values()].map(e=>[e[0]/e[3],e[1]/e[3],e[2]/e[3],e[3]]).sort((x,y)=>y[3]-x[3]),pal=[];
-  for(const e of arr){if(e[3]<N*.0015)break;if(pal.every(p=>Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2])>48))pal.push(e);if(pal.length>=14)break;}
+  for(const e of arr){if(e[3]<N*.0015)break;if(pal.every(p=>Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2])>((p[0]+p[1]+p[2])<260&&(e[0]+e[1]+e[2])<260?26:48)))pal.push(e);if(pal.length>=14)break;}
   if(pal.length<3)return c;
   let lab=new Uint8Array(N);
   for(let i=0;i<N;i++){let b=0,bd=1e9;for(let k=0;k<pal.length;k++){const p=pal[k],e=(a[i*3]-p[0])**2+(a[i*3+1]-p[1])**2+(a[i*3+2]-p[2])**2;if(e<bd){bd=e;b=k;}}lab[i]=b;}
@@ -635,11 +635,20 @@ function flatten(c){const W=c.width,H=c.height,N=W*H,d=c.getContext('2d').getIma
   const out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d'),id=g.createImageData(W,H);
   for(let i=0;i<N;i++){const p=pal[lab[i]];id.data[i*4]=p[0];id.data[i*4+1]=p[1];id.data[i*4+2]=p[2];id.data[i*4+3]=255;}
   g.putImageData(id,0,0);out._ok=true;out._flat=true;return out;}
+const hiCache=new Map();
+/* a larger copy of a painted picture, used only to trace it (the normal copy stays small for drawing) */
+function hiCanvas(id,onLoad){
+  if(hiCache.has(id))return hiCache.get(id);
+  const c=document.createElement('canvas');c.width=640;c.height=800;const g=c.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,640,800);
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{const s=Math.max(640/im.width,800/im.height),dw=im.width*s,dh=im.height*s;g.imageSmoothingQuality='high';g.drawImage(im,(640-dw)/2,(800-dh)/2,dw,dh);c._ok=true;onLoad&&onLoad();};
+  im.src=publicUrl('room-images',id.slice(4));hiCache.set(id,c);return c;}
 function trCanvas(id,onLoad){const c=refCanvas(id,onLoad);
   if(!/^img:/.test(id||'')||!c._ok)return c;
   if(flatCache.has(id))return flatCache.get(id);
-  let r=c;try{if(isPainted(c))r=flatten(c);}catch(e){r=c;}
-  flatCache.set(id,r);return r;}
+  let r=c,wait=false;
+  try{if(isPainted(c)){const hi=hiCanvas(id,onLoad);if(hi._ok)r=flatten(hi);else wait=true;}}catch(e){r=c;}
+  if(!wait)flatCache.set(id,r);return r;}
 
 /* ---------------- colour numbers: each area of the picture gets the number of the swatch to paint it with ---------------- */
 const numCache=new Map();
@@ -652,7 +661,7 @@ function numberCanvas(id,onLoad){
   try{
     const PL=refPalette(id);if(PL===COLS||PL.length<3)return out;
     const rgb=PL.map(([n,c])=>{const v=parseInt(c.slice(1),16);return[v>>16,(v>>8)&255,v&255];});
-    const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,st=3,w=Math.floor(W/st),h2=Math.floor(H/st);
+    const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,st=Math.max(3,Math.round(W/133)),w=Math.floor(W/st),h2=Math.floor(H/st);
     const lab=new Int16Array(w*h2);
     for(let y=0;y<h2;y++)for(let x=0;x<w;x++){const i=((y*st+1)*W+(x*st+1))*4;let b=0,bd=1e9;for(let k=0;k<rgb.length;k++){const q=rgb[k],e=(d[i]-q[0])**2+(d[i+1]-q[1])**2+(d[i+2]-q[2])**2;if(e<bd){bd=e;b=k;}}lab[y*w+x]=b;}
     /* distance from each pixel to the edge of its own area (one breadth-first pass from every boundary pixel) */
@@ -697,19 +706,19 @@ function guideCanvas(id,onLoad){
       /* a painted picture is already flat colours: draw the true edges between colour areas (one thin line), and for thin dark strokes (brows, lashes, mouth line) draw the stroke itself rather than its two sides */
       const W=src.width,H=src.height,N=W*H,fd=src.getContext('2d').getImageData(0,0,W,H).data,fx=CW/W,fy=CH/H;
       const col=i=>fd[i*4]<<16|fd[i*4+1]<<8|fd[i*4+2];
-      const ink=new Uint8Array(N),thin=new Uint8Array(N);
+      const ink=new Uint8Array(N),thin=new Uint8Array(N),TH=Math.round(W/66);
       for(let i=0;i<N;i++)ink[i]=(.299*fd[i*4]+.587*fd[i*4+1]+.114*fd[i*4+2])<70?1:0;
-      const runs=(len,at)=>{for(let a=0;a<len;){const k0=at(a);if(!ink[k0]){a++;continue;}let b=a;while(b<len&&ink[at(b)])b++;if(b-a<=6)for(let q=a;q<b;q++)thin[at(q)]=1;a=b;}};
+      const runs=(len,at)=>{for(let a=0;a<len;){const k0=at(a);if(!ink[k0]){a++;continue;}let b=a;while(b<len&&ink[at(b)])b++;if(b-a<=TH)for(let q=a;q<b;q++)thin[at(q)]=1;a=b;}};
       for(let y=0;y<H;y++)runs(W,x=>y*W+x);
       for(let x=0;x<W;x++)runs(H,y=>y*W+x);
       const m=document.createElement('canvas');m.width=CW;m.height=CH;const mg=m.getContext('2d');mg.fillStyle='#4632c8';
-      const dot=(x,y)=>mg.fillRect(Math.round(x*fx),Math.round(y*fy),2,2);
+      const dot=(x,y)=>mg.fillRect(Math.round(x*fx-1),Math.round(y*fy-1),3,3);
       for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){const i=y*W+x;
         if(thin[i]){dot(x,y);continue;}
         const r=i+1,dn=i+W;
         if(col(i)!==col(r)&&!thin[r])dot(x+1,y);
         if(col(i)!==col(dn)&&!thin[dn])dot(x,y+1);}
-      g.globalAlpha=.78;g.drawImage(m,0,0);g.globalAlpha=1;
+      g.globalAlpha=.85;g.drawImage(m,0,0);g.globalAlpha=1;
     }else{
     g.fillStyle='rgba(70,50,200,.55)';
     for(let y=1;y<hh-1;y++)for(let x=1;x<w-1;x++){const k=y*w+x,m=mag[k];if(m<thr)continue;
