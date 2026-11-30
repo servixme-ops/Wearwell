@@ -13,7 +13,7 @@ function refPalette(id){
   if(!id)return COLS;if(palCache.has(id))return palCache.get(id);
   try{
     /* count only flat pixels (same colour as the pixel to the right and below) at full size, so thin white lines and tiny details are kept and edge blends are not */
-    const c=refCanvas(id),w=c.width,hh=c.height,g=c.getContext('2d'),d=g.getImageData(0,0,w,hh).data;
+    const c=trCanvas(id),w=c.width,hh=c.height,g=c.getContext('2d'),d=g.getImageData(0,0,w,hh).data;
     const B=new Map(),same=(i,j)=>Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])<14;
     for(let y=0;y<hh-1;y++)for(let x=0;x<w-1;x++){const i=(y*w+x)*4;if(d[i+3]<200)continue;if(!same(i,i+4)||!same(i,i+w*4))continue;const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);let b=B.get(k);if(!b){b=[0,0,0,0];B.set(k,b);}b[0]+=d[i];b[1]+=d[i+1];b[2]+=d[i+2];b[3]++;}
     const arr=[...B.values()].map(b=>[b[0]/b[3],b[1]/b[3],b[2]/b[3],b[3]]).sort((a,b)=>b[3]-a[3]),out=[];
@@ -599,10 +599,47 @@ function refCanvas(id,onLoad){
     if(!blank)return k;refCache.delete(id);}
   const c=document.createElement('canvas');c.width=400;c.height=500;const g=c.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,400,500);
   if(/^ref:/.test(id||'')){const f=REFDRAW[id.slice(4)];if(f)try{f(g,400,500);}catch(e){}refCache.set(id,c);}
-  else if(/^img:/.test(id||'')){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const s=Math.max(400/im.width,500/im.height),dw=im.width*s,dh=im.height*s;g.drawImage(im,(400-dw)/2,(500-dh)/2,dw,dh);onLoad&&onLoad();};im.src=publicUrl('room-images',id.slice(4));refCache.set(id,c);}
+  else if(/^img:/.test(id||'')){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const s=Math.max(400/im.width,500/im.height),dw=im.width*s,dh=im.height*s;g.drawImage(im,(400-dw)/2,(500-dh)/2,dw,dh);c._ok=true;onLoad&&onLoad();};im.src=publicUrl('room-images',id.slice(4));refCache.set(id,c);}
   return c;
 }
 
+
+
+/* ---------------- painted pictures: smooth the grain and soft shading into flat colours before the guide and the numbers are made ----------------
+   A flat traced picture is left alone. A painted one (AI artwork with paper grain and soft shadows) would give double lines, scribbles and unnumbered patches. */
+const flatCache=new Map();
+function isPainted(c){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,B=new Map();
+  for(let i=0;i<d.length;i+=4){const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);B.set(k,(B.get(k)||0)+1);}
+  let n=0;B.forEach(v=>{if(v>=w*h*.001)n++;});return n>24;}
+function flatten(c){const W=c.width,H=c.height,N=W*H,d=c.getContext('2d').getImageData(0,0,W,H).data;
+  let a=new Float32Array(N*3);for(let i=0;i<N;i++){a[i*3]=d[i*4];a[i*3+1]=d[i*4+1];a[i*3+2]=d[i*4+2];}
+  /* edge-keeping blur: a pixel is averaged only with neighbours of a similar colour, so grain goes and outlines stay sharp */
+  const blur=(src,R,S)=>{const o=new Float32Array(N*3);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*3;let r=0,g=0,b=0,ws=0;
+      for(let dy=-R;dy<=R;dy++){const yy=Math.min(H-1,Math.max(0,y+dy));for(let dx=-R;dx<=R;dx++){const xx=Math.min(W-1,Math.max(0,x+dx)),j=(yy*W+xx)*3,dr=src[j]-src[i],dg=src[j+1]-src[i+1],db=src[j+2]-src[i+2],w=1/(1+(dr*dr+dg*dg+db*db)/S);r+=src[j]*w;g+=src[j+1]*w;b+=src[j+2]*w;ws+=w;}}
+      o[i]=r/ws;o[i+1]=g/ws;o[i+2]=b/ws;}
+    return o;};
+  a=blur(a,2,500);a=blur(a,1,700);
+  /* the colours that really make up the picture */
+  const B=new Map();for(let i=0;i<N;i++){const r=a[i*3],g=a[i*3+1],b=a[i*3+2],k=(r>>4)<<8|(g>>4)<<4|(b>>4);let e=B.get(k);if(!e){e=[0,0,0,0];B.set(k,e);}e[0]+=r;e[1]+=g;e[2]+=b;e[3]++;}
+  const arr=[...B.values()].map(e=>[e[0]/e[3],e[1]/e[3],e[2]/e[3],e[3]]).sort((x,y)=>y[3]-x[3]),pal=[];
+  for(const e of arr){if(e[3]<N*.0015)break;if(pal.every(p=>Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2])>48))pal.push(e);if(pal.length>=14)break;}
+  if(pal.length<3)return c;
+  let lab=new Uint8Array(N);
+  for(let i=0;i<N;i++){let b=0,bd=1e9;for(let k=0;k<pal.length;k++){const p=pal[k],e=(a[i*3]-p[0])**2+(a[i*3+1]-p[1])**2+(a[i*3+2]-p[2])**2;if(e<bd){bd=e;b=k;}}lab[i]=b;}
+  /* lone specks take the colour all their neighbours share (thin lines two pixels wide stay) */
+  for(let it=0;it<2;it++){const o=new Uint8Array(lab),cnt=new Uint8Array(pal.length);
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const k=y*W+x;cnt.fill(0);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dy||dx)cnt[lab[k+dy*W+dx]]++;
+      let b=lab[k],bc=0;for(let j=0;j<cnt.length;j++)if(cnt[j]>bc){bc=cnt[j];b=j;}if(bc>=7&&b!==lab[k])o[k]=b;}
+    lab=o;}
+  const out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d'),id=g.createImageData(W,H);
+  for(let i=0;i<N;i++){const p=pal[lab[i]];id.data[i*4]=p[0];id.data[i*4+1]=p[1];id.data[i*4+2]=p[2];id.data[i*4+3]=255;}
+  g.putImageData(id,0,0);out._ok=true;return out;}
+function trCanvas(id,onLoad){const c=refCanvas(id,onLoad);
+  if(!/^img:/.test(id||'')||!c._ok)return c;
+  if(flatCache.has(id))return flatCache.get(id);
+  let r=c;try{if(isPainted(c))r=flatten(c);}catch(e){r=c;}
+  flatCache.set(id,r);return r;}
 
 /* ---------------- colour numbers: each area of the picture gets the number of the swatch to paint it with ---------------- */
 const numCache=new Map();
@@ -611,7 +648,7 @@ function numberCanvas(id,onLoad){
   const key=id||'';if(numCache.has(key))return numCache.get(key);
   const out=document.createElement('canvas');out.width=CW;out.height=CH;numCache.set(key,out);
   if(!id)return out;
-  const src=refCanvas(id,()=>{numCache.delete(key);palCache.delete(id);onLoad&&onLoad();});
+  const src=trCanvas(id,()=>{numCache.delete(key);palCache.delete(id);onLoad&&onLoad();});
   try{
     const PL=refPalette(id);if(PL===COLS||PL.length<3)return out;
     const rgb=PL.map(([n,c])=>{const v=parseInt(c.slice(1),16);return[v>>16,(v>>8)&255,v&255];});
@@ -647,7 +684,7 @@ function guideCanvas(id,onLoad){
   const key=id||'';if(guideCache.has(key))return guideCache.get(key);
   const out=document.createElement('canvas');out.width=CW;out.height=CH;guideCache.set(key,out);
   if(!id)return out;
-  const src=refCanvas(id,()=>{guideCache.delete(key);onLoad&&onLoad();});
+  const src=trCanvas(id,()=>{guideCache.delete(key);onLoad&&onLoad();});
   try{
     const w=256,hh=320,t=document.createElement('canvas');t.width=w;t.height=hh;const tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,0,0,w,hh);
     const d=tg.getImageData(0,0,w,hh).data;
@@ -680,7 +717,7 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
   const fi=h('input',{type:'file',accept:'image/*',style:{display:'none'}});document.body.append(fi);
   fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.remove();if(!f)return;
     if(!/^image\//.test(f.type)){toast('That is not a picture.','err');return;}
-    const wait=h('div',{class:'pt-trace-wait'},spinner('Painting your picture…'));document.body.append(wait);
+    const wait=h('div',{class:'pt-trace-wait'},spinner(fn==='photo-art'?'Sending your photo…':'Tracing your picture…'));document.body.append(wait);
     try{
       const u=URL.createObjectURL(f);
       const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Could not open that picture. Try a JPG or PNG.'));i.src=u;});
@@ -690,8 +727,14 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
       let t0=null;if(fn==='photo-art'){try{const c=await sb.rpc('photo_art_collect',{p_after:null});t0=c.data&&c.data.now;}catch(e){}}
       let r;try{r=await sb.functions.invoke(fn,{body:blob});}catch(e){r={error:e};}
       let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
-      /* a long wait can drop the phone's connection even though the server finished: collect the finished artwork instead of failing */
-      if((!d||!(d.path||d.error))&&t0){for(let i=0;i<50&&!(d&&d.path);i++){await new Promise(z=>setTimeout(z,i?5000:1500));try{const c=await sb.rpc('photo_art_collect',{p_after:t0});if(c.data&&c.data.path)d={path:c.data.path};}catch(e){}}}
+      if(fn==='photo-art'){
+        if(d&&d.error)throw new Error(d.error);
+        let job=d&&d.job;
+        /* the reply was lost on the way back: look for the job the server has just started */
+        if(!job&&t0){for(let i=0;i<6&&!job;i++){await new Promise(z=>setTimeout(z,i?3000:1000));try{const q=await sb.from('photo_artworks').select('id').eq('user_id',Auth.user.id).gt('created_at',t0).order('created_at',{ascending:false}).limit(1);if(q.data&&q.data[0])job=q.data[0].id;}catch(e){}}}
+        if(!job)throw new Error('Could not start painting that picture. Try again.');
+        wait.remove();photoArtStarted(job);return;
+      }
       if(!d||!d.path)throw new Error((d&&d.error)||'Could not paint that picture. Try another one.');
       wait.remove();await onUse(d.path);
     }catch(e){wait.remove();toast(friendlyError(e),'err');}
@@ -773,6 +816,87 @@ async function myArtworks(){
     const r=await sb.from('paint_artworks').select('id,image_path,title,space_title,created_at').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);
     if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No artworks yet','Finish a painting in a Gist & Paint space and save it here.'));return;}
     body.replaceChildren(h('div',{class:'pt-gg'},r.data.map(a=>h('div',{class:'pt-gc',role:'button',tabindex:'0','aria-label':'Open artwork',style:{cursor:'pointer'},onclick:()=>openArtwork(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:a.title||'Artwork',loading:'lazy'}),h('div',{class:'pt-gw'},h('div',null,h('b',null,a.space_title||'Gist & Paint'),h('span',null,new Date(a.created_at).toLocaleDateString())))))));
+  });
+}
+
+/* ---------------- photo to artwork: painted in the background, saved to your profile, you are told when it is ready ---------------- */
+let paRefresh=null,paTold=new Set(),paTrack=new Set();
+async function pushAsk(){try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return false;
+  const perm=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;if(perm!=='granted')return false;
+  const k=await sb.rpc('push_public_key');const key=k.data;if(!key)return false;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub){const pd='='.repeat((4-key.length%4)%4),a=atob((key+pd).replace(/-/g,'+').replace(/_/g,'/'));sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(a,c=>c.charCodeAt(0))});}
+  const j=sub.toJSON();await sb.rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});return true;
+}catch(e){return false;}}
+function photoArtStarted(job){
+  toast('Painting started. You can leave the app. We will tell you when it is ready, and it will be saved in Me \u203a My photo artworks.','ok');
+  try{pushAsk();}catch(e){}
+  paRefresh&&paRefresh();trackJob(job);
+}
+async function trackJob(job){
+  if(!job||paTrack.has(job))return;paTrack.add(job);const t0=Date.now();
+  for(let i=0;i<110&&Date.now()-t0<9*60000;i++){
+    await new Promise(z=>setTimeout(z,i<5?4000:6000));
+    let q;try{q=await sb.from('photo_artworks').select('status,error').eq('id',job).maybeSingle();}catch(e){continue;}
+    const r=q&&q.data;if(!r){break;}
+    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready. Open Me \u203a My photo artworks.','ok');paRefresh&&paRefresh();break;}
+    if(r.status==='failed'){paTold.add(job);toast(r.error||'We could not paint that photo.','err');paRefresh&&paRefresh();break;}
+  }
+  paTrack.delete(job);
+}
+/* when the app opens or comes back to the front: tell about finished pictures and keep watching unfinished ones */
+async function photoArtCheck(){
+  if(!Auth.user)return;
+  let q;try{q=await sb.from('photo_artworks').select('id,status,error,seen,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(20);}catch(e){return;}
+  const rows=(q&&q.data)||[];
+  rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000).forEach(r=>trackJob(r.id));
+  const fresh=rows.filter(r=>r.status!=='working'&&!r.seen&&!paTold.has(r.id));
+  if(fresh.length){fresh.forEach(r=>paTold.add(r.id));const ok=fresh.filter(r=>r.status==='done').length;
+    toast(ok?(ok>1?ok+' photo artworks are ready.':'Your photo artwork is ready.')+' Open Me \u203a My photo artworks.':(fresh[0].error||'We could not paint that photo.'),ok?'ok':'err');}
+}
+function openPhotoArt(a){
+  const url=publicUrl('room-images',a.image_path);
+  sheet('Photo artwork',(body,close)=>{
+    const img=h('img',{src:url,alt:'Photo artwork',style:{width:'100%',maxHeight:'62vh',objectFit:'contain',borderRadius:'10px',background:'#fffdf8',display:'block'}});
+    const save=h('button',{class:'btn coral block',style:{marginTop:'8px'}},'Save to my phone');
+    save.onclick=()=>guard(save,async()=>{const blob=await (await fetch(url)).blob();download(blob,'openwalls-photo-artwork.jpg');});
+    const del=h('button',{class:'btn block',style:{marginTop:'8px',color:'#d33'}},'Delete this artwork');
+    del.onclick=async()=>{if(!(await confirmBox('Delete this artwork?','It will be removed from My photo artworks for good.','Delete',true)))return;
+      guard(del,async()=>{const r=await sb.from('photo_artworks').delete().eq('id',a.id).eq('user_id',Auth.user.id).select('id');if(r.error)throw r.error;if(!(r.data||[]).length)throw new Error('Could not delete that artwork');
+        try{await sb.storage.from('room-images').remove([a.image_path]);}catch(e){}
+        close();toast('Artwork deleted','ok');paRefresh&&paRefresh();});};
+    body.append(img,h('p',{class:'f-hint',style:{margin:'8px 0'}},new Date(a.created_at).toLocaleString()+' \u00b7 To paint it with friends, the host can pick it in Studio \u203a From my photo artworks.'),save,del);
+  });
+}
+function myPhotoArt(){
+  sheet('My photo artworks',async(body,close)=>{
+    const draw=async()=>{
+      const r=await sb.from('photo_artworks').select('id,status,image_path,error,created_at').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);
+      if(r.error){body.replaceChildren(empty('Could not load your artworks',friendlyError(r.error)));return;}
+      const rows=r.data||[];const parts=[];
+      const make=h('button',{class:'btn small coral',style:{display:'none',marginBottom:'10px'},onclick:()=>{close();uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork');
+      sb.rpc('app_flags_get').then(f=>{if(f.data&&f.data.photo_art===true)make.style.display='';}).catch(()=>{});
+      parts.push(make);
+      if('Notification' in window&&Notification.permission==='default')parts.push(h('button',{class:'btn small',style:{margin:'0 0 10px 6px'},onclick:async e=>{const ok=await pushAsk();toast(ok?'Notifications are on':'Notifications are off for this app','ok');e.target.remove();}},'Tell me when it is ready'));
+      if(!rows.length)parts.push(empty('No photo artworks yet','Turn a photo into an Afrocentric retro pop artwork. It is painted in the background and saved here.'));
+      else parts.push(h('div',{class:'pt-gg'},rows.map(a=>{
+        if(a.status==='working'){const stale=Date.now()-new Date(a.created_at).getTime()>9*60000;return h('div',{class:'pt-gc',style:{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'120px',textAlign:'center',padding:'8px'}},stale?h('span',{class:'f-hint'},'Did not finish'):h('div',null,spinner('Painting\u2026')));}
+        if(a.status==='failed')return h('div',{class:'pt-gc',style:{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:'120px',textAlign:'center',padding:'8px',gap:'6px'}},h('span',{class:'f-hint'},a.error||'Could not paint that photo'),h('button',{class:'btn small',onclick:async()=>{await sb.from('photo_artworks').delete().eq('id',a.id).eq('user_id',Auth.user.id);draw();}},'Remove'));
+        return h('div',{class:'pt-gc',role:'button',tabindex:'0','aria-label':'Open artwork',style:{cursor:'pointer'},onclick:()=>openPhotoArt(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:'Photo artwork',loading:'lazy'}),h('div',{class:'pt-gw'},h('div',null,h('span',null,new Date(a.created_at).toLocaleDateString()))));})));
+      body.replaceChildren(...parts);
+      try{await sb.rpc('photo_art_seen');}catch(e){}
+    };
+    body.append(spinner());paRefresh=()=>{if(body.isConnected)draw();};await draw();
+  });
+}
+/* host picks one of their saved photo artworks as the picture everyone paints */
+function pickPhotoArt(onPick){
+  sheet('From my photo artworks',async(body,close)=>{
+    body.append(spinner());
+    const r=await sb.from('photo_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60);
+    if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No photo artworks yet','Make one with Photo to artwork. It will be saved here when it is ready.'));return;}
+    body.replaceChildren(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Tap an artwork to paint it in this session.'),h('div',{class:'pt-gg'},r.data.map(a=>h('button',{class:'pt-gc',style:{padding:0},'aria-label':'Photo artwork',onclick:()=>{close();onPick(a.image_path);}},h('img',{src:publicUrl('room-images',a.image_path),alt:'Photo artwork',loading:'lazy'})))));
   });
 }
 
@@ -1087,12 +1211,14 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>uploadPhoto(async path=>{await send_('ref','img:'+path);toast('Your photo is now an artwork to paint','ok');},{fn:'photo-art',max:1024,msg:'Painting your photo\u2026 this can take up to two minutes'})},'Photo to artwork');
-      sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true)photoBtn.style.display='';}).catch(()=>{});
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>uploadPhoto(()=>{},{fn:'photo-art',max:1024})},'Photo to artwork');
+      const myPhotoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>pickPhotoArt(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');})},'From my photo artworks');
+      sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';myPhotoBtn.style.display='';}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Upload your artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Upload an artwork (a flat, colourful illustration works best). We trace it into clean colour shapes, with guidelines and colours to paint on the canvas and print. Photo to artwork is coming soon.'),
+        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Upload an artwork (a flat, colourful illustration works best). We trace it into clean colour shapes, with guidelines and colours to paint on the canvas and print.'),
         h('button',{class:'btn small coral',onclick:()=>uploadPhoto(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');})},'Upload your artwork'),
-        photoBtn,
+        h('p',{class:'f-hint',style:{margin:'12px 0 6px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready and save it in Me \u203a My photo artworks.'),
+        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,myPhotoBtn),
         h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Painting countdown (Premium)'),h('p',{class:'f-hint',style:{margin:'0 0 6px'}},'Starts now and ends painting for everyone. The first painter to mark Completed wins the Fastest finisher award.'),tmRow,
@@ -1131,5 +1257,5 @@ function attach(R,ctx){
     async finalSave(){ctx.final=true;await saveNow();},
     destroy(){dead=true;document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
-return{attach,galleryView,myArtworks,PC,REFS,guideCanvas,refCanvas,refPalette};
+return{attach,galleryView,myArtworks,myPhotoArt,photoArtCheck,PC,REFS,guideCanvas,refCanvas,refPalette};
 })();

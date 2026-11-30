@@ -230,6 +230,7 @@ async function meView(){
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       h('button',{onclick:()=>OWPaint.myArtworks()},icon('cam'),h('span',{class:'grow'},'My artworks')),
+      h('button',{onclick:()=>OWPaint.myPhotoArt()},icon('cam'),h('span',{class:'grow'},'My photo artworks')),
       h('button',{onclick:()=>go('#/ads')},icon('megaphone'),h('span',{class:'grow'},'Advertise on OpenWalls')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
@@ -697,7 +698,7 @@ function introBuild(){
   const S=[
     {t:'Anyone can make art',d:'No painting experience? No problem. Pick up a brush, explore your creativity and have fun. Making art has never been this easy.',
      art:`<rect x="26" y="14" width="148" height="104" rx="8" fill="#fffdf8" stroke="${C.i}" stroke-width="4"/><path d="M42 94c18-40 34 10 52-26s32 6 48-18" stroke="${C.c}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M44 62c20-22 32 12 54-10" stroke="${C.b}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="132" cy="94" r="12" fill="${C.s}"/><circle cx="62" cy="38" r="8" fill="${C.m}"/><path d="M150 138l26-46" stroke="#8a6b4a" stroke-width="9" stroke-linecap="round"/><path d="M146 146c-6 0-10-5-8-10 4-2 12 0 12 6z" fill="${C.k}"/>`},
-    {t:'Paint in the studio',d:'Paint artworks in the studio, or submit a photo and get an Afrocentric retro pop art picture you can paint. Photo to art is coming soon.',
+    {t:'Paint in the studio',d:'Paint artworks in the studio, or turn a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready and keep it in Me \u203a My photo artworks.',
      art:`<rect x="14" y="16" width="86" height="108" rx="8" fill="#fffdf8" stroke="${C.i}" stroke-width="4"/><circle cx="57" cy="52" r="14" fill="${C.s}"/><path d="M30 118c4-26 20-32 27-32s23 6 27 32z" fill="${C.v}"/><path d="M108 70h22m-8-8l8 8-8 8" stroke="${C.i}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="138" y="30" width="50" height="80" rx="6" fill="${C.c}"/><circle cx="163" cy="58" r="12" fill="${C.s}"/><path d="M146 106c2-18 10-22 17-22s15 4 17 22z" fill="${C.i}"/>`},
     {t:'Your strokes make it special',d:'Every imperfect line, colour and brushstroke makes your artwork unique. It is not about perfection; it is about making something that is yours.',
      art:`<rect x="24" y="18" width="152" height="104" rx="8" fill="#fffdf8" stroke="${C.i}" stroke-width="4"/><path d="M40 52c12-14 22 12 34-2s20-8 28 4" stroke="${C.v}" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M42 84c14 10 22-14 38-4s26 12 40-6" stroke="${C.c}" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M118 40c6-8 16-6 18 2s-8 14-18 22c-10-8-20-14-18-22s12-10 18-2z" fill="${C.k}" transform="translate(16 -2) scale(.8)"/><circle cx="150" cy="92" r="9" fill="${C.s}"/><circle cx="46" cy="104" r="6" fill="${C.m}"/>`},
@@ -742,6 +743,7 @@ function route(){
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());
   if(hs==='scheduled')return Spaces.scheduledPage();
+  if(hs==='photo-art'){history.replaceState(null,'','#/me');meView();setTimeout(()=>{try{OWPaint.myPhotoArt();}catch(e){}},200);return;}
   if(hs==='plans')return OWPlans.pricingPage();
   if(hs==='paint'){history.replaceState(null,'','#/discover');return discoverView();}
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
@@ -759,10 +761,11 @@ window.addEventListener('hashchange',route);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|space\/)/.test(App.route))route();});
   Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
     if(Auth.user&&window.OWA&&OWA.prefetch){let g='f';try{g=(JSON.parse(localStorage.getItem('ow_avatar')||'{}').g)||'f';}catch(e){}OWA.prefetch([g]);setTimeout(()=>OWA.prefetch(['m','f']),5000);}
-    refreshUnread();onboard();ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));}).catch(()=>route());
+    refreshUnread();onboard();setTimeout(()=>{try{OWPaint.photoArtCheck();}catch(e){}},1500);ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));}).catch(()=>route());
   Auth.on(ev=>{if(ev==='signin'){onboard();}if(ev==='signin')ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));});
   /* when the connection comes back, reload what is on screen by itself (never inside a room, editor, chat or space, where it would interrupt) */
   let wasOff=!navigator.onLine;
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{OWPaint.photoArtCheck();}catch(e){}}});
   window.addEventListener('offline',()=>{wasOff=true;});
   window.addEventListener('online',()=>{if(!wasOff&&!document.querySelector('.empty-state,.spin-wrap'))return;wasOff=false;
     setTimeout(()=>{if(!navigator.onLine)return;toast('Back online','ok');if(/^(edit|@|chat|space\/)/.test(App.route))return;try{route();refreshUnread();}catch(e){}},600);});
