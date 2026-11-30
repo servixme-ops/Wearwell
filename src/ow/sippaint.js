@@ -1214,10 +1214,8 @@ function attach(R,ctx){
       const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>uploadPhoto(()=>{},{fn:'photo-art',max:1024})},'Photo to artwork');
       const myPhotoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>pickPhotoArt(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');})},'From my photo artworks');
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';myPhotoBtn.style.display='';}}).catch(()=>{});
-      const upBox=h('div',{class:'pt-up'},h('b',null,'Upload your artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Upload an artwork (a flat, colourful illustration works best). We trace it into clean colour shapes, with guidelines and colours to paint on the canvas and print.'),
-        h('button',{class:'btn small coral',onclick:()=>uploadPhoto(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');})},'Upload your artwork'),
-        h('p',{class:'f-hint',style:{margin:'12px 0 6px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready and save it in Me \u203a My photo artworks.'),
+      const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
+        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready and save it in Me \u203a My photo artworks.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,myPhotoBtn),
         h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
