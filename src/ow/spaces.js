@@ -307,10 +307,11 @@ async function room(id){
       const sw=(list,get,set,lab)=>{const w=h('div',{class:'chips'});const draw=()=>w.replaceChildren(...list.map(([c,n])=>h('button',{class:'sp-sw'+(get()===c?' on':''),style:{background:c||'linear-gradient(135deg,#ddd,#999)'},'aria-label':lab+' '+n,title:n,onclick:()=>{set(c);draw();}})));draw();return w;};
       const tt=h('input',{type:'text',maxlength:'80',value:D.space.title||'','aria-label':'Space title'});
       const dd=h('textarea',{rows:'3',maxlength:'400','aria-label':'Space description'});dd.value=D.space.description||'';
-      const sg=h('input',{type:'text',maxlength:'18',value:cur.sign||'',placeholder:'Gist & Paint','aria-label':'Neon sign text'});
+      const lim=(inp,max,msg)=>{const n=h('div',{class:'f-hint',style:{color:'#d33',margin:'4px 0 0',display:'none'}},msg);let was=false;const chk=()=>{const at=inp.value.length>=max;n.style.display=at?'':'none';if(at&&!was)toast(msg,'err');was=at;};inp.addEventListener('input',chk);return n;};
+      const sg=h('input',{type:'text',maxlength:'30',value:cur.sign||'',placeholder:'Gist & Paint','aria-label':'Neon sign text'});
       const tg=h('input',{type:'text',maxlength:'32',value:cur.tag||'',placeholder:'Create \u00b7 Gist \u00b7 Connect','aria-label':'Neon sign description'});
       b.append(h('p',{class:'tag',style:{marginBottom:'10px'}},'Premium look for this Gist & Paint space. Everyone in the space sees it.'),
-        h('div',{class:'f-label'},'Neon sign text'),sg,h('div',{class:'f-label',style:{marginTop:'10px'}},'Neon sign description'),tg,h('div',{class:'f-hint',style:{margin:'4px 0 10px'}},'Leave blank to keep the default words.'),
+        h('div',{class:'f-label'},'Neon sign text'),sg,lim(sg,30,'That is the most the sign can show (30 letters). You cannot add more.'),h('div',{class:'f-label',style:{marginTop:'10px'}},'Neon sign description'),tg,lim(tg,32,'That is the most the description can show (32 letters). You cannot add more.'),h('div',{class:'f-hint',style:{margin:'4px 0 10px'}},'Leave blank to keep the default words.'),
         h('div',{class:'f-label'},'Space title'),tt,h('div',{class:'f-label',style:{marginTop:'10px'}},'Description'),dd,
         h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Plants'),(()=>{const w=h('div',{class:'chips'});const dr=()=>w.replaceChildren(...PLC.map(([k,n])=>h('button',{class:'chip'+(plant===k?' on':''),onclick:()=>{plant=k;dr();}},n)));dr();return w;})(),
         h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Background colour'),sw(BGC,()=>bg,v=>bg=v,'Background'),
