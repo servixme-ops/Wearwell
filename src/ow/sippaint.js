@@ -848,7 +848,8 @@ async function myArtworks(){
 }
 
 /* ---------------- photo to artwork: painted in the background, saved to your profile, you are told when it is ready ---------------- */
-let paRefresh=null,paTold=new Set(),paTrack=new Set();
+let paRefresh=null,paTold=new Set(),paTrack=new Set();const paWatch=new Set();
+function paPing(){try{paRefresh&&paRefresh();}catch(e){}paWatch.forEach(f=>{try{f();}catch(e){}});}
 async function pushAsk(){try{
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return false;
   const perm=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;if(perm!=='granted')return false;
@@ -860,7 +861,7 @@ async function pushAsk(){try{
 function photoArtStarted(job){
   toast('Painting started. You can leave the app. We will tell you when it is ready, and it will be saved in Me \u203a My photo artworks.','ok');
   try{pushAsk();}catch(e){}
-  paRefresh&&paRefresh();trackJob(job);
+  paPing();trackJob(job);
 }
 async function trackJob(job){
   if(!job||paTrack.has(job))return;paTrack.add(job);const t0=Date.now();
@@ -868,8 +869,8 @@ async function trackJob(job){
     await new Promise(z=>setTimeout(z,i<5?4000:6000));
     let q;try{q=await sb.from('photo_artworks').select('status,error').eq('id',job).maybeSingle();}catch(e){continue;}
     const r=q&&q.data;if(!r){break;}
-    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready. Open Me \u203a My photo artworks.','ok');paRefresh&&paRefresh();break;}
-    if(r.status==='failed'){paTold.add(job);toast(r.error||'We could not paint that photo.','err');paRefresh&&paRefresh();break;}
+    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready. Open Me \u203a My photo artworks.','ok');paPing();break;}
+    if(r.status==='failed'){paTold.add(job);toast(r.error||'We could not paint that photo.','err');paPing();break;}
   }
   paTrack.delete(job);
 }
@@ -893,7 +894,7 @@ function openPhotoArt(a){
     del.onclick=async()=>{if(!(await confirmBox('Delete this artwork?','It will be removed from My photo artworks for good.','Delete',true)))return;
       guard(del,async()=>{const r=await sb.from('photo_artworks').delete().eq('id',a.id).eq('user_id',Auth.user.id).select('id');if(r.error)throw r.error;if(!(r.data||[]).length)throw new Error('Could not delete that artwork');
         try{await sb.storage.from('room-images').remove([a.image_path]);}catch(e){}
-        close();toast('Artwork deleted','ok');paRefresh&&paRefresh();});};
+        close();toast('Artwork deleted','ok');paPing();});};
     body.append(img,h('p',{class:'f-hint',style:{margin:'8px 0'}},new Date(a.created_at).toLocaleString()+' \u00b7 To paint it with friends, the host can pick it in Studio \u203a From my photo artworks.'),save,del);
   });
 }
@@ -918,6 +919,25 @@ function myPhotoArt(){
     body.append(spinner());paRefresh=()=>{if(body.isConnected)draw();};await draw();
   });
 }
+/* progress and finished pictures shown inside the studio, so the host can paint a photo artwork on the canvas from there */
+function photoStatus(onPick){
+  const box=h('div',{style:{margin:'8px 0 0'}});let timer=null;
+  const draw=async()=>{
+    if(!box.isConnected){paWatch.delete(draw);clearTimeout(timer);return;}
+    clearTimeout(timer);
+    let q;try{q=await sb.from('photo_artworks').select('id,status,image_path,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).in('status',['working','done']).order('created_at',{ascending:false}).limit(8);}catch(e){return;}
+    const rows=(q&&q.data)||[];
+    const work=rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000);
+    const done=rows.filter(r=>r.status==='done').slice(0,3);
+    const els=[];
+    if(work.length)els.push(h('div',{style:{display:'flex',gap:'8px',alignItems:'center'}},spinner(),h('span',{class:'f-hint'},work.length>1?work.length+' photos are being painted. They will appear here when ready.':'Your photo is being painted. It will appear here when it is ready.')));
+    if(done.length)els.push(h('div',{class:'f-hint',style:{margin:'8px 0 4px'}},'Ready. Tap one to paint it on the canvas.'),h('div',{style:{display:'flex',gap:'8px'}},done.map(a=>h('button',{class:'pt-gc',style:{padding:0,width:'72px',flex:'0 0 auto'},'aria-label':'Paint this photo artwork',onclick:()=>onPick(a.image_path)},h('img',{src:publicUrl('room-images',a.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',display:'block'}})))));
+    box.replaceChildren(...els);
+    if(work.length)timer=setTimeout(draw,6000);
+  };
+  paWatch.add(draw);setTimeout(draw,0);return box;
+}
+
 /* host picks one of their saved photo artworks as the picture everyone paints */
 function pickPhotoArt(onPick){
   sheet('From my photo artworks',async(body,close)=>{
@@ -1245,6 +1265,7 @@ function attach(R,ctx){
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
         h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready and save it in Me \u203a My photo artworks.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,myPhotoBtn),
+        photoStatus(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');}),
         h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Painting countdown (Premium)'),h('p',{class:'f-hint',style:{margin:'0 0 6px'}},'Starts now and ends painting for everyone. The first painter to mark Completed wins the Fastest finisher award.'),tmRow,
