@@ -463,7 +463,7 @@ async function room(id){
     if(solo){v.classList.add('sp-solo');await rpc('space_join',{p_space:id}).catch(()=>{});}else await audio.connect(id);
     if(gone){try{await audio.close();}catch(e){}if(solo)rpc('space_leave',{p_space:id}).catch(()=>{});return;}
     connecting=false;connState='connected';
-    await tick();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();await initStage();if(gone)return;
+    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();
     pollT=setInterval(()=>{if(!document.hidden)tick();},3000);hbT=setInterval(hb,15000);chatT=setInterval(()=>{if(!document.hidden)chat();},3000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dead){tick();chat();hb();if(audio.room)audio.startPlayback();}});
     await chat();await syncMic();paintBanner();
@@ -556,7 +556,7 @@ function paintSection(){
         let sid=null;try{sid=await rpc('space_join_by_code',{p_code:c});}catch(e){toast(friendlyError(e),'err');return;}
         if(!sid){toast('That code did not match a live private session','err');return;}go('#/space/'+sid);});
       jb.onclick=run;inp.addEventListener('keydown',e=>{if(e.key==='Enter')run();});return h('div',{class:'code-row'},inp,jb);})(),
-    soloBlock(),inviteBox,liveH,list,schLink);
+    inviteBox,liveH,list,schLink,soloBlock());
   const pc=r=>{const hs=r.host&&typeof r.host==='object'?r.host:null,n=(r.speakers||0)+(r.listeners||0);
     return h('button',{class:'pn-card',onclick:()=>go('#/space/'+r.id)},
       h('div',{class:'pn-art'},h('span',{class:'pn-live'},h('i'),'LIVE'),h('span',{class:'pn-ic'},icon('palette')),h('span',{class:'pn-n'},icon('people'),String(n||1)+' in the room'),r.started_at?h('span',{class:'pn-left'},'\u23f1 '+leftTxt(r.started_at,r.minutes)):null),
