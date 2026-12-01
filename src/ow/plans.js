@@ -19,7 +19,6 @@ const OWPlans=(()=>{
   const FEATS={
     free:[['Up to 4 painters on easels, you included'],['Unlimited viewers'],['Shared live canvas'],['30-minute sessions'],['Painting reference pictures'],['Save, download in HD and share your artwork']],
     session:[['Up to 20 painters on easels for that session'],['Unlimited viewers'],['Pay once, no renewal'],['Co-host'],['Edit the neon sign words, space title and description, and change the background, chair and screen colours'],['Painting countdown and Fastest finisher award'],['Artwork voting in the gallery'],['Longer sessions, up to 2 hours']],
-    monthly:[['Every session you host, as many as you like'],['Up to 20 painters on easels in each'],['Unlimited viewers'],['Cancel any time, access lasts to the end of the paid month'],['Co-host'],['Edit the neon sign words, space title and description, and change the background, chair and screen colours'],['Painting countdown and Fastest finisher award'],['Artwork voting in the gallery'],['Longer sessions, up to 2 hours']]
   };
   const feats=k=>h('ul',{class:'pl-feats'},...FEATS[k].map(([t,soon])=>h('li',null,icon('check'),h('span',null,t),soon?h('em',{class:'pl-soon'},'Coming soon'):null)));
 
@@ -132,7 +131,7 @@ const OWPlans=(()=>{
     sheet(ok?'Payment received':st==='pending'?'Still checking':'Payment not completed',(b,c)=>{
       if(ok){
         const sess=d.kind==='session';
-        b.append(h('div',{class:'pl-ok'},icon('check')),h('h3',{class:'pl-h'},sess?'This session now has Premium':'Premium Monthly is active'),
+        b.append(h('div',{class:'pl-ok'},icon('check')),h('h3',{class:'pl-h'},'This session now has Premium'),
           h('p',{class:'pl-p'},sess?'You can seat up to 20 painters on easels in this session.':'Host as many sessions as you like, with up to 20 painters on easels in each.'),
           h('button',{class:'btn coral block',onclick:()=>{c();if(sess&&(d.space_id||(ret&&ret.space)))go('#/space/'+(d.space_id||ret.space));else go('#/me');}},sess?'Back to my session':'Done'));
         return;
@@ -162,22 +161,13 @@ const OWPlans=(()=>{
     sheet('My Gist & Paint Plan',async(b,c)=>{
       b.append(spinner());
       let m;try{m=await rpc('sp_my_plan');}catch(e){b.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
-      const sub=m.subscription,monthly=m.plan==='monthly',P=m.prices||{};
-      const stat=!sub?'Free':monthly?(sub.status==='cancelled'?'Cancelled, access continues':'Active'):'Expired';
-      const rows=[['Current plan',monthly?'Premium Monthly':'Free'],['Status',stat],['Painters per session',String(m.limit)+', you included'],['Premium sessions open',String((m.sessions||[]).length)]];
-      if(sub){rows.push([monthly?(sub.status==='cancelled'||!sub.auto_renew?'Access ends':'Next renewal'):'Expired on',dt(sub.current_period_end)]);}
+      const rows=[['Current plan','Free'],['Painters per session',String(m.limit)+', you included'],['Premium sessions open',String((m.sessions||[]).length)]];
       const el=[h('div',{class:'pl-me'},...rows.map(([k,v])=>h('div',{class:'pl-row'},h('span',null,k),h('b',null,v))))];
-      if(monthly&&sub){el.push(h('p',{class:'pl-small'},sub.status==='cancelled'?'Your plan will not renew. You keep Premium until '+dt(sub.current_period_end)+'.':sub.auto_renew?'Renews automatically each month until you cancel.':'This plan does not renew by itself. Pay again before '+dt(sub.current_period_end)+' to keep it.'));}
       if((m.sessions||[]).length){el.push(h('h4',{class:'pl-h4'},'Sessions with Premium'),h('div',{class:'list'},...m.sessions.map(s=>h('button',{onclick:()=>{c();go('#/space/'+s.space_id);}},h('span',{class:'grow'},s.title),h('span',{class:'tag'},s.status==='live'?'Live':'Scheduled')))));}
       el.push(h('h4',{class:'pl-h4'},'Payments'));
       const pay=m.payments||[];
-      el.push(pay.length?h('div',{class:'pl-pays'},...pay.map(p=>h('div',{class:'pl-pay'},h('div',null,h('b',null,(p.kind==='session'?'Premium Session':'Premium Monthly')+' · '+fmtKobo(p.amount_kobo)),h('span',null,dt(p.created_at)+(p.space_title?' · '+p.space_title:''))),h('em',{class:'pl-st '+p.status},p.status)))):h('p',{class:'pl-small'},'No payments yet.'));
-      const acts=[];
-      if(monthly&&sub&&sub.status!=='cancelled')acts.push(h('button',{class:'btn danger block',onclick:e=>guard(e.currentTarget,async()=>{
-        if(!await confirmBox('Cancel Premium Monthly?','It will not renew. You keep Premium until '+dt(sub.current_period_end)+'.','Cancel plan',true))return;
-        const d=await call({action:'cancel'});if(d.ok){toast('Your plan will not renew','ok');c();mySheet();}else toast(d.message||'Could not cancel right now.','err');})},'Cancel subscription'));
-      if(!monthly)acts.push(h('button',{class:'btn coral block',onclick:()=>{c();go('#/plans');}},'See plans'));
-      else acts.push(h('button',{class:'btn light block',onclick:()=>{c();go('#/plans');}},'See plans'));
+      el.push(pay.length?h('div',{class:'pl-pays'},...pay.map(p=>h('div',{class:'pl-pay'},h('div',null,h('b',null,'Premium Session'+' · '+fmtKobo(p.amount_kobo)),h('span',null,dt(p.created_at)+(p.space_title?' · '+p.space_title:''))),h('em',{class:'pl-st '+p.status},p.status)))):h('p',{class:'pl-small'},'No payments yet.'));
+      const acts=[h('button',{class:'btn coral block',onclick:()=>{c();go('#/plans');}},'See plans')];
       el.push(h('div',{class:'stack',style:{marginTop:'14px'}},...acts));
       b.replaceChildren(...el);
     });
