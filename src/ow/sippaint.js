@@ -745,24 +745,25 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
   const fi=h('input',{type:'file',accept:'image/*',style:{display:'none'}});document.body.append(fi);
   fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.remove();if(!f)return;
     if(!/^image\//.test(f.type)){toast('That is not a picture.','err');return;}
-    const wait=h('div',{class:'pt-trace-wait'},spinner(fn==='photo-art'?'Sending your photo…':'Tracing your picture…'));document.body.append(wait);
+    const wait=h('div',{class:'pt-trace-wait'},spinner(fn==='photo-art'?'Preparing your payment…':'Tracing your picture…'));document.body.append(wait);
     try{
       const u=URL.createObjectURL(f);
       const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Could not open that picture. Try a JPG or PNG.'));i.src=u;});
       const m=Math.min(1,maxPx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*m);c.height=Math.round(im.height*m);
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
       const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.88));if(!blob)throw new Error('Could not prepare the picture.');
-      let t0=null;if(fn==='photo-art'){try{const c=await sb.rpc('photo_art_collect',{p_after:null});t0=c.data&&c.data.now;}catch(e){}}
+      if(fn==='photo-art'){
+        /* paid per picture: save the photo, pay with Paystack, then painting starts when the person returns */
+        const site=(typeof CFG!=='undefined'&&CFG.site)||(location.origin+location.pathname);
+        let r;try{r=await sb.functions.invoke('photo-art-pay?action=init&cb='+encodeURIComponent(site+'?pa=1'),{body:blob});}catch(e){r={error:e};}
+        let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
+        if(d&&d.error)throw new Error(d.error);
+        if(!d||!d.authorization_url)throw new Error('Could not start the payment. Try again.');
+        try{sessionStorage.setItem('ow_pa_ret',JSON.stringify({space:paSpace||null,ref:d.reference}));}catch(e){}
+        location.href=d.authorization_url;return;
+      }
       let r;try{r=await sb.functions.invoke(fn,{body:blob});}catch(e){r={error:e};}
       let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
-      if(fn==='photo-art'){
-        if(d&&d.error)throw new Error(d.error);
-        let job=d&&d.job;
-        /* the reply was lost on the way back: look for the job the server has just started */
-        if(!job&&t0){for(let i=0;i<6&&!job;i++){await new Promise(z=>setTimeout(z,i?3000:1000));try{const q=await sb.from('photo_artworks').select('id').eq('user_id',Auth.user.id).gt('created_at',t0).order('created_at',{ascending:false}).limit(1);if(q.data&&q.data[0])job=q.data[0].id;}catch(e){}}}
-        if(!job)throw new Error('Could not start painting that picture. Try again.');
-        wait.remove();photoArtStarted(job);return;
-      }
       if(!d||!d.path)throw new Error((d&&d.error)||'Could not paint that picture. Try another one.');
       wait.remove();await onUse(d.path);
     }catch(e){wait.remove();toast(friendlyError(e),'err');}
@@ -858,6 +859,37 @@ async function pushAsk(){try{
   if(!sub){const pd='='.repeat((4-key.length%4)%4),a=atob((key+pd).replace(/-/g,'+').replace(/_/g,'/'));sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(a,c=>c.charCodeAt(0))});}
   const j=sub.toJSON();await sb.rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});return true;
 }catch(e){return false;}}
+let paSpace=null,paPrice=2000;
+/* back from Paystack: confirm the payment, then start painting that one paid picture */
+async function photoArtReturn(){
+  const p=new URLSearchParams(location.search),ref=p.get('reference')||p.get('trxref');
+  if(!ref||!/^OWPA-/.test(ref))return false;
+  history.replaceState(null,'',location.pathname+(location.hash||'#/me'));
+  try{sessionStorage.removeItem('ow_pa_ret');}catch(e){}
+  if(!Auth.user)await new Promise(r=>setTimeout(r,900));
+  if(!Auth.user)return true;
+  toast('Confirming your payment\u2026');
+  let paid=false;
+  for(let i=0;i<4&&!paid;i++){
+    if(i)await new Promise(z=>setTimeout(z,2500));
+    try{const r=await sb.functions.invoke('photo-art-pay?action=verify&reference='+encodeURIComponent(ref));paid=!!(r.data&&r.data.paid);}catch(e){}
+  }
+  if(!paid){toast('We could not confirm your payment yet. If you were charged, open the app again in a minute and your picture will start.','err');return true;}
+  await startPaid(ref);return true;
+}
+async function startPaid(ref){
+  let r;try{r=await sb.functions.invoke('photo-art?order='+encodeURIComponent(ref),{body:{}});}catch(e){r={error:e};}
+  let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
+  if(d&&d.job){photoArtStarted(d.job);return true;}
+  if(d&&d.not_paid)return false;
+  toast((d&&d.error)||'Could not start painting. Your payment is kept, open the app again to retry.','err');return false;
+}
+/* a paid picture that never started (the person left before it began) is started now */
+async function paidOpen(){
+  let q;try{q=await sb.rpc('photo_art_orders_open');}catch(e){return;}
+  const rows=(q&&q.data)||[];
+  for(const o of rows){const ref=o.reference;if(!ref||paTold.has('o'+ref))continue;paTold.add('o'+ref);await startPaid(ref);break;}
+}
 function photoArtStarted(job){
   toast('Painting started. You can leave the app. We will tell you when it is ready.','ok');
   try{pushAsk();}catch(e){}
@@ -877,6 +909,7 @@ async function trackJob(job){
 /* when the app opens or comes back to the front: tell about finished pictures and keep watching unfinished ones */
 async function photoArtCheck(){
   if(!Auth.user)return;
+  if(!/OWPA-/.test(location.search))paidOpen();
   let q;try{q=await sb.from('photo_artworks').select('id,status,error,seen,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(20);}catch(e){return;}
   const rows=(q&&q.data)||[];
   rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000).forEach(r=>trackJob(r.id));
@@ -910,7 +943,7 @@ async function dropPhotoArt(ref){
 
 /* ---------------- attach the studio to a running Space stage ---------------- */
 function attach(R,ctx){
-  const st=R.stage,S=R.STAGE,SX=S.SX,SZ=S.SZ,DESKY=S.DESKY,me=Auth.user.id,spaceId=ctx.id;
+  const st=R.stage,S=R.STAGE,SX=S.SX,SZ=S.SZ,DESKY=S.DESKY,me=Auth.user.id,spaceId=ctx.id;paSpace=spaceId;
   const canv=new Map();let dead=false,ch=null,chOk=false,saveT=null,flushT=null,pending=null,cur=null,sp={ref:null,state:'waiting',note:'',title:'',ends:0},award=null,upFlag=false,skew=0,nSeated=0,lastPaintPing=0,ov=null,lockUntil=0;
   const redraw=(()=>{let q=false;return()=>{if(q||dead)return;q=true;requestAnimationFrame(()=>{q=false;if(dead||ov)return;canv.forEach(pc=>{if(pc.tex)pc.tex.needsUpdate=true;});R.markDirty&&R.markDirty();});};})();
   const get=uid=>{let pc=canv.get(uid);if(!pc){pc=new PC(redraw);canv.set(uid,pc);}return pc;};
@@ -1237,10 +1270,11 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork');
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
+      sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0){paPrice=Math.round(k/100);photoBtn.textContent='Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG');}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
+        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, paid securely with Paystack. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
         photoStatus(),
         h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
@@ -1281,5 +1315,5 @@ function attach(R,ctx){
     async finalSave(){ctx.final=true;await saveNow();},
     destroy(){dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
-return{attach,galleryView,myArtworks,photoArtCheck,PC,REFS,guideCanvas,refCanvas,refPalette};
+return{attach,galleryView,myArtworks,photoArtCheck,photoArtReturn,PC,REFS,guideCanvas,refCanvas,refPalette};
 })();
