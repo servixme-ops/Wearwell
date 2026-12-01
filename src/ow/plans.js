@@ -104,14 +104,12 @@ const OWPlans=(()=>{
     v.append(h('div',{class:'pg-head pl-head'},h('div',{class:'row-flex'},bk,h('div',{class:'brand'},h('b',null,'Plans')))),spinner());
     const P=await prices(true);
     const sessionBtn=h('button',{class:'btn light block',onclick:e=>pickSession(e.currentTarget)},'Upgrade This Session');
-    const monthlyBtn=h('button',{class:'btn coral block',onclick:e=>{if(!needAuth('Sign in to subscribe'))return;buy('monthly',null,e.currentTarget);}},'Get Premium Monthly');
     const freeBtn=h('button',{class:'btn light block',onclick:()=>go('#/discover')},'Get Started');
     v.replaceChildren(h('div',{class:'pg-head pl-head'},h('div',{class:'row-flex'},bk,h('div',{class:'brand'},h('b',null,'Plans')))),
       h('div',{class:'pl-wrap'},h('div',{class:'pl-hero'},h('h1',null,'Paint Together. Create More.'),h('p',null,'Choose how you want to host your Gist & Paint sessions. Start free, or unlock more room for creativity with Premium.')),
         h('div',{class:'pl-cards'},
           card({name:'Free',price:'₦0',per:'forever',k:'free',btn:freeBtn}),
-          card({name:'Premium Session',price:fmtKobo(P.session_kobo),per:'one session',k:'session',btn:sessionBtn,note:'Pay once for one session. It never renews.'}),
-          card({name:'Premium Monthly',price:fmtKobo(P.monthly_kobo),per:'a month',k:'monthly',btn:monthlyBtn,rec:true,note:P.monthly_recurring?'Renews every month until you cancel.':'Pay for a month at a time.'})),
+          card({name:'Premium Session',price:fmtKobo(P.session_kobo),per:'one session',k:'session',btn:sessionBtn,rec:true,note:'Pay once for one session. It never renews.'})),
         h('p',{class:'pl-foot'},'Painting, saving, downloading and sharing your artwork stay free for everyone. Limits are checked on our servers.'),
         h('button',{class:'btn light',style:{margin:'4px auto 24px',display:'block'},onclick:()=>mySheet()},'My Gist & Paint Plan')));
   }
@@ -123,8 +121,6 @@ const OWPlans=(()=>{
       b.append(h('p',{class:'pl-p'},'Your current plan has 4 easels, you included. Upgrade to Premium for up to 20 painters on easels. Viewers and speakers are unlimited on every plan.'),
         h('div',{class:'pl-opt'},h('div',null,h('b',null,'Premium Session – '+fmtKobo(P.session_kobo)),h('span',null,'Up to 20 painters on easels for this session only.')),
           h('button',{class:'btn coral',onclick:e=>buy('session',spaceId,e.currentTarget)},'Choose Premium Session')),
-        h('div',{class:'pl-opt'},h('div',null,h('b',null,'Premium Monthly – '+fmtKobo(P.monthly_kobo)+'/month'),h('span',null,'Host unlimited sessions with up to 20 painters on easels in each.')),
-          h('button',{class:'btn light',onclick:e=>buy('monthly',null,e.currentTarget)},'Choose Monthly Premium')),
         h('p',{class:'pl-small'},'You will come back to this session after paying. Your invitations and painting stay as they are.'),
         h('button',{class:'btn ghost block',onclick:c},'Maybe Later'));
     });
@@ -180,7 +176,7 @@ const OWPlans=(()=>{
       if(monthly&&sub&&sub.status!=='cancelled')acts.push(h('button',{class:'btn danger block',onclick:e=>guard(e.currentTarget,async()=>{
         if(!await confirmBox('Cancel Premium Monthly?','It will not renew. You keep Premium until '+dt(sub.current_period_end)+'.','Cancel plan',true))return;
         const d=await call({action:'cancel'});if(d.ok){toast('Your plan will not renew','ok');c();mySheet();}else toast(d.message||'Could not cancel right now.','err');})},'Cancel subscription'));
-      if(!monthly)acts.push(h('button',{class:'btn coral block',onclick:()=>{c();go('#/plans');}},sub?'Get Premium Monthly again':'See plans'));
+      if(!monthly)acts.push(h('button',{class:'btn coral block',onclick:()=>{c();go('#/plans');}},'See plans'));
       else acts.push(h('button',{class:'btn light block',onclick:()=>{c();go('#/plans');}},'See plans'));
       el.push(h('div',{class:'stack',style:{marginTop:'14px'}},...acts));
       b.replaceChildren(...el);
