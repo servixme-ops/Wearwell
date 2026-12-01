@@ -30,7 +30,29 @@ const OWPlans=(()=>{
         h('button',{class:'btn light block',onclick:c},'OK'));
     });
   }
+  /* when the wallet can cover the price, offer it next to Paystack; otherwise go straight to Paystack */
+  async function payChoice(amountKobo,what,onWallet,onPaystack){
+    let bal=0;try{const r=await sb.rpc('wallet_balance');bal=Number(r.data)||0;}catch(e){}
+    if(!(bal>=amountKobo)){onPaystack();return;}
+    sheet('How do you want to pay?',(b,c)=>{
+      b.append(h('p',{class:'pl-p'},what+' costs '+fmtKobo(amountKobo)+'. Your wallet has '+fmtKobo(bal)+'.'),
+        h('button',{class:'btn coral block',onclick:e=>{c();onWallet(e.currentTarget);}},'Pay from my wallet'),
+        h('button',{class:'btn light block',onclick:()=>{c();onPaystack();}},'Pay with Paystack'),
+        h('button',{class:'btn ghost block',onclick:c},'Cancel'));
+    });
+  }
   async function buy(kind,spaceId,btn){
+    if(kind==='session'&&spaceId){
+      const P=await prices();
+      return payChoice(P.session_kobo,'Premium Session',async()=>{
+        const d=await call({action:'wallet',kind,space_id:spaceId});
+        if(d&&d.paid){result(d,{kind,space:spaceId},'');return;}
+        toast((d&&d.message)||'Could not pay from your wallet.','err');
+      },()=>buyPaystack(kind,spaceId,btn));
+    }
+    return buyPaystack(kind,spaceId,btn);
+  }
+  async function buyPaystack(kind,spaceId,btn){
     try{sessionStorage.setItem('ow_plan_ret',JSON.stringify({kind,space:spaceId||null}));}catch(e){}
     await guard(btn,async()=>{
       const d=await call({action:'init',kind,space_id:spaceId||undefined,callback_url:CFG.site+'?plan=1'});
@@ -146,5 +168,5 @@ const OWPlans=(()=>{
       b.replaceChildren(...el);
     });
   }
-  return{pricingPage,limitSheet,mySheet,checkReturn,isLimit,prices};
+  return{pricingPage,limitSheet,mySheet,checkReturn,isLimit,prices,payChoice};
 })();

@@ -92,6 +92,16 @@ const OWAds=(()=>{
   const weeksOf=(s,e)=>Math.ceil(((new Date(e)-new Date(s))/864e5+1)/7);
 
   async function pay(c,btn){
+    if(typeof OWPlans!=='undefined'&&OWPlans.payChoice){
+      return OWPlans.payChoice(c.amount_kobo,'This campaign',async()=>{
+        try{const r=await sb.functions.invoke('ad-pay',{body:{action:'wallet',campaign_id:c.id}});let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
+          if(d&&d.paid){toast('Paid from your wallet. Your campaign is now in review.');setTimeout(()=>location.reload(),1200);return;}
+          toast((d&&d.message)||'Could not pay from your wallet.','err');}catch(e){toast('Could not pay from your wallet.','err');}
+      },()=>payPaystack(c,btn));
+    }
+    return payPaystack(c,btn);
+  }
+  async function payPaystack(c,btn){
     await guard(btn,async()=>{
       const r=await sb.functions.invoke('ad-pay',{body:{action:'init',campaign_id:c.id,callback_url:CFG.site+'?adpay=1'}});
       let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
