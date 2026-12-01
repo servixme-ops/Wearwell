@@ -757,6 +757,8 @@ window.addEventListener('hashchange',route);
 (function boot(){
   const ld=document.getElementById('ldlogo');if(ld)ld.append(logoEl(84));
   {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OWAD-/.test(rf))history.replaceState(null,'',location.pathname+location.search+'#/ads');}
+  /* coming back from Paystack: land on the session that was paid for (or Me for the monthly plan), not the homepage */
+  {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OWP[SM]-/.test(rf)){let r=null;try{r=JSON.parse(sessionStorage.getItem('ow_plan_ret')||'null');}catch(e){}history.replaceState(null,'',location.pathname+location.search+(r&&r.space?'#/space/'+r.space:'#/me'));}}
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|space\/)/.test(App.route))route();});
   Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
