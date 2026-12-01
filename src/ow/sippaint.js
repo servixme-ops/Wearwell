@@ -884,11 +884,10 @@ async function startPaid(ref){
   if(d&&d.not_paid)return false;
   toast((d&&d.error)||'Could not start painting. Your payment is kept, open the app again to retry.','err');return false;
 }
-/* a paid picture that never started (the person left before it began) is started now */
+/* a picture that is already paid for (it failed, or the person left before it began) */
 async function paidOpen(){
-  let q;try{q=await sb.rpc('photo_art_orders_open');}catch(e){return;}
-  const rows=(q&&q.data)||[];
-  for(const o of rows){const ref=o.reference;if(!ref||paTold.has('o'+ref))continue;paTold.add('o'+ref);await startPaid(ref);break;}
+  let q;try{q=await sb.rpc('photo_art_orders_open');}catch(e){return null;}
+  const o=q&&q.data&&q.data[0];return o&&o.reference||null;
 }
 function photoArtStarted(job){
   toast('Painting started. You can leave the app. We will tell you when it is ready.','ok');
@@ -909,7 +908,6 @@ async function trackJob(job){
 /* when the app opens or comes back to the front: tell about finished pictures and keep watching unfinished ones */
 async function photoArtCheck(){
   if(!Auth.user)return;
-  if(!/OWPA-/.test(location.search))paidOpen();
   let q;try{q=await sb.from('photo_artworks').select('id,status,error,seen,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(20);}catch(e){return;}
   const rows=(q&&q.data)||[];
   rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000).forEach(r=>trackJob(r.id));
@@ -1270,7 +1268,7 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;const paid=await paidOpen();if(paid){toast('You already paid for a picture. Painting it now.','ok');startPaid(paid);return;}uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0){paPrice=Math.round(k/100);photoBtn.textContent='Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG');}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
