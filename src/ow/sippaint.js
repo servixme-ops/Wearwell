@@ -859,7 +859,7 @@ async function pushAsk(){try{
   const j=sub.toJSON();await sb.rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});return true;
 }catch(e){return false;}}
 function photoArtStarted(job){
-  toast('Painting started. You can leave the app. We will tell you when it is ready, and it will be saved in Me \u203a My photo artworks.','ok');
+  toast('Painting started. You can leave the app. We will tell you when it is ready.','ok');
   try{pushAsk();}catch(e){}
   paPing();trackJob(job);
 }
@@ -869,7 +869,7 @@ async function trackJob(job){
     await new Promise(z=>setTimeout(z,i<5?4000:6000));
     let q;try{q=await sb.from('photo_artworks').select('status,error').eq('id',job).maybeSingle();}catch(e){continue;}
     const r=q&&q.data;if(!r){break;}
-    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready. Open Me \u203a My photo artworks.','ok');paPing();break;}
+    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready.','ok');paPing();break;}
     if(r.status==='failed'){paTold.add(job);toast(r.error||'We could not paint that photo.','err');paPing();break;}
   }
   paTrack.delete(job);
@@ -882,45 +882,10 @@ async function photoArtCheck(){
   rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000).forEach(r=>trackJob(r.id));
   const fresh=rows.filter(r=>r.status!=='working'&&!r.seen&&!paTold.has(r.id));
   if(fresh.length){fresh.forEach(r=>paTold.add(r.id));const ok=fresh.filter(r=>r.status==='done').length;
-    toast(ok?(ok>1?ok+' photo artworks are ready.':'Your photo artwork is ready.')+' Open Me \u203a My photo artworks.':(fresh[0].error||'We could not paint that photo.'),ok?'ok':'err');}
-}
-function openPhotoArt(a){
-  const url=publicUrl('room-images',a.image_path);
-  sheet('Photo artwork',(body,close)=>{
-    const img=h('img',{src:url,alt:'Photo artwork',style:{width:'100%',maxHeight:'62vh',objectFit:'contain',borderRadius:'10px',background:'#fffdf8',display:'block'}});
-    const save=h('button',{class:'btn coral block',style:{marginTop:'8px'}},'Save to my phone');
-    save.onclick=()=>guard(save,async()=>{const blob=await (await fetch(url)).blob();download(blob,'openwalls-photo-artwork.jpg');});
-    const del=h('button',{class:'btn block',style:{marginTop:'8px',color:'#d33'}},'Delete this artwork');
-    del.onclick=async()=>{if(!(await confirmBox('Delete this artwork?','It will be removed from My photo artworks for good.','Delete',true)))return;
-      guard(del,async()=>{const r=await sb.from('photo_artworks').delete().eq('id',a.id).eq('user_id',Auth.user.id).select('id');if(r.error)throw r.error;if(!(r.data||[]).length)throw new Error('Could not delete that artwork');
-        try{await sb.storage.from('room-images').remove([a.image_path]);}catch(e){}
-        close();toast('Artwork deleted','ok');paPing();});};
-    body.append(img,h('p',{class:'f-hint',style:{margin:'8px 0'}},new Date(a.created_at).toLocaleString()+' \u00b7 To paint it with friends, the host can pick it in Studio \u203a From my photo artworks.'),save,del);
-  });
-}
-function myPhotoArt(){
-  sheet('My photo artworks',async(body,close)=>{
-    const draw=async()=>{
-      const r=await sb.from('photo_artworks').select('id,status,image_path,error,created_at').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);
-      if(r.error){body.replaceChildren(empty('Could not load your artworks',friendlyError(r.error)));return;}
-      const rows=r.data||[];const parts=[];
-      const make=h('button',{class:'btn small coral',style:{display:'none',marginBottom:'10px'},onclick:()=>{close();uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork');
-      sb.rpc('app_flags_get').then(f=>{if(f.data&&f.data.photo_art===true)make.style.display='';}).catch(()=>{});
-      parts.push(make);
-      if('Notification' in window&&Notification.permission==='default')parts.push(h('button',{class:'btn small',style:{margin:'0 0 10px 6px'},onclick:async e=>{const ok=await pushAsk();toast(ok?'Notifications are on':'Notifications are off for this app','ok');e.target.remove();}},'Tell me when it is ready'));
-      if(!rows.length)parts.push(empty('No photo artworks yet','Turn a photo into an Afrocentric retro pop artwork. It is painted in the background and saved here.'));
-      else parts.push(h('div',{class:'pt-gg'},rows.map(a=>{
-        if(a.status==='working'){const stale=Date.now()-new Date(a.created_at).getTime()>9*60000;return h('div',{class:'pt-gc',style:{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'120px',textAlign:'center',padding:'8px'}},stale?h('span',{class:'f-hint'},'Did not finish'):h('div',null,spinner('Painting\u2026')));}
-        if(a.status==='failed')return h('div',{class:'pt-gc',style:{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:'120px',textAlign:'center',padding:'8px',gap:'6px'}},h('span',{class:'f-hint'},a.error||'Could not paint that photo'),h('button',{class:'btn small',onclick:async()=>{await sb.from('photo_artworks').delete().eq('id',a.id).eq('user_id',Auth.user.id);draw();}},'Remove'));
-        return h('div',{class:'pt-gc',role:'button',tabindex:'0','aria-label':'Open artwork',style:{cursor:'pointer'},onclick:()=>openPhotoArt(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:'Photo artwork',loading:'lazy'}),h('div',{class:'pt-gw'},h('div',null,h('span',null,new Date(a.created_at).toLocaleDateString()))));})));
-      body.replaceChildren(...parts);
-      try{await sb.rpc('photo_art_seen');}catch(e){}
-    };
-    body.append(spinner());paRefresh=()=>{if(body.isConnected)draw();};await draw();
-  });
+    toast(ok?(ok>1?ok+' photo artworks are ready.':'Your photo artwork is ready.')+' Open your studio to paint it.':(fresh[0].error||'We could not paint that photo.'),ok?'ok':'err');}
 }
 /* progress and finished pictures shown inside the studio, so the host can paint a photo artwork on the canvas from there */
-function photoStatus(onPick){
+function photoStatus(){
   const box=h('div',{style:{margin:'8px 0 0'}});let timer=null;
   const draw=async()=>{
     if(!box.isConnected){paWatch.delete(draw);clearTimeout(timer);return;}
@@ -928,24 +893,19 @@ function photoStatus(onPick){
     let q;try{q=await sb.from('photo_artworks').select('id,status,image_path,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).in('status',['working','done']).order('created_at',{ascending:false}).limit(8);}catch(e){return;}
     const rows=(q&&q.data)||[];
     const work=rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000);
-    const done=rows.filter(r=>r.status==='done').slice(0,3);
     const els=[];
-    if(work.length)els.push(h('div',{style:{display:'flex',gap:'8px',alignItems:'center'}},spinner(),h('span',{class:'f-hint'},work.length>1?work.length+' photos are being painted. They will appear here when ready.':'Your photo is being painted. It will appear here when it is ready.')));
-    if(done.length)els.push(h('div',{class:'f-hint',style:{margin:'8px 0 4px'}},'Ready. Tap one to paint it on the canvas.'),h('div',{style:{display:'flex',gap:'8px'}},done.map(a=>h('button',{class:'pt-gc',style:{padding:0,width:'72px',flex:'0 0 auto'},'aria-label':'Paint this photo artwork',onclick:()=>onPick(a.image_path)},h('img',{src:publicUrl('room-images',a.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',display:'block'}})))));
+    if(work.length)els.push(h('div',{style:{display:'flex',gap:'8px',alignItems:'center'}},spinner(),h('span',{class:'f-hint'},work.length>1?work.length+' photos are being painted. They will be set as your reference picture when ready.':'Your photo is being painted. It will become your reference picture when it is ready.')));
     box.replaceChildren(...els);
     if(work.length)timer=setTimeout(draw,6000);
   };
   paWatch.add(draw);setTimeout(draw,0);return box;
 }
 
-/* host picks one of their saved photo artworks as the picture everyone paints */
-function pickPhotoArt(onPick){
-  sheet('From my photo artworks',async(body,close)=>{
-    body.append(spinner());
-    const r=await sb.from('photo_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60);
-    if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No photo artworks yet','Make one with Photo to artwork. It will be saved here when it is ready.'));return;}
-    body.replaceChildren(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Tap an artwork to paint it in this session.'),h('div',{class:'pt-gg'},r.data.map(a=>h('button',{class:'pt-gc',style:{padding:0},'aria-label':'Photo artwork',onclick:()=>{close();onPick(a.image_path);}},h('img',{src:publicUrl('room-images',a.image_path),alt:'Photo artwork',loading:'lazy'})))));
-  });
+/* a photo artwork is only the reference picture of a session. Changing the picture removes it for good. */
+async function dropPhotoArt(ref){
+  const path=String(ref||'').replace(/^img:/,'');if(!path||!Auth.user)return;
+  try{await sb.from('photo_artworks').delete().eq('image_path',path).eq('user_id',Auth.user.id);}catch(e){}
+  try{await sb.storage.from('room-images').remove([path]);}catch(e){}
 }
 
 /* ---------------- attach the studio to a running Space stage ---------------- */
@@ -1243,14 +1203,32 @@ function attach(R,ctx){
     ov._upd=()=>{paintBan();drawMini();drawGuide();if((sp.ref||'')!==palRef)paintSw();};
   }
 
+  /* a finished photo artwork becomes the reference picture of this session (host only) */
+  let paBusy=false;
+  async function autoPhotoRef(){
+    if(dead||paBusy||!ctx.isHost||!ctx.isHost())return;paBusy=true;
+    try{
+      const q=await sb.from('photo_artworks').select('id,image_path,created_at').eq('user_id',me).eq('status','done').eq('seen',false).gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(1);
+      const a=q&&q.data&&q.data[0];if(!a||dead)return;
+      const old=sp.ref;
+      const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'ref',p_val:'img:'+a.image_path});if(r.error)throw r.error;
+      lockUntil=Date.now()+6000;sp.ref='img:'+a.image_path;seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();
+      try{await sb.rpc('photo_art_seen');}catch(e){}
+      if(/^img:/.test(old||'')&&old!==sp.ref)dropPhotoArt(old);
+      toast('Your photo artwork is ready and is now your reference picture.','ok');
+    }catch(e){}finally{paBusy=false;}
+  }
+  paWatch.add(autoPhotoRef);setTimeout(autoPhotoRef,2500);
+
   /* ---- host studio panel ---- */
   function studio(){
     sheet('Studio controls',(body,close)=>{
       const draw=()=>{body.replaceChildren();build();};
       const build=()=>{
-      const send_=(a,v)=>guard(null,async()=>{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:a,p_val:v==null?null:v});if(r.error)throw r.error;
+      const send0=(a,v)=>guard(null,async()=>{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:a,p_val:v==null?null:v});if(r.error)throw r.error;
         lockUntil=Date.now()+6000;if(a==='ref')sp.ref=v||null;else if(a==='note')sp.note=(v||'').trim().slice(0,200);else if(a==='start'||a==='resume')sp.state='painting';else if(a==='pause')sp.state='paused';
         seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();if(a==='start'||a==='resume'){toast('Painting started');close();}else if(a!=='note')draw();});
+      const send_=async(a,v)=>{if(a==='ref'&&/^img:/.test(sp.ref||'')&&(v||'')!==sp.ref){if(!(await confirmBox('Change the picture?','Your photo artwork will be lost. It is not saved anywhere else.','Change picture',true)))return;const old=sp.ref;await send0(a,v);if(sp.ref!==old)dropPhotoArt(old);return;}return send0(a,v);};
       const grid=h('div',null,...refGroups().map(([title,items])=>h('div',null,h('div',{class:'pt-cat'},title),h('div',{class:'pt-refs'},items.map(([id,n])=>{const c=refCanvas('ref:'+id);const t=h('canvas',{width:100,height:125});t.getContext('2d').drawImage(c,0,0,100,125);return h('button',{class:'pt-rb'+(sp.ref==='ref:'+id?' on':''),onclick:async()=>{await send_('ref','ref:'+id);toast('Reference changed');}},t,h('span',null,n));})))));
       const note=h('textarea',{maxlength:'200',rows:'2',placeholder:'Instructions for everyone (optional)'});note.value=sp.note||'';
       const saveN=h('button',{class:'btn small'},'Show on the screen');saveN.onclick=()=>send_('note',note.value);
@@ -1259,13 +1237,12 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>uploadPhoto(()=>{},{fn:'photo-art',max:1024})},'Photo to artwork');
-      const myPhotoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>pickPhotoArt(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');})},'From my photo artworks');
-      sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';myPhotoBtn.style.display='';}}).catch(()=>{});
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork');
+      sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready and save it in Me \u203a My photo artworks.'),
-        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,myPhotoBtn),
-        photoStatus(async path=>{await send_('ref','img:'+path);toast('Your artwork is ready to paint','ok');}),
+        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
+        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
+        photoStatus(),
         h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Painting countdown (Premium)'),h('p',{class:'f-hint',style:{margin:'0 0 6px'}},'Starts now and ends painting for everyone. The first painter to mark Completed wins the Fastest finisher award.'),tmRow,
@@ -1302,7 +1279,7 @@ function attach(R,ctx){
       if(s.server_now){const x=new Date(s.server_now).getTime();if(x)skew=x-Date.now();}const ne=s.paint_ends_at?new Date(s.paint_ends_at).getTime():0;const ce=ne!==sp.ends;sp={ref:s.paint_ref||null,state:s.paint_state||'waiting',note:s.paint_note||'',title:s.title,ends:ne};if(ce){upFlag=false;award=null;tickClock();}seatSync();if(ch_||ce){paintHud();ov&&ov._upd&&ov._upd();}},
     seatSync,
     async finalSave(){ctx.final=true;await saveNow();},
-    destroy(){dead=true;document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
+    destroy(){dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
-return{attach,galleryView,myArtworks,myPhotoArt,photoArtCheck,PC,REFS,guideCanvas,refCanvas,refPalette};
+return{attach,galleryView,myArtworks,photoArtCheck,PC,REFS,guideCanvas,refCanvas,refPalette};
 })();
