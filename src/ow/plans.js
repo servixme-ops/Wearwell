@@ -41,6 +41,24 @@ const OWPlans=(()=>{
         h('button',{class:'btn ghost block',onclick:c},'Cancel'));
     });
   }
+  /* ---------- my wallet: balance, top up, history ---------- */
+  async function walletSheet(){
+    if(!needAuth('Sign in to use your wallet'))return;
+    let bal=0,rows=[];
+    try{const r=await sb.rpc('wallet_balance');bal=Number(r.data)||0;}catch(e){}
+    try{const q=await sb.from('wallet_ledger').select('delta_kobo,kind,note,created_at').order('created_at',{ascending:false}).limit(30);rows=q.data||[];}catch(e){}
+    const KIND={topup:'Top-up',spend:'Spent',refund:'Refund',migrate:'Added'};
+    sheet('My wallet',(b,c)=>{
+      b.append(h('div',{class:'pl-price'},h('b',null,fmtKobo(bal))),
+        h('p',{class:'pl-small'},'Wallet money can only be spent inside OpenWalls: Photo to artwork, Premium Session and advert campaigns. It cannot be withdrawn. If something you pay for cannot be made, the money returns here.'),
+        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap',margin:'8px 0'}},...[2000,5000,10000].map(n=>h('button',{class:'btn coral small',onclick:()=>{c();OWPaint.walletTopup(n);}},'+ '+fmtKobo(n*100)))),
+        h('div',{class:'f-label',style:{margin:'10px 0 4px'}},'History'),
+        rows.length?h('div',{class:'list'},...rows.map(r=>h('div',{style:{display:'flex',justifyContent:'space-between',gap:'8px',padding:'6px 0'}},
+          h('span',{class:'grow'},(KIND[r.kind]||r.kind)+(r.note?' \u00b7 '+r.note:'')+' \u00b7 '+dt(r.created_at)),
+          h('b',{style:{color:r.delta_kobo>0?'#2e9b5f':'inherit'}},(r.delta_kobo>0?'+':'\u2212')+fmtKobo(Math.abs(r.delta_kobo)))))):h('p',{class:'pl-small'},'Nothing yet.'),
+        h('button',{class:'btn ghost block',onclick:c},'Close'));
+    });
+  }
   async function buy(kind,spaceId,btn){
     if(kind==='session'&&spaceId){
       const P=await prices();
@@ -168,5 +186,5 @@ const OWPlans=(()=>{
       b.replaceChildren(...el);
     });
   }
-  return{pricingPage,limitSheet,mySheet,checkReturn,isLimit,prices,payChoice};
+  return{pricingPage,limitSheet,mySheet,checkReturn,isLimit,prices,payChoice,walletSheet};
 })();
