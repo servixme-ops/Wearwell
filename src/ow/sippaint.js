@@ -1319,5 +1319,5 @@ function attach(R,ctx){
     async finalSave(){ctx.final=true;await saveNow();},
     destroy(){dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
-return{attach,galleryView,myArtworks,photoArtCheck,photoArtReturn,PC,REFS,guideCanvas,refCanvas,refPalette};
+return{attach,galleryView,myArtworks,photoArtCheck,photoArtReturn,walletTopup,PC,REFS,guideCanvas,refCanvas,refPalette};
 })();
