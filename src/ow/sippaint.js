@@ -745,7 +745,7 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
   const fi=h('input',{type:'file',accept:'image/*',style:{display:'none'}});document.body.append(fi);
   fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.remove();if(!f)return;
     if(!/^image\//.test(f.type)){toast('That is not a picture.','err');return;}
-    const wait=h('div',{class:'pt-trace-wait'},spinner(fn==='photo-art'?'Preparing your payment…':'Tracing your picture…'));document.body.append(wait);
+    const wait=h('div',{class:'pt-trace-wait'},spinner(fn==='photo-art'?'Sending your photo…':'Tracing your picture…'));document.body.append(wait);
     try{
       const u=URL.createObjectURL(f);
       const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Could not open that picture. Try a JPG or PNG.'));i.src=u;});
@@ -753,14 +753,13 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
       const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.88));if(!blob)throw new Error('Could not prepare the picture.');
       if(fn==='photo-art'){
-        /* paid per picture: save the photo, pay with Paystack, then painting starts when the person returns */
-        const site=(typeof CFG!=='undefined'&&CFG.site)||(location.origin+location.pathname);
-        let r;try{r=await sb.functions.invoke('photo-art-pay?action=init&cb='+encodeURIComponent(site+'?pa=1'),{body:blob});}catch(e){r={error:e};}
+        /* the price is taken from the wallet by the server when painting starts, and put back if the picture fails */
+        let r;try{r=await sb.functions.invoke('photo-art',{body:blob});}catch(e){r={error:e};}
         let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
+        if(d&&d.payment_required){wait.remove();toast('Your wallet balance is too low. Top up first.','err');return;}
         if(d&&d.error)throw new Error(d.error);
-        if(!d||!d.authorization_url)throw new Error('Could not start the payment. Try again.');
-        try{sessionStorage.setItem('ow_pa_ret',JSON.stringify({space:paSpace||null,ref:d.reference}));}catch(e){}
-        location.href=d.authorization_url;return;
+        if(!d||!d.job)throw new Error('Could not start painting that picture. Try again.');
+        wait.remove();walletRefresh();photoArtStarted(d.job);return;
       }
       let r;try{r=await sb.functions.invoke(fn,{body:blob});}catch(e){r={error:e};}
       let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
@@ -859,35 +858,36 @@ async function pushAsk(){try{
   if(!sub){const pd='='.repeat((4-key.length%4)%4),a=atob((key+pd).replace(/-/g,'+').replace(/_/g,'/'));sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(a,c=>c.charCodeAt(0))});}
   const j=sub.toJSON();await sb.rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});return true;
 }catch(e){return false;}}
-let paSpace=null,paPrice=2000;
-/* back from Paystack: confirm the payment, then start painting that one paid picture */
+let paSpace=null,paPrice=2000,walBal=null;const walWatch=new Set();
+const naira=k=>'\u20a6'+Math.round((k||0)/100).toLocaleString('en-NG');
+async function walletRefresh(){try{const r=await sb.rpc('wallet_balance');if(r&&r.data!=null){walBal=Number(r.data);walWatch.forEach(f=>{try{f();}catch(e){}});}}catch(e){}}
+/* top up the wallet with Paystack (smallest top-up is N2,000) */
+async function walletTopup(amountNaira){
+  const site=(typeof CFG!=='undefined'&&CFG.site)||(location.origin+location.pathname);
+  toast('Opening Paystack\u2026');
+  let r;try{r=await sb.functions.invoke('wallet-pay?action=topup&amount='+amountNaira+'&cb='+encodeURIComponent(site+'?wl=1'));}catch(e){r={error:e};}
+  let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
+  if(!d||!d.authorization_url){toast((d&&d.error)||'Could not start the top-up. Try again.','err');return;}
+  try{sessionStorage.setItem('ow_pa_ret',JSON.stringify({space:paSpace||null,ref:d.reference}));}catch(e){}
+  location.href=d.authorization_url;
+}
+/* back from Paystack after a top-up: confirm it, then the money is in the wallet */
 async function photoArtReturn(){
   const p=new URLSearchParams(location.search),ref=p.get('reference')||p.get('trxref');
-  if(!ref||!/^OWPA-/.test(ref))return false;
+  if(!ref||!/^OWWL-/.test(ref))return false;
   history.replaceState(null,'',location.pathname+(location.hash||'#/me'));
   try{sessionStorage.removeItem('ow_pa_ret');}catch(e){}
   if(!Auth.user)await new Promise(r=>setTimeout(r,900));
   if(!Auth.user)return true;
-  toast('Confirming your payment\u2026');
+  toast('Confirming your top-up\u2026');
   let paid=false;
   for(let i=0;i<4&&!paid;i++){
     if(i)await new Promise(z=>setTimeout(z,2500));
-    try{const r=await sb.functions.invoke('photo-art-pay?action=verify&reference='+encodeURIComponent(ref));paid=!!(r.data&&r.data.paid);}catch(e){}
+    try{const r=await sb.functions.invoke('wallet-pay?action=verify&reference='+encodeURIComponent(ref));paid=!!(r.data&&r.data.paid);}catch(e){}
   }
-  if(!paid){toast('We could not confirm your payment yet. If you were charged, open the app again in a minute and your picture will start.','err');return true;}
-  await startPaid(ref);return true;
-}
-async function startPaid(ref){
-  let r;try{r=await sb.functions.invoke('photo-art?order='+encodeURIComponent(ref),{body:{}});}catch(e){r={error:e};}
-  let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
-  if(d&&d.job){photoArtStarted(d.job);return true;}
-  if(d&&d.not_paid)return false;
-  toast((d&&d.error)||'Could not start painting. Your payment is kept, open the app again to retry.','err');return false;
-}
-/* a picture that is already paid for (it failed, or the person left before it began) */
-async function paidOpen(){
-  let q;try{q=await sb.rpc('photo_art_orders_open');}catch(e){return null;}
-  const o=q&&q.data&&q.data[0];return o&&o.reference||null;
+  await walletRefresh();
+  toast(paid?'Your wallet has been topped up.':'We could not confirm your top-up yet. If you were charged, the money will show in your wallet shortly.',paid?'ok':'err');
+  return true;
 }
 function photoArtStarted(job){
   toast('Painting started. You can leave the app. We will tell you when it is ready.','ok');
@@ -1268,12 +1268,18 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;const paid=await paidOpen();if(paid){toast('You already paid for a picture. Painting it now.','ok');startPaid(paid);return;}uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{
+        await walletRefresh();
+        if(walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Top up your wallet','Photo to artwork costs '+naira(paPrice*100)+' and your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
+        if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;
+        uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0){paPrice=Math.round(k/100);photoBtn.textContent='Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG');}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, paid securely with Paystack. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
+        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, taken from your wallet. If a picture cannot be made, the money goes back into your wallet. The wallet can only be spent in OpenWalls. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
+        (()=>{const lab=h('span',{class:'f-hint'},'Wallet: \u2026');const draw=()=>{if(!lab.isConnected){walWatch.delete(draw);return;}lab.textContent='Wallet: '+(walBal==null?'\u2026':naira(walBal));};walWatch.add(draw);walletRefresh();
+          return h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap',alignItems:'center',margin:'8px 0 0'}},lab,...[2000,5000,10000].map(n=>h('button',{class:'btn small',onclick:()=>walletTopup(n)},'+ '+naira(n*100))));})(),
         photoStatus(),
         h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
