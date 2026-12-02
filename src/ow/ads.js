@@ -2,7 +2,7 @@
    Everything an ad shows comes from the database (ow_ads_serve). Nothing is hardcoded.
    Permissions are enforced in Postgres (RPCs + RLS), not in this file. */
 const OWAds=(()=>{
-  const PL={discover:['Discover banner','Top of the Discover page'],wall:['Sponsored wall post','Pinned among rooms on the Main Wall'],search:['Sponsored search','Shown when people search for your topic']};
+  const PL={discover:['Discover banner','Top of the Discover page'],wall:['Sponsored wall post','Pinned among rooms on the Main Wall']};
   const url_=p=>p?publicUrl('room-images',p):null;
   const okUrl=u=>/^https:\/\/[^\s]+$/.test(u||'');
   const mem='m'+Math.random().toString(36).slice(2,12);
@@ -62,6 +62,13 @@ const OWAds=(()=>{
     const el=h('div',{class:'piece ad-piece'},fr,h('div',{class:'plaque'},logo(ad),h('div',{class:'who'},h('b',null,ad.headline),h('span',{class:'s'},ad.body||ad.business)),h('span',{class:'visit'},((ad.cta||'Visit').split(' ')[0]).slice(0,9))));
     el.querySelector('.plaque .visit').addEventListener('click',()=>{window.open(ad.url,'_blank','noopener,noreferrer');send(ad.id,'click','wall');});
     watch(el,ad,'wall',m.tagName==='VIDEO'?m:null);
+    return el;
+  }
+
+  /* a wall slot shows one sponsored post and changes to the next campaign every few seconds */
+  function wallSlot(ads,start){
+    let i=start%ads.length,el=wallPiece(ads[i]);
+    if(ads.length>1)timers.push(setInterval(()=>{if(document.hidden||!el.isConnected)return;i=(i+1)%ads.length;const n=wallPiece(ads[i]);el.replaceWith(n);el=n;},8000));
     return el;
   }
 
@@ -138,7 +145,6 @@ const OWAds=(()=>{
         return h('div',{class:'ad-up'},b,st);};
       const pls=h('div',{class:'ad-pls'});
       const drawPl=async()=>{const c0=await cfg(),av=c0.placements||{};pls.replaceChildren(...Object.keys(PL).map(k=>{const off=av[k]===false,on=S.placements.includes(k)&&!off;return h('button',{type:'button',class:'ad-pl'+(on?' on':''),disabled:off?'':null,onclick:()=>{S.placements=on?S.placements.filter(x=>x!==k):[...S.placements,k];drawPl();}},h('b',null,PL[k][0]),h('span',null,off?'Not available right now':PL[k][1]));}));};
-      const kw=I('kw',{placeholder:'e.g. fashion, football, music'});kw.value=(S.keywords||[]).join(', ');kw.oninput=()=>{S.keywords=kw.value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x.length>1).slice(0,8);};
       const sd=h('input',{type:'date',value:S.start_date,disabled:paid?'':null}),ed=h('input',{type:'date',value:S.end_date,disabled:paid?'':null});
       sd.onchange=()=>{S.start_date=sd.value;prev();};ed.onchange=()=>{S.end_date=ed.value;prev();};
       const save=h('button',{class:'btn coral block',style:{marginTop:'14px'}},edit?'Save changes':'Save campaign');
@@ -149,14 +155,13 @@ const OWAds=(()=>{
         h('p',{class:'f-hint',style:{margin:'0 0 10px'}},'Every campaign is reviewed by OpenWalls before it goes live.'),
         field('Campaign name',I('name',{maxlength:'80',placeholder:'Only you see this'})),
         field('Business or brand name',I('business',{maxlength:'80'})),
-        h('div',{class:'ad-row'},up('logo_path',256,'logo'),up('image_path',1200,'artwork')),
+        h('div',{class:'ad-row'},up('logo_path',256,'logo'),up('image_path',1200,'image')),
         field('Video (optional)',I('video_url',{type:'url',placeholder:'https://…/clip.mp4'}),'A direct https link to an .mp4 or .webm. It plays silently on a loop.'),
         field('Headline',I('headline',{maxlength:'60'})),
         field('Short description',I('body',{area:1,maxlength:'140',rows:'2'}),'Up to 140 characters'),
         field('Button text',I('cta',{maxlength:'20'})),
         field('Destination link',I('url',{type:'url',placeholder:'https://yourwebsite.com'})),
         h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Where should it appear?'),pls,
-        field('Interests (comma separated)',kw,'Used to match searches such as football or fashion.'),
         h('div',{class:'ad-row'},field('Starts',sd),field('Ends',ed)),
         cost,pv,save);
       drawPl();prev();
@@ -201,7 +206,7 @@ const OWAds=(()=>{
     const card=c=>{const st=label(c),t=c.totals||{imp:0,clicks:0},ph=phase(c);
       return h('div',{class:'ad-c'},h('div',{class:'ad-ch'},h('b',null,c.name),h('span',{class:'ad-chip '+st[1]},st[0])),
         h('div',{class:'f-hint'},c.business+' · '+fmtD(c.start_date)+' to '+fmtD(c.end_date)+' · '+fmtKobo(c.amount_kobo)),
-        h('div',{class:'f-hint'},c.placements.map(k=>PL[k][0]).join(' · ')),
+        h('div',{class:'f-hint'},c.placements.filter(k=>PL[k]).map(k=>PL[k][0]).join(' · ')),
         c.status==='rejected'&&c.admin_note?h('div',{class:'ad-note'},'Reviewer note: '+c.admin_note):null,
         c.admin_hold&&c.status==='paused'&&c.admin_note?h('div',{class:'ad-note'},'Paused by OpenWalls: '+c.admin_note):null,
         h('div',{class:'ad-mini'},h('span',null,h('b',null,t.imp),' views'),h('span',null,h('b',null,t.clicks),' clicks'),h('span',null,h('b',null,ctr(t)),' CTR')),
@@ -212,7 +217,7 @@ const OWAds=(()=>{
           c.status==='approved'&&ph==='active'?act('Pause',()=>rpcSet(c.id,'pause')):null,
           c.status==='paused'&&!c.admin_hold&&ph==='active'?act('Resume',()=>rpcSet(c.id,'resume')):null,
           c.pay_status!=='paid'?act('Delete',()=>rpcSet(c.id,'delete')):(c.status!=='archived'?act('Archive',()=>rpcSet(c.id,'archive')):null)));};
-    box.append(h('div',{class:'ad-hero'},h('b',null,fmtKobo(p)+' per week'),h('span',null,'One price covers every placement you choose: the Discover banner, sponsored wall posts and sponsored search. Pay securely with Paystack. New campaigns go live after review.')),
+    box.append(h('div',{class:'ad-hero'},h('b',null,fmtKobo(p)+' per week'),h('span',null,'One price covers every placement you choose: the Discover banner and sponsored wall posts. Pay securely with Paystack. New campaigns go live after review.')),
       h('button',{class:'btn coral block',onclick:()=>formSheet(null,reload)},'New campaign'),h('div',{style:{height:'12px'}}),tabs,list);
     v.replaceChildren(v.firstChild,h('div',{style:{padding:'0 16px 110px'}},r.error?empty('Could not load campaigns',friendlyError(r.error)):box));
     if(!r.error)draw();
@@ -237,7 +242,7 @@ const OWAds=(()=>{
       return h('div',{class:'ad-arow'},h('div',{class:'ad-aprev'},prevEl.firstChild),
         h('div',{class:'ad-ainfo'},h('b',null,c.name+' · '+c.business),h('span',{class:'ad-chip '+st[1]},st[0]+(c.admin_hold?' (held)':'')),
           h('div',{class:'small-t'},'Advertiser: '+(o.name||o.username||'?')+(o.username?' (@'+o.username+')':'')+' · '+(o.email||'')),
-          h('div',{class:'small-t'},c.placements.map(k=>PL[k][0]).join(', ')+' · '+fmtD(c.start_date)+' to '+fmtD(c.end_date)),
+          h('div',{class:'small-t'},c.placements.filter(k=>PL[k]).map(k=>PL[k][0]).join(', ')+' · '+fmtD(c.start_date)+' to '+fmtD(c.end_date)),
           h('div',{class:'small-t'},fmtKobo(c.amount_kobo)+' · payment: '+c.pay_status+(c.paystack_reference?' · '+c.paystack_reference:'')),
           h('div',{class:'small-t'},'Destination: ',h('a',{href:c.url,target:'_blank',rel:'noopener noreferrer'},c.url)),
           h('div',{class:'small-t'},t.imp+' views · '+t.uimp+' unique · '+t.clicks+' clicks · CTR '+ctr(t)),
@@ -252,5 +257,5 @@ const OWAds=(()=>{
             b('Analytics',()=>statSheet(c)))));};
     box.replaceChildren(settings,h('div',{style:{height:'14px'}}),...((r.data||[]).length?r.data.map(row):[h('p',null,'No campaigns yet.')]));
   }
-  return{serve,banner,wallPiece,searchBlock,searchRow,dashboard,adminPanel,stop,cfg,checkReturn,formSheet,statSheet};
+  return{serve,banner,wallPiece,wallSlot,searchBlock,searchRow,dashboard,adminPanel,stop,cfg,checkReturn,formSheet,statSheet};
 })();

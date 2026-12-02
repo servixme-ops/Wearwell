@@ -54,9 +54,9 @@ h2.sec{margin:22px 18px 10px;font:800 21px var(--disp);letter-spacing:-.01em}
 /* MAIN WALL: an exhibition of rooms hung on a wall */
 .exhibit{position:relative;min-height:100vh;padding-bottom:110px;margin-bottom:-110px;background:
  radial-gradient(1200px 500px at 50% -10%,rgba(255,255,255,.75),transparent 60%),repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 2px,transparent 2px 46px),#ecd9bf}
-.ex-grid{columns:2;column-gap:14px;padding:10px 16px 30px}
+.ex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start;padding:10px 16px 30px}
 .piece{break-inside:avoid;position:relative;margin:0 0 30px;--r:0deg;transform:rotate(var(--r));transition:transform .25s}
-.piece:nth-child(3n+1){--r:-1.2deg}.piece:nth-child(3n+2){--r:1deg;margin-top:14px}.piece:nth-child(3n){--r:-.4deg}
+.piece{--r:0deg}
 .piece::before{content:"";position:absolute;left:50%;top:-12px;width:9px;height:9px;border-radius:50%;background:#444;box-shadow:0 2px 3px rgba(0,0,0,.4);z-index:3;transform:translateX(-50%)}
 .pframe{display:block;width:100%;padding:8px;background:#2a2230;border-radius:4px;box-shadow:0 14px 22px -8px rgba(60,35,10,.55),0 2px 0 rgba(255,255,255,.2) inset;text-align:left}
 .piece:nth-child(4n+2) .pframe{background:#f8f4ec}.piece:nth-child(4n+3) .pframe{background:#a56b3c}.piece:nth-child(4n+4) .pframe{background:#c9a43a}
@@ -108,7 +108,7 @@ h2.sec{margin:22px 18px 10px;font:800 21px var(--disp);letter-spacing:-.01em}
 .viewer h4{margin:0 0 4px;font:800 20px var(--disp)}.viewer p{margin:0 0 12px;white-space:pre-wrap}.viewer iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-bottom:12px;background:#000}
 .fallback{padding:calc(70px + var(--sat)) 16px 30px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.fallback .fb{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(40,20,70,.15);text-align:left}.fallback img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.fallback .fb div{padding:8px 10px;font-size:13px}
 .soon{margin:24px 18px;padding:22px;border-radius:22px;background:#fff;text-align:center}.soon h4{margin:8px 0 4px;font:800 20px var(--disp)}.soon p{margin:0;color:var(--ink2)}
-@media (min-width:760px){.ex-grid{columns:3}#view{padding-bottom:110px}}
+@media (min-width:760px){.ex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#view{padding-bottom:110px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .me-card .avatar{margin:0 auto}

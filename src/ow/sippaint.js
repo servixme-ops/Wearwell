@@ -645,16 +645,20 @@ function hiCanvas(id,onLoad){
   im.src=publicUrl('room-images',id.slice(4));hiCache.set(id,c);return c;}
 function trCanvas(id,onLoad){const c=refCanvas(id,onLoad);
   if(!/^img:/.test(id||'')||!c._ok)return c;
-  if(flatCache.has(id))return flatCache.get(id);
+  if(flatCache.has(id)){const k=flatCache.get(id);let ok=true;try{ok=k===c||k.getContext('2d').getImageData(1,1,1,1).data[3]>0;}catch(e){}if(ok)return k;flatCache.delete(id);}
   let r=c,wait=false;
   try{if(isPainted(c)){const hi=hiCanvas(id,onLoad);if(hi._ok)r=flatten(hi);else wait=true;}}catch(e){r=c;}
   if(!wait)flatCache.set(id,r);return r;}
 
 /* ---------------- colour numbers: each area of the picture gets the number of the swatch to paint it with ---------------- */
+/* a phone can quietly empty a canvas it kept in memory while the app was in the background: remember one drawn pixel and rebuild the guide or numbers if it has gone */
+function probe(c){try{const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;for(let i=3;i<d.length;i+=244){if(d[i]>0){const q=(i-3)/4;c._pr=[q%w,(q/w)|0];return;}}}catch(e){}}
+function alive(c){try{const p=c&&c._pr;return !!p&&c.getContext('2d').getImageData(p[0],p[1],1,1).data[3]>0;}catch(e){return false;}}
+const loaded=id=>/^ref:/.test(id||'')||!!(refCache.get(id)&&refCache.get(id)._ok);
 const numCache=new Map();
 const lumOf=hex=>{const n=parseInt(hex.slice(1),16);return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255);};
 function numberCanvas(id,onLoad){
-  const key=id||'';if(numCache.has(key))return numCache.get(key);
+  const key=id||'';if(numCache.has(key)){const k=numCache.get(key);if(!id||alive(k))return k;numCache.delete(key);}
   const out=document.createElement('canvas');out.width=CW;out.height=CH;numCache.set(key,out);
   if(!id)return out;
   const src=trCanvas(id,()=>{numCache.delete(key);palCache.delete(id);onLoad&&onLoad();});
@@ -684,13 +688,14 @@ function numberCanvas(id,onLoad){
       g.lineWidth=3;g.strokeStyle=dark?'rgba(0,0,0,.45)':'rgba(255,255,255,.55)';g.strokeText(String(l+1),cx,cy);
       g.fillStyle=dark?'#fff':'#111';g.fillText(String(l+1),cx,cy);});
   }catch(e){/* no numbers for a picture the browser will not let us read */}
+  if(loaded(id))probe(out);
   return out;
 }
 
 /* ---------------- stroke guide: an outline "skeleton" of the reference with arrows showing which way to stroke ---------------- */
 const guideCache=new Map();
 function guideCanvas(id,onLoad){
-  const key=id||'';if(guideCache.has(key))return guideCache.get(key);
+  const key=id||'';if(guideCache.has(key)){const k=guideCache.get(key);if(!id||alive(k))return k;guideCache.delete(key);}
   const out=document.createElement('canvas');out.width=CW;out.height=CH;guideCache.set(key,out);
   if(!id)return out;
   const src=trCanvas(id,()=>{guideCache.delete(key);onLoad&&onLoad();});
@@ -735,6 +740,7 @@ function guideCanvas(id,onLoad){
       g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
       const a=Math.atan2(ty,tx);g.beginPath();g.moveTo(bx,by);g.lineTo(bx-12*Math.cos(a-.5),by-12*Math.sin(a-.5));g.lineTo(bx-12*Math.cos(a+.5),by-12*Math.sin(a+.5));g.closePath();g.fill();n++;}
   }catch(e){/* an uploaded picture that the browser will not let us read: no guide */}
+  if(loaded(id))probe(out);
   return out;
 }
 
@@ -901,7 +907,7 @@ async function trackJob(job){
     let q;try{q=await sb.from('photo_artworks').select('status,error').eq('id',job).maybeSingle();}catch(e){continue;}
     const r=q&&q.data;if(!r){break;}
     if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready.','ok');paPing();break;}
-    if(r.status==='failed'){paTold.add(job);toast(r.error||'We could not paint that photo.','err');paPing();break;}
+    if(r.status==='failed'){paTold.add(job);try{sb.rpc('photo_art_seen_failed');}catch(e){}toast(r.error||'We could not paint that photo.','err');paPing();break;}
   }
   paTrack.delete(job);
 }
@@ -911,7 +917,10 @@ async function photoArtCheck(){
   let q;try{q=await sb.from('photo_artworks').select('id,status,error,seen,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(20);}catch(e){return;}
   const rows=(q&&q.data)||[];
   rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000).forEach(r=>trackJob(r.id));
-  const fresh=rows.filter(r=>r.status!=='working'&&!r.seen&&!paTold.has(r.id));
+  /* a failed picture is told about once, and only while it is recent; then it is marked as seen so it never shows again */
+  const failed=rows.filter(r=>r.status==='failed'&&!r.seen);
+  if(failed.length){try{sb.rpc('photo_art_seen_failed');}catch(e){}}
+  const fresh=rows.filter(r=>r.status!=='working'&&!r.seen&&!paTold.has(r.id)&&(r.status!=='failed'||Date.now()-new Date(r.created_at).getTime()<30*60000));
   if(fresh.length){fresh.forEach(r=>paTold.add(r.id));const ok=fresh.filter(r=>r.status==='done').length;
     toast(ok?(ok>1?ok+' photo artworks are ready.':'Your photo artwork is ready.')+' Open your studio to paint it.':(fresh[0].error||'We could not paint that photo.'),ok?'ok':'err');}
 }
@@ -1260,7 +1269,7 @@ function attach(R,ctx){
         lockUntil=Date.now()+6000;if(a==='ref')sp.ref=v||null;else if(a==='note')sp.note=(v||'').trim().slice(0,200);else if(a==='start'||a==='resume')sp.state='painting';else if(a==='pause')sp.state='paused';
         seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();if(a==='start'||a==='resume'){toast('Painting started');close();}else if(a!=='note')draw();});
       const send_=async(a,v)=>{if(a==='ref'&&/^img:/.test(sp.ref||'')&&(v||'')!==sp.ref){if(!(await confirmBox('Change the picture?','Your photo artwork will be lost. It is not saved anywhere else.','Change picture',true)))return;const old=sp.ref;await send0(a,v);if(sp.ref!==old)dropPhotoArt(old);return;}return send0(a,v);};
-      const grid=h('div',null,...refGroups().map(([title,items])=>h('div',null,h('div',{class:'pt-cat'},title),h('div',{class:'pt-refs'},items.map(([id,n])=>{const c=refCanvas('ref:'+id);const t=h('canvas',{width:100,height:125});t.getContext('2d').drawImage(c,0,0,100,125);return h('button',{class:'pt-rb'+(sp.ref==='ref:'+id?' on':''),onclick:async()=>{await send_('ref','ref:'+id);toast('Reference changed');}},t,h('span',null,n));})))));
+      const grid=h('div',null,...refGroups().map(([title,items])=>h('div',null,h('div',{class:'pt-cat'},title),h('div',{class:'pt-refs'},items.map(([id,n])=>{const c=refCanvas('ref:'+id);const t=h('canvas',{width:100,height:125});t.getContext('2d').drawImage(c,0,0,100,125);return h('button',{class:'pt-rb'+(sp.ref==='ref:'+id?' on':''),onclick:async()=>{await send_('ref','ref:'+id);if(sp.ref==='ref:'+id)toast('Reference changed');}},t,h('span',null,n));})))));
       const note=h('textarea',{maxlength:'200',rows:'2',placeholder:'Instructions for everyone (optional)'});note.value=sp.note||'';
       const saveN=h('button',{class:'btn small'},'Show on the screen');saveN.onclick=()=>send_('note',note.value);
       const clr=h('button',{class:'btn small'},'Clear picture');clr.onclick=()=>send_('ref','');
@@ -1269,14 +1278,15 @@ function attach(R,ctx){
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
       const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{
-        await walletRefresh();
-        if(walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Top up your wallet','Photo to artwork costs '+naira(paPrice*100)+' and your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
+        await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
+        if(!fc&&walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Top up your wallet','Photo to artwork costs '+naira(paPrice*100)+' and your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
         if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;
         uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
+      sb.rpc('photo_art_free_count').then(r=>{const n=Number(r&&r.data)||0;if(n>0)photoBtn.textContent='Photo to artwork \u00b7 Free ('+n+')';}).catch(()=>{});
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
-      sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0){paPrice=Math.round(k/100);photoBtn.textContent='Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG');}}).catch(()=>{});
+      sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0){paPrice=Math.round(k/100);if(!/Free/.test(photoBtn.textContent))photoBtn.textContent='Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG');}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, taken from your wallet. If a picture cannot be made, the money goes back into your wallet. The wallet can only be spent in OpenWalls. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
+        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, taken from your wallet. Every Premium Session you buy includes 1 free picture. If a picture cannot be made, the money goes back into your wallet. The wallet can only be spent in OpenWalls. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
         (()=>{const lab=h('span',{class:'f-hint'},'Wallet: \u2026');const draw=()=>{if(!lab.isConnected){walWatch.delete(draw);return;}lab.textContent='Wallet: '+(walBal==null?'\u2026':naira(walBal));};walWatch.add(draw);walletRefresh();
           return h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap',alignItems:'center',margin:'8px 0 0'}},lab,...[2000,5000,10000].map(n=>h('button',{class:'btn small',onclick:()=>walletTopup(n)},'+ '+naira(n*100))));})(),
