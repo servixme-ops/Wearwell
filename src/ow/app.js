@@ -209,11 +209,28 @@ function settingsSheet(){
         const r=await sb.auth.updateUser({password:a.value});if(r.error){toast(errMsg(r.error),'err');return;}
         toast('Password changed','ok');c();})},'Save password'));
     });
+    const del=()=>sheet('Delete my account',async(b,c)=>{
+      let bal=0;try{const r=await sb.rpc('wallet_balance');bal=Number(r.data)||0;}catch(e){}
+      const t=h('input',{type:'text',autocomplete:'off',autocapitalize:'characters',placeholder:'Type DELETE'});
+      b.append(h('p',{class:'pl-p'},'This permanently deletes your account, your room, your pictures and artworks, your messages and your spaces. It cannot be undone.'),
+        bal>0?h('p',{class:'pl-p',style:{color:'#b3261e'}},'Your wallet still has \u20a6'+Math.round(bal/100).toLocaleString('en-NG')+'. It cannot be withdrawn and will be lost.'):null,
+        field('To confirm, type DELETE',t),
+        h('button',{class:'btn danger block',style:{marginTop:'10px'},onclick:e=>guard(e.currentTarget,async()=>{
+          if(t.value.trim()!=='DELETE'){toast('Type DELETE to confirm','err');return;}
+          let r;try{r=await sb.functions.invoke('delete-account',{body:{confirm:'DELETE'}});}catch(x){r={error:x};}
+          let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(x){}}
+          if(!d||!d.ok){toast((d&&d.error)||'We could not delete your account. Try again.','err');return;}
+          c();try{await Auth.signOut();OWTv.stopMusic();}catch(x){}
+          try{localStorage.clear();sessionStorage.clear();}catch(x){}
+          toast('Your account has been deleted','ok');go('#/wall');})},'Delete my account forever'),
+        h('button',{class:'btn ghost block',onclick:c},'Keep my account'));
+    });
     body.append(h('div',{class:'list'},
       h('button',{onclick:()=>msg('suggestion','Suggestion','What would make OpenWalls better?')},icon('sliders'),h('span',{class:'grow'},'Suggestions')),
       h('button',{onclick:()=>msg('complaint','Complaint','Tell us what went wrong')},icon('lock'),h('span',{class:'grow'},'Complaint')),
       h('button',{onclick:()=>{close();OWPlans.mySheet();}},icon('star'),h('span',{class:'grow'},'My Gist & Paint Plan')),
       h('button',{onclick:pw},icon('lock'),h('span',{class:'grow'},'Change password')),
+      h('button',{onclick:del},icon('lock'),h('span',{class:'grow'},'Delete my account')),
       h('button',{onclick:async()=>{if(!await confirmBox('Log out of all devices?','You will be signed out here and on every other phone or computer.','Log out everywhere',true))return;
         try{await sb.auth.signOut({scope:'global'});}catch(e){}
         try{await Auth.signOut();OWTv.stopMusic();}catch(e){}close();toast('Signed out everywhere');go('#/wall');}},icon('lock'),h('span',{class:'grow'},'Log out of all devices'))));
