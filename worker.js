@@ -64,6 +64,8 @@ function page(origin,path,card,dest){
 function reply(html){return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=120','X-Robots-Tag':'noindex'}});}
 export async function handle(request,env){
   const u=new URL(request.url),p=u.pathname;let m;
+  /* one main address: www and the old workers.dev address go to https://openwalls.app (path, query and #links kept) */
+  if(u.hostname==='www.openwalls.app'||/\.workers\.dev$/.test(u.hostname)){return Response.redirect('https://openwalls.app'+u.pathname+u.search,301);}
   if(request.method!=='GET'&&request.method!=='HEAD')return env.ASSETS.fetch(request);
   if(p==='/gallery'||p==='/gallery/')return reply(page(u.origin,'/gallery',galleryCard(),'/#/@openwalls'));
   if((m=p.match(/^\/r\/([A-Za-z0-9_]{3,24})(?:\/([A-Za-z0-9]{6,64}))?\/?$/))){
