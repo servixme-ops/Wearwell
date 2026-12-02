@@ -766,7 +766,7 @@ window.addEventListener('hashchange',route);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|space\/)/.test(App.route))route();});
   Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);setTimeout(()=>{try{OWPaint.photoArtReturn();}catch(e){}},700);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
     if(Auth.user&&window.OWA&&OWA.prefetch){let g='f';try{g=(JSON.parse(localStorage.getItem('ow_avatar')||'{}').g)||'f';}catch(e){}OWA.prefetch([g]);setTimeout(()=>OWA.prefetch(['m','f']),5000);}
-    refreshUnread();onboard();setTimeout(()=>{try{OWPaint.photoArtCheck();}catch(e){}},1500);ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));}).catch(()=>route());
+    refreshUnread();onboard();setTimeout(()=>{try{OWPaint.photoArtCheck();}catch(e){}},1500);[25000,60000].forEach(ms=>setTimeout(()=>{try{if(Auth.user&&!onboarding&&!/^(space\/|edit|chat)/.test(App.route))PWA.nudge();}catch(e){}},ms));ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));}).catch(()=>route());
   Auth.on(ev=>{if(ev==='signin'){onboard();}if(ev==='signin')ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));});
   /* when the connection comes back, reload what is on screen by itself (never inside a room, editor, chat or space, where it would interrupt) */
   let wasOff=!navigator.onLine;
