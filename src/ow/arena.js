@@ -105,7 +105,7 @@ async function view(id){
     const divs=h('div',{class:'ar-divs'},...S.divisions.map(d=>{const b=h('button',{class:'ar-div'+(division===d.id?' on':''),disabled:!!S.mine,onclick:()=>{division=d.id;renderInfo();}},h('b',null,d.name),d.blurb?h('span',null,d.blurb):null);return b;}));
     let act;
     if(t.status==='cancelled')act=h('p',{class:'err-t'},'This tournament was cancelled. Entry fees were refunded to wallets.');
-    else if(mine)act=h('div',{class:'ar-in'},h('b',null,"You're in"),h('span',null,'Division: '+((S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'')),p==='painting'?h('button',{class:'btn primary block',onclick:()=>toast('The painting studio opens in the next update','ok')},'Go to my canvas'):null);
+    else if(mine)act=h('div',{class:'ar-in'},h('b',null,"You're in"),h('span',null,'Division: '+((S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'')),p==='painting'?h('button',{class:'btn primary block',onclick:e=>openCanvas(e.currentTarget)},'Go to my canvas'):null);
     else if(open)act=h('button',{class:'btn primary block',onclick:e=>register(e.currentTarget)},t.entry_fee_kobo?'Enter for '+naira(t.entry_fee_kobo):'Enter free');
     else act=h('p',{class:'f-hint'},'Entries are closed. You can still watch from the audience.');
     info.replaceChildren(
@@ -118,6 +118,17 @@ async function view(id){
       S.sponsors.length?h('div',{class:'ar-box'},h('h4',null,'Partners'),h('div',{class:'ar-sp'},S.sponsors.map(s=>h('span',null,s.name)))):null,
       h('div',{class:'ar-act'},act));
     renderClock();
+  }
+  async function openCanvas(btn){
+    await guard(btn,async()=>{
+      if(!S.mine||S.mine.status!=='paid'){toast('Enter the tournament first','err');return;}
+      const r=await sb.rpc('arena_my_ops',{p_t:id});if(r.error)throw r.error;
+      OWArenaPaint.open({ops:r.data,title:(S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'My canvas',
+        locked:()=>!(elapsed()>=600&&elapsed()<4800),
+        left:()=>4800-elapsed(),
+        save:async ops=>{const x=await sb.rpc('arena_save',{p_t:id,p_ops:ops});if(x.error)throw x.error;if(x.data===false&&elapsed()<4790)throw new Error('not saved');},
+        onClose:()=>{cache={};showPage();}});
+    });
   }
   async function register(btn){
     if(!division){toast('Pick a division first','err');return;}
