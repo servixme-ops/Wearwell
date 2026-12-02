@@ -116,21 +116,21 @@ function create(host,o){
     const g=new THREE.Group();g.position.set(x,.72,EASEL_Z);scene.add(g);
     [[-.7,0],[.7,0],[0,-.5]].forEach((l,n)=>{const leg=box(.08,3.2,.08,M(0x3a2a1a,.7),l[0],1.6,l[1],g);if(n<2)leg.rotation.z=l[0]>0?-.12:.12;else leg.rotation.x=-.2;});
     box(2.2,.1,.1,M(0x3a2a1a,.7),0,.55,.1,g);
-    const c=cvs(480,640),t=tex(c),m=new THREE.Mesh(keep(new THREE.PlaneGeometry(1.8,2.4)),new THREE.MeshBasicMaterial({map:t}));m.position.set(0,1.95,.1);g.add(m);box(1.9,2.5,.05,mGold,0,1.95,.06,g);
+    const c=cvs(512,640),t=tex(c),m=new THREE.Mesh(keep(new THREE.PlaneGeometry(1.92,2.4)),new THREE.MeshBasicMaterial({map:t}));m.position.set(0,1.95,.1);g.add(m);box(1.9,2.5,.05,mGold,0,1.95,.06,g);
     const nc=cvs(512,96),nt=tex(nc),np=new THREE.Mesh(keep(new THREE.PlaneGeometry(1.6,.3)),new THREE.MeshBasicMaterial({map:nt}));np.position.set(0,.3,.16);g.add(np);
     const e={g,c,t,nc,nt,name:'',glow:0};blank(e);return e;});
-  function blank(e,msg){const c=e.c.getContext('2d');c.fillStyle='#f4efe4';c.fillRect(0,0,480,640);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText(msg||'Waiting for a painter',240,320);e.t.needsUpdate=true;plate(e,'');}
+  function blank(e,msg){const c=e.c.getContext('2d');c.fillStyle='#f4efe4';c.fillRect(0,0,512,640);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText(msg||'Waiting for a painter',256,320);e.t.needsUpdate=true;plate(e,'');}
   function plate(e,name){const c=e.nc.getContext('2d');c.fillStyle='#0b1230';c.fillRect(0,0,512,96);c.strokeStyle='#d4af37';c.lineWidth=5;c.strokeRect(4,4,504,88);c.fillStyle='#ffe08a';c.textAlign='center';c.font='700 44px Georgia,serif';c.fillText(String(name||'').slice(0,18),256,64);e.nt.needsUpdate=true;}
 
   /* ----- camera: smooth glide between three presets plus a gentle drag-look ----- */
   const cur={p:new THREE.Vector3(...CAMS.main.p),t:new THREE.Vector3(...CAMS.main.t)},goal={p:cur.p.clone(),t:cur.t.clone()};let look={x:0,y:0},which='main';
-  function setCam(n){if(!CAMS[n])return;which=n;goal.p.set(...CAMS[n].p);goal.t.set(...CAMS[n].t);look={x:0,y:0};}
+  function setCam(n,snap){if(!CAMS[n])return;which=n;const pp=CAMS[n].p.slice();if(n==='painters'&&cam.aspect<1.2)pp[2]=cam.aspect<.8?4:2;goal.p.set(...pp);if(snap)cur.p.copy(goal.p);goal.t.set(...CAMS[n].t);look={x:0,y:0};}
   let drag=null;
   canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:look.x,ly:look.y};canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{if(!drag)return;look.x=Math.max(-.9,Math.min(.9,drag.lx+(e.clientX-drag.x)/300));look.y=Math.max(-.35,Math.min(.35,drag.ly+(e.clientY-drag.y)/400));});
   canvas.addEventListener('pointerup',()=>{drag=null;});canvas.addEventListener('pointercancel',()=>{drag=null;});
 
-  function resize(){const w=host.clientWidth||300,h=host.clientHeight||300;r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?72:55;cam.updateProjectionMatrix();}
+  function resize(){const w=host.clientWidth||300,h=host.clientHeight||300;r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.2?80:55;cam.updateProjectionMatrix();setCam(which,true);}
   const ro=new ResizeObserver(resize);ro.observe(host);resize();
 
   let alive=true,last=0,hudAt=0;
@@ -146,7 +146,7 @@ function create(host,o){
 
   return{
     cam:setCam,get current(){return which;},
-    easel(i,d){const e=easels[i];if(!e)return;e.name=d.name||'';plate(e,e.name);if(d.draw){const c=e.c.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,480,640);d.draw(c,480,640);e.t.needsUpdate=true;}},
+    easel(i,d){const e=easels[i];if(!e)return;e.name=d.name||'';plate(e,e.name);if(d.draw){const c=e.c.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,512,640);d.draw(c,512,640);e.t.needsUpdate=true;}},
     clearEasel(i,msg){const e=easels[i];e&&blank(e,msg);},
     redrawSponsors:drawSponsors,
     destroy(){alive=false;ro.disconnect();try{disposables.forEach(x=>x.dispose&&x.dispose());r.dispose();r.forceContextLoss();}catch(e){}canvas.remove();},

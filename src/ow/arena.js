@@ -21,8 +21,8 @@ async function card(){
 
 async function view(id){
   const v=setView(true);v.classList.add('ar-view');
-  let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,division=null,paged=0;
-  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);try{V&&V.destroy();}catch(e){}};
+  let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,liveT=null,division=null,paged=0;
+  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);try{V&&V.destroy();}catch(e){}};
   const back=h('button',{class:'ar-back','aria-label':'Back',onclick:()=>history.length>1?history.back():go('#/discover')},icon('back'));
   const head=h('div',{class:'ar-head'},back,h('b',null,'Art Arena'));
   const stage=h('div',{class:'ar-stage'});
@@ -67,13 +67,25 @@ async function view(id){
   const pgInfo=h('b'),prev=h('button',{class:'ar-pg','aria-label':'Previous painters',onclick:()=>move(-5)},icon('back')),next=h('button',{class:'ar-pg','aria-label':'Next painters',onclick:()=>move(5)},icon('chevR'));
   pager.append(prev,pgInfo,next);
   let total=0;
-  async function fetchPage(o){if(cache[o])return cache[o];const r=await sb.rpc('arena_page',{p_t:id,p_div:division&&!S.mine?division:null,p_off:o});if(r.error)throw r.error;cache[o]=r.data;return r.data;}
+  async function fetchPage(o){if(cache[o])return cache[o];const r=await sb.rpc('arena_page',{p_t:id,p_div:null,p_off:o});if(r.error)throw r.error;cache[o]=r.data;return r.data;}
+  let stamps={};
+  function drawEasel(i,it){
+    let pc=null;try{pc=new OWPaint.PC();pc.load(it.ops);}catch(e){}
+    V.easel(i,{name:it.name,draw:(c,w,h)=>{if(pc&&!pc.empty())c.drawImage(pc.cv,0,0,w,h);else{c.fillStyle='#fffdf8';c.fillRect(0,0,w,h);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText('Blank canvas',w/2,h/2);}}});}
+  /* every few seconds: ask (cheaply) whether the five visible canvases changed, and reload only then */
+  async function liveTick(){
+    if(dead||document.hidden||phase()[0]==='waiting')return;
+    try{const r=await sb.rpc('arena_stamps',{p_t:id,p_div:null,p_off:offset});if(r.error||!r.data)return;
+      const ch=r.data.some(x=>String(stamps[x.id]||'')!==String(x.at));
+      if(ch){delete cache[offset];const d=await fetchPage(offset);if(dead)return;d.items.forEach((it,i)=>{if(String(stamps[it.id]||'')!==String(it.updated_at)){stamps[it.id]=it.updated_at;V&&drawEasel(i,it);}});}
+    }catch(e){}}
   async function showPage(){
     if(dead)return;
     try{const d=await fetchPage(offset);total=d.total;
       pgInfo.textContent=total?'PAINTERS '+(offset+1)+'–'+Math.min(offset+5,total)+' OF '+total:'PAINTERS 0 OF 0';
       prev.disabled=offset<=0;next.disabled=offset+5>=total;
-      if(V)for(let i=0;i<5;i++){const it=d.items[i];if(it)V.easel(i,{name:it.name});else V.clearEasel(i,total?'':'Waiting for a painter');}
+      if(V)for(let i=0;i<5;i++){const it=d.items[i];if(it){drawEasel(i,it);}else V.clearEasel(i,total?'':'Waiting for a painter');}
+      stamps={};d.items.forEach(it=>{stamps[it.id]=it.updated_at;});
       if(offset+5<total)fetchPage(offset+5).catch(()=>{}); /* preload the next five */
     }catch(e){}
   }
@@ -81,6 +93,7 @@ async function view(id){
   showPage();
   pollT=setInterval(()=>{cache={};load().then(()=>{renderInfo();showPage();}).catch(()=>{});},20000);
   tickT=tickT||setInterval(renderClock,1000);
+  liveT=setInterval(liveTick,5000);
 
   /* ----- details and registration ----- */
   const clockEl=h('div',{class:'ar-clock'});
