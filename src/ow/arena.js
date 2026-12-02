@@ -1,0 +1,123 @@
+/* ---------- OWArena: the Art Arena page (venue + tournament details + registration) ---------- */
+const OWArena=(()=>{
+const naira=k=>'₦'+Math.round((k||0)/100).toLocaleString('en-NG');
+const pad=n=>String(Math.max(0,n)).padStart(2,'0');
+const mmss=s=>{s=Math.max(0,Math.floor(s));const hh=Math.floor(s/3600);return (hh?hh+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60);};
+const PHASES={waiting:'STARTS SOON',opening:'OPENING CEREMONY',judges:'JUDGES & THEME',painting:'LIVE PAINTING',finalising:'FINALISING',judging:'JUDGING',awards:'AWARDS CEREMONY',ended:'TOURNAMENT ENDED'};
+const PHASE_NOTE={opening:'Welcome to the arena',judges:'Meet the judges · theme revealed',painting:'Everyone is painting now',finalising:'Painting is locked · finish up',judging:'Judges are scoring',awards:'Winners are announced',ended:'Thank you for painting'};
+
+/* the next tournament people can enter or watch */
+async function current(){
+  if(!sb)return null;
+  const r=await sb.from('arena_tournaments').select('id,title,starts_at,status,entry_fee_kobo').in('status',['open','done']).order('starts_at',{ascending:false}).limit(1);
+  return r.error?null:(r.data&&r.data[0])||null;
+}
+/* a card for the Discover page (nothing if no tournament is running) */
+async function card(){
+  const t=await current();if(!t||t.status!=='open')return null;
+  const when=new Date(t.starts_at).toLocaleString('en-NG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+  return h('button',{class:'ent2 arena-ent',onclick:()=>go('#/arena/'+t.id)},h('span',{class:'ent2-ic'},icon('brush')),h('span',{class:'ent2-tx'},h('b',null,'Art Arena'),h('span',null,t.title+' · '+when)),h('span',{class:'ent2-go'},icon('chevR')));
+}
+
+async function view(id){
+  const v=setView(true);v.classList.add('ar-view');
+  let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,division=null,paged=0;
+  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);try{V&&V.destroy();}catch(e){}};
+  const back=h('button',{class:'ar-back','aria-label':'Back',onclick:()=>history.length>1?history.back():go('#/discover')},icon('back'));
+  const head=h('div',{class:'ar-head'},back,h('b',null,'Art Arena'));
+  const stage=h('div',{class:'ar-stage'});
+  const camBar=h('div',{class:'ar-cams'});
+  const pager=h('div',{class:'ar-pager'});
+  const info=h('div',{class:'ar-info'});
+  v.append(head,stage,camBar,pager,info);
+  info.replaceChildren(h('p',{class:'f-hint'},'Loading the arena…'));
+  try{
+    if(!id){const c=await current();if(!c){info.replaceChildren(h('p',{class:'f-hint'},'No tournament is open right now. Check back soon.'));return;}id=c.id;}
+    await load();
+  }catch(e){info.replaceChildren(h('p',{class:'err-t'},friendlyError?friendlyError(e):String(e&&e.message||e)));return;}
+  if(dead)return;
+
+  async function load(){
+    const r=await sb.rpc('arena_state',{p_t:id});if(r.error)throw r.error;
+    S=r.data;S._at=Date.now();S._srv=new Date(S.clock.now).getTime();
+    if(!division&&S.mine)division=S.mine.division_id;
+  }
+  /* server time, corrected for this phone's clock */
+  const elapsed=()=>S.clock.elapsed+(Date.now()-S._at)/1000;
+  const PH=[[0,'opening'],[300,'judges'],[600,'painting'],[4800,'finalising'],[5400,'judging'],[6600,'awards'],[7200,'ended']];
+  const phase=()=>{const e=elapsed();if(e<0)return['waiting',0];let p=PH[0];for(const x of PH)if(e>=x[0])p=x;const i=PH.indexOf(p);return[p[1],PH[i+1]?PH[i+1][0]-e:0];};
+  const hud=()=>{const[p,left]=phase(),e=elapsed();return{title:S.tournament.title,line1:PHASES[p],line2:p==='waiting'?'Starts in '+mmss(-e):(S.tournament.theme&&e>=300?'Theme: '+S.tournament.theme:PHASE_NOTE[p]||''),clock:p==='waiting'?mmss(-e):(p==='ended'?'':mmss(left))};};
+
+  /* ----- the 3D hall (or a plain card where 3D is unavailable) ----- */
+  const sp=S.sponsors.map(s=>({name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null}));
+  if(OWVenue.supported()){
+    try{V=OWVenue.create(stage,{title:S.tournament.title,judges:S.judges,sponsors:sp,getHud:hud});}catch(e){V=null;}
+  }
+  if(!V){stage.classList.add('flat');stage.replaceChildren(h('div',{class:'ar-flat'},h('b',null,S.tournament.title),h('span',{class:'ar-flat-ph'}),h('span',{class:'f-hint'},'3D is not available on this device. You can still enter, paint and watch the results.')));
+    const fp=stage.querySelector('.ar-flat-ph'),upd=()=>{const d=hud();fp.textContent=d.line1+(d.clock?' · '+d.clock:'');};upd();tickT=setInterval(upd,1000);}
+
+  /* ----- camera buttons ----- */
+  const cams=[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']];
+  const cb={};
+  cams.forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);});
+  const galB=h('button',{class:'ar-cam gal',onclick:()=>toast('The gallery opens when judging ends','ok')},'GALLERY');
+  if(V)camBar.append(cb.main,cb.judges,cb.painters,galB);else camBar.append(galB);
+
+  /* ----- five painters at a time (a viewing limit only: everyone paints at once) ----- */
+  const pgInfo=h('b'),prev=h('button',{class:'ar-pg','aria-label':'Previous painters',onclick:()=>move(-5)},icon('back')),next=h('button',{class:'ar-pg','aria-label':'Next painters',onclick:()=>move(5)},icon('chevR'));
+  pager.append(prev,pgInfo,next);
+  let total=0;
+  async function fetchPage(o){if(cache[o])return cache[o];const r=await sb.rpc('arena_page',{p_t:id,p_div:division&&!S.mine?division:null,p_off:o});if(r.error)throw r.error;cache[o]=r.data;return r.data;}
+  async function showPage(){
+    if(dead)return;
+    try{const d=await fetchPage(offset);total=d.total;
+      pgInfo.textContent=total?'PAINTERS '+(offset+1)+'–'+Math.min(offset+5,total)+' OF '+total:'PAINTERS 0 OF 0';
+      prev.disabled=offset<=0;next.disabled=offset+5>=total;
+      if(V)for(let i=0;i<5;i++){const it=d.items[i];if(it)V.easel(i,{name:it.name});else V.clearEasel(i,total?'':'Waiting for a painter');}
+      if(offset+5<total)fetchPage(offset+5).catch(()=>{}); /* preload the next five */
+    }catch(e){}
+  }
+  function move(n){const o=offset+n;if(o<0||o>=Math.max(total,1))return;offset=o;showPage();}
+  showPage();
+  pollT=setInterval(()=>{cache={};load().then(()=>{renderInfo();showPage();}).catch(()=>{});},20000);
+  tickT=tickT||setInterval(renderClock,1000);
+
+  /* ----- details and registration ----- */
+  const clockEl=h('div',{class:'ar-clock'});
+  function renderClock(){const d=hud();clockEl.textContent=d.line1+(d.clock?'  ·  '+d.clock:'');}
+  function renderInfo(){
+    const t=S.tournament,[p]=phase(),mine=S.mine&&S.mine.status==='paid',open=t.status==='open'&&elapsed()<600;
+    const when=new Date(t.starts_at).toLocaleString('en-NG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+    const prz=t.prizes||{};
+    const divs=h('div',{class:'ar-divs'},...S.divisions.map(d=>{const b=h('button',{class:'ar-div'+(division===d.id?' on':''),disabled:!!S.mine,onclick:()=>{division=d.id;renderInfo();}},h('b',null,d.name),d.blurb?h('span',null,d.blurb):null);return b;}));
+    let act;
+    if(t.status==='cancelled')act=h('p',{class:'err-t'},'This tournament was cancelled. Entry fees were refunded to wallets.');
+    else if(mine)act=h('div',{class:'ar-in'},h('b',null,"You're in"),h('span',null,'Division: '+((S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'')),p==='painting'?h('button',{class:'btn primary block',onclick:()=>toast('The painting studio opens in the next update','ok')},'Go to my canvas'):null);
+    else if(open)act=h('button',{class:'btn primary block',onclick:e=>register(e.currentTarget)},t.entry_fee_kobo?'Enter for '+naira(t.entry_fee_kobo):'Enter free');
+    else act=h('p',{class:'f-hint'},'Entries are closed. You can still watch from the audience.');
+    info.replaceChildren(
+      h('h2',{class:'ar-t'},t.title),clockEl,h('p',{class:'f-hint'},when+' · 2 hours, live'),
+      h('div',{class:'ar-box'},h('h4',null,'Entry fee'),h('b',{class:'ar-fee'},t.entry_fee_kobo?naira(t.entry_fee_kobo):'Free'),h('span',{class:'f-hint'},S.entrants+' painter'+(S.entrants===1?'':'s')+' entered')),
+      h('div',{class:'ar-box'},h('h4',null,'Prizes'),h('div',{class:'ar-prz'},['gold','silver','bronze'].map(k=>h('div',{class:'prz '+k},h('b',null,k[0].toUpperCase()+k.slice(1)),h('span',null,prz[k]||'To be announced'))))),
+      h('div',{class:'ar-box'},h('h4',null,mine?'Your division':'Choose your division'),divs),
+      h('div',{class:'ar-box'},h('h4',null,'The judges'),h('div',{class:'ar-judges'},S.judges.map(j=>h('div',null,h('b',null,j.name),h('span',null,j.title||'Judge'))))),
+      t.rules?h('div',{class:'ar-box'},h('h4',null,'Rules'),h('p',{class:'ar-rules'},t.rules)):null,
+      S.sponsors.length?h('div',{class:'ar-box'},h('h4',null,'Partners'),h('div',{class:'ar-sp'},S.sponsors.map(s=>h('span',null,s.name)))):null,
+      h('div',{class:'ar-act'},act));
+    renderClock();
+  }
+  async function register(btn){
+    if(!division){toast('Pick a division first','err');return;}
+    const fee=S.tournament.entry_fee_kobo;
+    const ok=await confirmBox('Enter the Art Arena',fee?'The fee is '+naira(fee)+', taken from your wallet. If the tournament is cancelled it is refunded.':'Entry is free.','Enter');
+    if(!ok)return;
+    guard(btn,async()=>{
+      const r=await sb.rpc('arena_register',{p_t:id,p_div:division});
+      if(r.error){if(/PAYMENT_REQUIRED/.test(r.error.message)){toast('Top up your wallet to enter','err');typeof OWPlans!=='undefined'&&OWPlans.walletSheet&&OWPlans.walletSheet();return;}throw r.error;}
+      toast("You're in the Art Arena!",'ok');await load();renderInfo();
+    });
+  }
+  renderInfo();
+}
+return{view,card,current};
+})();

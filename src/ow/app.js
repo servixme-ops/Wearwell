@@ -131,7 +131,7 @@ async function appFlags(){if(FLAGS&&Date.now()-FLAGS_AT<60000)return FLAGS;try{c
 async function discoverView(){
   const v=setView(false);drawNav('discover');let feed=[],trend=[],feat=[],cat=null;
   const chips=h('div',{class:'scrollx'}),sec=h('div');
-  const adHost=h('div',{class:'ad-host'}),sr=h('div'),qi=h('input',{type:'search',class:'ds-search',placeholder:'Search rooms and creators','aria-label':'Search',maxlength:'60'});let qv='',qt=null,qn=0;
+  const arenaHost=h('div',{class:'arena-host'}),adHost=h('div',{class:'ad-host'}),sr=h('div'),qi=h('input',{type:'search',class:'ds-search',placeholder:'Search rooms and creators','aria-label':'Search',maxlength:'60'});let qv='',qt=null,qn=0;
   let act=[];const crBox=h('div',{class:'cr-box'});
   const KIND={space:'LIVE',movie:'WATCHING',music:'LISTENING'};
   const doing=a=>a.kind==='movie'?'Watching a movie':a.kind==='music'?'Playing music':(a.cat==='sipandpaint'?'Painting':'In a live space');
@@ -147,7 +147,8 @@ async function discoverView(){
   const loadAct=async()=>{try{const r=await sb.rpc('ow_active_now');act=Array.isArray(r.data)?r.data:[];}catch(e){act=[];}drawCreators();};
   loadAct();const actT=setInterval(()=>{if(document.hidden||!crBox.isConnected)return;loadAct();},30000);
   const FL=await appFlags();
-  v.append(h('div',{class:'pg-head'},h('div',{class:'brand'},h('b',null,'Discover')),h('p',{class:'tag'},'Walls, paintings and creators.'),adHost,FL.sip_paint===false?null:Spaces.paintSection(),h('div',{class:'ent-list'},FL.live_spaces!==true?null:h('button',{class:'ent2 live',onclick:()=>go('#/spaces')},h('span',{class:'ent2-ic'},icon('mic')),h('span',{class:'ent2-tx'},h('b',null,'Live Spaces'),h('span',null,'Join live audio rooms and talk with people')),h('span',{class:'ent2-go'},h('i',{class:'ent-dot'}),'Listen')),FL.forum!==true?null:h('button',{class:'ent2 forum',onclick:()=>go('#/forum')},h('span',{class:'ent2-ic'},icon('topics')),h('span',{class:'ent2-tx'},h('b',null,'Forum'),h('span',null,'Start topics, join discussions, meet people')),h('span',{class:'ent2-go'},'Join')))),crBox,joinCodeRow(),qi,sr,sec);
+  v.append(h('div',{class:'pg-head'},h('div',{class:'brand'},h('b',null,'Discover')),h('p',{class:'tag'},'Walls, paintings and creators.'),adHost,FL.sip_paint===false?null:Spaces.paintSection(),h('div',{class:'ent-list'},arenaHost,FL.live_spaces!==true?null:h('button',{class:'ent2 live',onclick:()=>go('#/spaces')},h('span',{class:'ent2-ic'},icon('mic')),h('span',{class:'ent2-tx'},h('b',null,'Live Spaces'),h('span',null,'Join live audio rooms and talk with people')),h('span',{class:'ent2-go'},h('i',{class:'ent-dot'}),'Listen')),FL.forum!==true?null:h('button',{class:'ent2 forum',onclick:()=>go('#/forum')},h('span',{class:'ent2-ic'},icon('topics')),h('span',{class:'ent2-tx'},h('b',null,'Forum'),h('span',null,'Start topics, join discussions, meet people')),h('span',{class:'ent2-go'},'Join')))),crBox,joinCodeRow(),qi,sr,sec);
+  try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   App.teardown=()=>{OWAds.stop();clearInterval(actT);};
   const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;
     if(q.length<2){sr.replaceChildren();sec.style.display='';adHost.style.display='';return;}
@@ -763,6 +764,7 @@ function route(){
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());
   if(hs==='scheduled')return Spaces.scheduledPage();
   if(hs==='photo-art'){history.replaceState(null,'','#/discover');return route();}
+  if(hs==='arena'||hs.startsWith('arena/'))return OWArena.view(hs.slice(6));
   if(hs==='plans')return OWPlans.pricingPage();
   if(hs==='paint'){history.replaceState(null,'','#/discover');return discoverView();}
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
