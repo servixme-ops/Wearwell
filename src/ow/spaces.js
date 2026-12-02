@@ -108,7 +108,7 @@ function createSheet(onDone,preset){
       const id=await rpc('space_create',{p_title:title.value,p_desc:desc.value,p_category:cat.value,p_visibility:solo?'private':vis,p_start:live?null:new Date(st.value).toISOString(),p_end:!live&&en.value?new Date(en.value).toISOString():null,p_go_live:live,p_chat:solo?false:chat});
       if(solo){try{await rpc('space_make_solo',{p_space:id});}catch(e){toast('Could not make this solo. It was made as a normal private session.','err');}}
       if(cat.value==='sipandpaint'||preset==='sipandpaint'){if(live)Store.hostLight(true);}
-      close();if(live)go('#/space/'+id);else{toast('Space scheduled');try{pushReady().then(ok=>{if(ok)toast('We will remind you 10 minutes before it starts','ok');});}catch(e){}onDone&&onDone('upcoming');}
+      close();if(live){if(!solo&&vis==='private'){try{sessionStorage.setItem('ow_inv_open',id);}catch(e){}}go('#/space/'+id);}else{toast('Space scheduled');if(!solo&&vis==='private')setTimeout(()=>inviteSheet({id,visibility:'private',solo:false,category:cat.value||preset||'sipandpaint'}),400);try{pushReady().then(ok=>{if(ok)toast('We will remind you 10 minutes before it starts','ok');});}catch(e){}onDone&&onDone('upcoming');}
     });
     const fW=field('Who can join',visw,'Private spaces are only visible to people you invite.'),fT=field('When',timing),cR=h('div',{class:'sp-row'},h('span',null,'Allow text chat'),toggleEl(true,v=>chat=v,'Allow text chat'));
     grp.push(fW,fT,cR);
@@ -352,11 +352,11 @@ async function room(id){
       const row=(l,ic,cb,danger)=>h('button',{class:'sp-menu'+(danger?' danger':''),onclick:()=>{close();cb();}},icon(ic),l);
       const vs=h('input',{type:'range',min:'0',max:'100',value:String(Math.round(audio.voiceVol()*100)),'aria-label':'Voices volume',style:{width:'100%'}});vs.addEventListener('input',()=>audio.setVoiceVol(vs.value/100));
       b.append(...[solo?null:h('div',{class:'sp-vv'},h('b',null,'Voices volume'),h('span',{class:'muted small-t',style:{display:'block',margin:'2px 0 6px'}},'Only changes how loud people speaking sound. Music has its own volume in the music player.'),vs),D.space.description?h('p',{class:'tag',style:{marginBottom:'12px'}},D.space.description):null,
-        solo?null:row('Share link','share',async()=>{const u=CFG.pretty?CFG.site+'s/'+id:CFG.site+'#/space/'+id;try{if(navigator.share)await navigator.share({title:D.space.title,text:(D.space.category==='sipandpaint'?'Join my Gist & Paint session':'Join my live space')+' "'+D.space.title+'" on OpenWalls'+(D.space.category==='sipandpaint'?' and paint along.':'.'),url:u});else{await navigator.clipboard.writeText(u);toast('Link copied');}}catch(e){}}),
+        solo||D.space.visibility==='private'?null:row('Share link','share',async()=>{const u=CFG.pretty?CFG.site+'s/'+id:CFG.site+'#/space/'+id;try{if(navigator.share)await navigator.share({title:D.space.title,text:(D.space.category==='sipandpaint'?'Join my Gist & Paint session':'Join my live space')+' "'+D.space.title+'" on OpenWalls'+(D.space.category==='sipandpaint'?' and paint along.':'.'),url:u});else{await navigator.clipboard.writeText(u);toast('Link copied');}}catch(e){}}),
         paintMode()&&typeof OWTv!=='undefined'?row('Music','music',()=>{if(!OWTv.showMusic()&&startMusic)startMusic();}):null,
         R?row(camAuto?'Camera: stay wide':'Camera: follow speaker','eye',()=>{camAuto=!camAuto;R.stageAuto(camAuto);}):null,
         paintMode()&&isHost()?row('Gist & Paint look: text and colours','palette',lookSheet):null,
-        isMgr()&&!solo?row('Invite people','people',()=>inviteSheet(D.space)):null,
+        isMgr()&&!solo?row(D.space.visibility==='private'?'Session code and invite people':'Invite people','people',()=>inviteSheet(D.space)):null,
         isHost()&&!solo?row('End space for everyone','close',endSpace,true):null,
         !isHost()?row('Report this space','flag',()=>reportSheet(id,null),true):null].filter(Boolean));
     });
@@ -463,7 +463,7 @@ async function room(id){
     if(solo){v.classList.add('sp-solo');await rpc('space_join',{p_space:id}).catch(()=>{});}else await audio.connect(id);
     if(gone){try{await audio.close();}catch(e){}if(solo)rpc('space_leave',{p_space:id}).catch(()=>{});return;}
     connecting=false;connState='connected';
-    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();
+    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();try{if(sessionStorage.getItem('ow_inv_open')===id){sessionStorage.removeItem('ow_inv_open');if(isMgr()&&!solo&&D.space.visibility==='private')setTimeout(()=>inviteSheet(D.space),500);}}catch(e){}
     pollT=setInterval(()=>{if(!document.hidden)tick();},3000);hbT=setInterval(hb,15000);chatT=setInterval(()=>{if(!document.hidden)chat();},3000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dead){tick();chat();hb();if(audio.room)audio.startPlayback();}});
     await chat();await syncMic();paintBanner();
