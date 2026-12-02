@@ -156,6 +156,7 @@ const OWAds=(()=>{
         field('Campaign name',I('name',{maxlength:'80',placeholder:'Only you see this'})),
         field('Business or brand name',I('business',{maxlength:'80'})),
         h('div',{class:'ad-row'},up('logo_path',256,'logo'),up('image_path',1200,'image')),
+        h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Best image size: 1600 \u00d7 1200 px (4:3, landscape), JPG or PNG. It fits the wall card and the Discover banner. Keep the main subject and any words in the middle, because the Discover banner is wider and trims a little from the top and bottom. Logo: 256 \u00d7 256 px (square).'),
         field('Video (optional)',I('video_url',{type:'url',placeholder:'https://…/clip.mp4'}),'A direct https link to an .mp4 or .webm. It plays silently on a loop.'),
         field('Headline',I('headline',{maxlength:'60'})),
         field('Short description',I('body',{area:1,maxlength:'140',rows:'2'}),'Up to 140 characters'),
