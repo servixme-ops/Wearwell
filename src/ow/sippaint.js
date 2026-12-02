@@ -1288,10 +1288,9 @@ function attach(R,ctx){
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
         h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, taken from your wallet. Every Premium Session you buy includes 1 free picture. If a picture cannot be made, the money goes back into your wallet. The wallet can only be spent in OpenWalls. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
-        (()=>{const lab=h('span',{class:'f-hint'},'Wallet: \u2026');const draw=()=>{if(!lab.isConnected){walWatch.delete(draw);return;}lab.textContent='Wallet: '+(walBal==null?'\u2026':naira(walBal));};walWatch.add(draw);walletRefresh();
-          return h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap',alignItems:'center',margin:'8px 0 0'}},lab,...[2000,5000,10000].map(n=>h('button',{class:'btn small',onclick:()=>walletTopup(n)},'+ '+naira(n*100))));})(),
-        photoStatus(),
-        h('p',{class:'f-hint',style:{margin:'8px 0 0'}},'Only use artwork you made or have the right to use.'));
+        (()=>{const lab=h('span',{class:'f-hint',style:{whiteSpace:'nowrap'}},'Wallet: \u2026');const draw=()=>{if(!lab.isConnected){walWatch.delete(draw);return;}lab.textContent='Wallet: '+(walBal==null?'\u2026':naira(walBal));};walWatch.add(draw);walletRefresh();
+          return h('div',{style:{display:'flex',gap:'6px',flexWrap:'nowrap',alignItems:'center',margin:'8px 0 0'}},lab,...[2000,5000,10000].map(n=>h('button',{class:'btn small',style:{padding:'8px 10px',fontSize:'14px',whiteSpace:'nowrap',flex:'none'},onclick:()=>walletTopup(n)},'+'+naira(n*100))));})(),
+        photoStatus());
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Painting countdown (Premium)'),h('p',{class:'f-hint',style:{margin:'0 0 6px'}},'Starts now and ends painting for everyone. The first painter to mark Completed wins the Fastest finisher award.'),tmRow,
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Neon sign colour'),neonRow,

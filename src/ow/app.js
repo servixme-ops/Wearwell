@@ -116,7 +116,7 @@ async function wallView(){
   const load=async()=>{if(busy||done)return;busy=true;
     try{const rows=await Store.feed(PAGE,offset,WALL_SEED);offset+=rows.length;if(rows.length<PAGE)done=true;const cf=await OWAds.cfg(),EVERY=Math.max(4,+cf.wall_every||7),MAXAD=Math.max(0,+cf.wall_max||3);
       if(!adPool){adPool=MAXAD?await OWAds.serve('wall',null,Math.min(6,MAXAD*2)):[];}
-      for(const r of rows){grid.append(roomPiece(r,count++));if(count%EVERY===0&&adPool.length&&slots<Math.min(MAXAD,adPool.length)){grid.append(OWAds.wallSlot(adPool,slots*2));slots++;}}
+      for(const r of rows){grid.append(roomPiece(r,count++));if((count===1||count%EVERY===0)&&adPool.length&&slots<Math.min(MAXAD,adPool.length)){grid.append(OWAds.wallSlot(adPool,slots*2));slots++;}}
       if(!count){more.replaceChildren(empty('The wall is empty','Hang a picture in your room and it shows up here.',h('button',{class:'btn coral',onclick:create},'Build my open room')));return;}
       more.replaceChildren(done?h('div',{class:'ex-end'},'You have seen every room'):h('div',{class:'ex-sent'}));
     }catch(e){more.replaceChildren(empty('Could not load the wall',friendlyError(e),h('button',{class:'btn',onclick:()=>{busy=false;more.replaceChildren(spinner());load();}},'Try again')));busy=false;return;}
