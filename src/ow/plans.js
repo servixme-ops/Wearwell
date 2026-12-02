@@ -53,7 +53,7 @@ const OWPlans=(()=>{
         h('p',{class:'pl-small'},'Wallet money can only be spent inside OpenWalls: Photo to artwork, Premium Session and advert campaigns. It cannot be withdrawn. If something you pay for cannot be made, the money returns here.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap',margin:'8px 0'}},...[2000,5000,10000].map(n=>h('button',{class:'btn coral small',onclick:()=>{c();OWPaint.walletTopup(n);}},'+ '+fmtKobo(n*100)))),
         h('div',{class:'f-label',style:{margin:'10px 0 4px'}},'History'),
-        rows.length?h('div',{class:'list'},...rows.map(r=>h('div',{style:{display:'flex',justifyContent:'space-between',gap:'8px',padding:'6px 0'}},
+        rows.length?h('div',{class:'list',style:{maxHeight:'236px',overflowY:'auto',overscrollBehavior:'contain',WebkitOverflowScrolling:'touch'}},...rows.map(r=>h('div',{style:{display:'flex',justifyContent:'space-between',gap:'8px',padding:'6px 0'}},
           h('span',{class:'grow'},(KIND[r.kind]||r.kind)+(r.note?' \u00b7 '+r.note:'')+' \u00b7 '+dt(r.created_at)),
           h('b',{style:{color:r.delta_kobo>0?'#2e9b5f':'inherit'}},(r.delta_kobo>0?'+':'\u2212')+fmtKobo(Math.abs(r.delta_kobo)))))):h('p',{class:'pl-small'},'Nothing yet.'),
         h('button',{class:'btn ghost block',onclick:c},'Close'));

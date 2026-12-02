@@ -1042,7 +1042,7 @@ function attach(R,ctx){
     if(rc){g.save();rr(g,36,142,350,390,14);g.clip();g.drawImage(rc,36,142,350,390);g.restore();}
     else{g.fillStyle=scr.tint;rr(g,36,142,350,390,14);g.fill();g.fillStyle=scr.pill;g.font='700 28px sans-serif';g.textAlign='center';g.fillText('Host picks',211,320);g.fillText('the picture',211,356);g.textAlign='left';}
     g.fillStyle='#1d1a2b';g.font='800 38px sans-serif';g.fillText('Your Canvas',470,190);g.font='600 30px sans-serif';
-    const items=sp.note?[sp.note]:['Grab your brush','Paint the picture','Enjoy your drink'];
+    const items=sp.note?[sp.note]:['Grab your brush','Paint the picture','Have fun'];
     if(sp.note){g.fillStyle='#1d1a2b';g.font='600 30px sans-serif';const words=sp.note.split(' ');let line='',y=250;words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>480&&line){g.fillText(line,470,y);y+=40;line=w;}else line=t;});if(line)g.fillText(line,470,y);}
     else items.forEach((t,i)=>{const y=262+i*76;g.fillStyle=scr.tick;g.beginPath();g.arc(490,y,20,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(481,y);g.lineTo(488,y+8);g.lineTo(500,y-8);g.stroke();g.fillStyle='#1d1a2b';g.font='600 32px sans-serif';g.fillText(t,526,y+2);});
     if(!openNow()){g.fillStyle='rgba(30,20,70,.72)';rr(g,0,0,W,H,34);g.fill();g.fillStyle='#fff';g.textAlign='center';const up=timeUp();g.font='800 64px sans-serif';g.fillText(up?"Time's up!":sp.state==='paused'?'Paused':'Waiting for the host',512,250);g.font='600 34px sans-serif';
@@ -1279,17 +1279,16 @@ function attach(R,ctx){
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
       const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{
         await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
-        if(!fc&&walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Top up your wallet','Photo to artwork costs '+naira(paPrice*100)+' and your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
+        if(fc){if(!(await confirmBox('Photo to artwork','This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.','Continue')))return;}
+        else if(walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. Your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
+        else if(!(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. If the picture cannot be made, the money goes back to your wallet.','Pay '+naira(paPrice*100))))return;
         if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;
-        uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG'));
-      sb.rpc('photo_art_free_count').then(r=>{const n=Number(r&&r.data)||0;if(n>0)photoBtn.textContent='Photo to artwork \u00b7 Free ('+n+')';}).catch(()=>{});
+        uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork');
+      sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
-      sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0){paPrice=Math.round(k/100);if(!/Free/.test(photoBtn.textContent))photoBtn.textContent='Photo to artwork \u00b7 \u20a6'+paPrice.toLocaleString('en-NG');}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Photo to artwork turns a photo into an Afrocentric retro pop artwork. It costs \u20a62,000 per picture, taken from your wallet. Every Premium Session you buy includes 1 free picture. If a picture cannot be made, the money goes back into your wallet. The wallet can only be spent in OpenWalls. It is painted in the background, so you can leave the app. We tell you when it is ready, and it becomes your reference picture here. If you change the picture later, the photo artwork is lost.'),
+        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Photo to artwork turns a photo into Afrocentric Retro-Pop Art.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
-        (()=>{const lab=h('span',{class:'f-hint',style:{whiteSpace:'nowrap'}},'Wallet: \u2026');const draw=()=>{if(!lab.isConnected){walWatch.delete(draw);return;}lab.textContent='Wallet: '+(walBal==null?'\u2026':naira(walBal));};walWatch.add(draw);walletRefresh();
-          return h('div',{style:{display:'flex',gap:'6px',flexWrap:'nowrap',alignItems:'center',margin:'8px 0 0'}},lab,...[2000,5000,10000].map(n=>h('button',{class:'btn small',style:{padding:'8px 10px',fontSize:'14px',whiteSpace:'nowrap',flex:'none'},onclick:()=>walletTopup(n)},'+'+naira(n*100))));})(),
         photoStatus());
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Painting countdown (Premium)'),h('p',{class:'f-hint',style:{margin:'0 0 6px'}},'Starts now and ends painting for everyone. The first painter to mark Completed wins the Fastest finisher award.'),tmRow,
