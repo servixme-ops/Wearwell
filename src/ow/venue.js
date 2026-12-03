@@ -14,11 +14,12 @@ function wrap(ctx,text,x,y,mw,lh,max){const w=String(text||'').split(' ');let l=
 
 function create(host,o){
   const THREE=T();o=o||{};
+  const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
   const mob=false;
-  const low=(navigator.hardwareConcurrency||4)<=4;
+  const low=touch||(navigator.hardwareConcurrency||4)<=4;/* touch phones: no shadows or antialiasing, three key lights; the rest of the lights are glow only */
   const canvas=document.createElement('canvas');canvas.className='arena-canvas';
   const r=new THREE.WebGLRenderer({canvas,antialias:!low,powerPreference:'high-performance'});
-  r.setPixelRatio(Math.min(devicePixelRatio||1,low?1.5:2));r.outputEncoding=THREE.sRGBEncoding;
+  const baseDpr=Math.min(devicePixelRatio||1,low?1.5:1.75);let curDpr=baseDpr;r.setPixelRatio(baseDpr);const setDpr=v=>{if(Math.abs(v-curDpr)<.01)return;curDpr=v;r.setPixelRatio(v);r.setSize(host.clientWidth||300,host.clientHeight||300,false);};r.outputEncoding=THREE.sRGBEncoding;
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;if(!low){r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;}
   const scene=new THREE.Scene();scene.background=new THREE.Color(INK);scene.fog=new THREE.Fog(INK,26,60);
   const cam=new THREE.PerspectiveCamera(55,1,.1,90);
@@ -96,7 +97,7 @@ function create(host,o){
   const beams=[],rigLights=[],lampMat=M(0x16181f,.35,.7),yokeMat=M(0x2a2d38,.4,.7);
   function fixture(pos,target,col,inten,ang,opt){
     opt=opt||{};
-    const sl=new THREE.SpotLight(col,inten,opt.dist||34,ang,opt.pen==null?.55:opt.pen,1.4);sl.position.set(...pos);sl.target.position.set(...target);scene.add(sl,sl.target);
+    const sl=new THREE.SpotLight(col,inten,opt.dist||34,ang,opt.pen==null?.55:opt.pen,1.4);sl.position.set(...pos);sl.target.position.set(...target);if(!opt.fake)scene.add(sl,sl.target);
     if(opt.shadow&&!low){sl.castShadow=true;sl.shadow.mapSize.set(1024,1024);sl.shadow.bias=-.0004;sl.shadow.camera.near=4;sl.shadow.camera.far=30;}
     const g=new THREE.Group();g.position.set(...pos);g.lookAt(new THREE.Vector3(...target));scene.add(g);
     const body=new THREE.CylinderGeometry(.2,.3,.62,18);body.rotateX(Math.PI/2);g.add(new THREE.Mesh(keep(body),lampMat));
@@ -110,11 +111,11 @@ function create(host,o){
   /* key lights on every easel (fewer on phones) */
   EASEL_X.forEach((x,i)=>{if(mob?(i!==1&&i!==3):(low&&i%2))return;fixture([x*.8,10.1,-5.2],[x,1.9,EZ],0xfff1d8,mob?2.3:(low?1.9:1.7),mob?.42:(low?.34:.26),{shadow:!low&&(i===1||i===3),pen:.5}).userData.ei=i;});
   /* coloured washes on the stage floor and back wall */
-  [[-8.5,0x4a7dff],[-2.8,0xff4fa3],[2.8,0xffb347],[8.5,0x35d6c2]].forEach(([x,c],i)=>{if(mob||(low&&i%2))return;fixture([x,10.1,-12.4],[x*.8,.8,-13.2],c,1.0,.4,{pen:.8});});
+  [[-8.5,0x4a7dff],[-2.8,0xff4fa3],[2.8,0xffb347],[8.5,0x35d6c2]].forEach(([x,c],i)=>{fixture([x,10.1,-12.4],[x*.8,.8,-13.2],c,1.0,.4,{pen:.8,fake:low});});
   /* judges' desk and sponsor wall */
   fixture([-5.5,9.2,-3.5],[-10.4,1.5,-8.2],0xffe2a8,1.6,.36,{shadow:true});
-  if(!mob)fixture([-5.5,9.2,-10.5],[-10.4,1.5,-5.8],0xffe2a8,1.3,.36);
-  if(!mob)fixture([-9.5,9.6,-7],[-17.4,4.4,-7],0xcfe0ff,1.3,.5,{pen:.8});
+  fixture([-5.5,9.2,-10.5],[-10.4,1.5,-5.8],0xffe2a8,1.3,.36,{fake:low});
+  fixture([-9.5,9.6,-7],[-17.4,4.4,-7],0xcfe0ff,1.3,.5,{pen:.8,fake:low});
 
   /* ----- sponsor backdrop (behind the judges) ----- */
   const spC=cvs(1536,768),spT=tex(spC);
@@ -355,11 +356,11 @@ function create(host,o){
   /* Rendering works like the gallery: the camera moves smoothly with only the cheap work (no shadow passes, no avatar skinning),
      and when the camera is still the hall ticks slowly just to keep the painters and avatars alive. */
   r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
-  let still=0;
+  let still=0,moveEnd=0;
   function loop(t){if(!alive)return;requestAnimationFrame(loop);if(document.hidden||paused)return;
     let dy2=goal.yaw-cur.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));
     const moving=ptr.size>0||t-lastMove<250||cur.p.distanceToSquared(goal.p)>2e-4||Math.abs(dy2)>2e-3||Math.abs(goal.pitch-cur.pitch)>2e-3;
-    if(moving)still=0;
+    if(moving){still=0;setDpr(baseDpr*.62);moveEnd=t;}else if(curDpr<baseDpr&&t-moveEnd>400)setDpr(baseDpr);
     if(t-last<(moving?(low?28:16):90))return;
     const dt=Math.min((t-last)/1000,.1);last=t;
     const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);cur.yaw+=dy2*k;cur.pitch+=(goal.pitch-cur.pitch)*k;
