@@ -14,11 +14,11 @@ function wrap(ctx,text,x,y,mw,lh,max){const w=String(text||'').split(' ');let l=
 
 function create(host,o){
   const THREE=T();o=o||{};
-  const mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
-  const low=mob||(navigator.hardwareConcurrency||4)<=4;/* phones get the light build: no shadows, no antialiasing, few real lights, adaptive resolution */
+  const mob=false;
+  const low=(navigator.hardwareConcurrency||4)<=4;
   const canvas=document.createElement('canvas');canvas.className='arena-canvas';
-  const r=new THREE.WebGLRenderer({canvas,antialias:!low,powerPreference:mob?'default':'high-performance'});
-  let dpr=mob?1:Math.min(devicePixelRatio||1,low?1.25:1.75);const DPR_MIN=.6,DPR_MAX=dpr;r.setPixelRatio(dpr);r.outputEncoding=THREE.sRGBEncoding;
+  const r=new THREE.WebGLRenderer({canvas,antialias:!low,powerPreference:'high-performance'});
+  r.setPixelRatio(Math.min(devicePixelRatio||1,low?1.5:2));r.outputEncoding=THREE.sRGBEncoding;
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;if(!low){r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;}
   const scene=new THREE.Scene();scene.background=new THREE.Color(INK);scene.fog=new THREE.Fog(INK,26,60);
   const cam=new THREE.PerspectiveCamera(55,1,.1,90);
@@ -351,24 +351,30 @@ function create(host,o){
     if(mySeat>=0)taken.add(mySeat);paintSeats();}
   function bestSeat(){const order=seatPos.map((q,k)=>k).sort((a,b2)=>Math.abs(seatPos[a].x)+seatPos[a].row*1.5-(Math.abs(seatPos[b2].x)+seatPos[b2].row*1.5));return order.find(k=>!taken.has(k));}
 
-  let alive=true,last=0,hudAt=0,paused=false,lastMove=0,fAcc=0,fN=0,dprAt=0;
-  function loop(t){if(!alive)return;requestAnimationFrame(loop);if(document.hidden||paused)return;const idle=!ptr.size&&t-lastMove>3500&&cur.p.distanceToSquared(goal.p)<.0004;if(t-last<(idle?50:(low?33:16)))return;const dt=Math.min((t-last)/1000,.1);const ft=t-last;last=t;
-    const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);
-    let dy2=goal.yaw-cur.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));cur.yaw+=dy2*k;cur.pitch+=(goal.pitch-cur.pitch)*k;
+  let alive=true,last=0,hudAt=0,paused=false,lastMove=0;
+  /* Rendering works like the gallery: the camera moves smoothly with only the cheap work (no shadow passes, no avatar skinning),
+     and when the camera is still the hall ticks slowly just to keep the painters and avatars alive. */
+  r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
+  let still=0;
+  function loop(t){if(!alive)return;requestAnimationFrame(loop);if(document.hidden||paused)return;
+    let dy2=goal.yaw-cur.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));
+    const moving=ptr.size>0||t-lastMove<250||cur.p.distanceToSquared(goal.p)>2e-4||Math.abs(dy2)>2e-3||Math.abs(goal.pitch-cur.pitch)>2e-3;
+    if(moving)still=0;
+    if(t-last<(moving?(low?28:16):90))return;
+    const dt=Math.min((t-last)/1000,.1);last=t;
+    const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);cur.yaw+=dy2*k;cur.pitch+=(goal.pitch-cur.pitch)*k;
     cam.position.copy(cur.p);cam.lookAt(cur.p.clone().add(fwd(cur.yaw,cur.pitch)));
-    if(t-hudAt>1000){hudAt=t;drawHud();}
-    beams.forEach((b,i)=>{b.material.opacity=.02+.008*Math.sin(t/1100+i);});
-    rigLights.forEach((q,i)=>{q.sl.target.position.x=q.base[0]+Math.sin(t/2600+q.ph)*(i<5?.12:.9);});
-    easels.forEach((e,i)=>{if(e.painter.g.visible){const q=e.painter;q.armR.rotation.x=-1.15+Math.sin(t/380+i*1.7)*.22;q.armR.rotation.y=.55+Math.sin(t/760+i)*.18;q.g.position.x=1.12+Math.sin(t/1700+i)*.03;}});
-    easels.forEach((e,i)=>{if(e.av&&e.avG.visible)e.avG.rotation.y=-.95+Math.sin(t/900+i)*.05;});
-    avs.forEach(a=>{try{a.update(dt,0);}catch(x){}});
-    stepCeremony(t,dt);
-    r.render(scene,cam);
-    /* adaptive resolution: if frames are slow, render fewer pixels instead of heating the phone */
-    if(ft<400){fAcc+=ft;fN++;}
-    if(fN>=30){const avg=fAcc/fN;fAcc=0;fN=0;const tgt=idle?50:(low?33:16);
-      if(avg>tgt*1.35&&dpr>DPR_MIN){dpr=Math.max(DPR_MIN,dpr-.15);r.setPixelRatio(dpr);resize();}
-      else if(avg<tgt*1.05&&dpr<DPR_MAX&&t-dprAt>6000){dpr=Math.min(DPR_MAX,dpr+.1);dprAt=t;r.setPixelRatio(dpr);resize();}}}
+    if(!moving){
+      if(t-hudAt>1000){hudAt=t;drawHud();}
+      beams.forEach((b,i)=>{b.material.opacity=.02+.008*Math.sin(t/1100+i);});
+      rigLights.forEach((q,i)=>{q.sl.target.position.x=q.base[0]+Math.sin(t/2600+q.ph)*(i<5?.12:.9);});
+      easels.forEach((e,i)=>{if(e.painter.g.visible){const q=e.painter;q.armR.rotation.x=-1.15+Math.sin(t/380+i*1.7)*.22;q.armR.rotation.y=.55+Math.sin(t/760+i)*.18;q.g.position.x=1.12+Math.sin(t/1700+i)*.03;}});
+      easels.forEach((e,i)=>{if(e.av&&e.avG.visible)e.avG.rotation.y=-.95+Math.sin(t/900+i)*.05;});
+      avs.forEach(a=>{try{a.update(dt,0);}catch(x){}});
+      stepCeremony(t,dt);
+      if(++still%4===1)r.shadowMap.needsUpdate=true;
+    }else if(still===0&&dt>0){/* first moving frame after a still period keeps the existing shadows */}
+    r.render(scene,cam);}
   drawHud();requestAnimationFrame(loop);
 
   return{
