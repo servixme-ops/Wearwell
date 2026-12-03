@@ -42,12 +42,12 @@ function create(host,o){
 
   /* ----- stage ----- */
   box(20,.7,9,M(0x0a0e1a,.35,.5),0,.35,-11.5);box(20.2,.1,.1,mGold,0,.72,-7);box(20.2,.1,9.2,M(GOLD,.4,.8,0x1a1405),0,.04,-11.5).scale.y=.4;
-  const woodC=cvs(1024,512),wg=woodC.getContext('2d');wg.fillStyle='#2a1a10';wg.fillRect(0,0,1024,512);
-  for(let k=0;k<16;k++){const sh=26+Math.floor(Math.random()*22);wg.fillStyle='rgb('+(sh+30)+','+(sh+14)+','+sh+')';wg.fillRect(0,k*32,1024,30);wg.strokeStyle='rgba(0,0,0,.35)';wg.beginPath();wg.moveTo(0,k*32);wg.lineTo(1024,k*32);wg.stroke();
-    for(let j=0;j<14;j++){wg.strokeStyle='rgba(255,220,170,'+(Math.random()*.07)+')';wg.beginPath();const y=k*32+Math.random()*30;wg.moveTo(0,y);wg.lineTo(1024,y+Math.random()*3-1.5);wg.stroke();}
-    const sx=(k*217)%1024;wg.fillStyle='rgba(0,0,0,.4)';wg.fillRect(sx,k*32,2,30);}
-  const woodT=tex(woodC);woodT.wrapS=woodT.wrapT=THREE.RepeatWrapping;woodT.repeat.set(2,1.2);
-  const stageTop=box(19.6,.04,8.6,new THREE.MeshStandardMaterial({map:woodT,roughness:.3,metalness:.1,envMapIntensity:.45}),0,.72,-11.5);stageTop.receiveShadow=true;
+  /* polished black stage: glossy, with faint gold seams between large tiles */
+  const tileC=cvs(512,512),tg=tileC.getContext('2d');tg.fillStyle='#07090f';tg.fillRect(0,0,512,512);
+  const tgr=tg.createLinearGradient(0,0,512,512);tgr.addColorStop(0,'rgba(60,80,140,.18)');tgr.addColorStop(.5,'rgba(0,0,0,0)');tgr.addColorStop(1,'rgba(60,80,140,.12)');tg.fillStyle=tgr;tg.fillRect(0,0,512,512);
+  tg.strokeStyle='rgba(212,175,55,.35)';tg.lineWidth=3;tg.strokeRect(1.5,1.5,509,509);
+  const tileT=tex(tileC);tileT.wrapS=tileT.wrapT=THREE.RepeatWrapping;tileT.repeat.set(8,4);
+  const stageTop=box(19.6,.04,8.6,new THREE.MeshStandardMaterial({map:tileT,color:0x4a5468,roughness:.18,metalness:.4,envMapIntensity:.55}),0,.72,-11.5);stageTop.receiveShadow=true;
   box(20.2,.07,.07,M(0x66ccff,.3,0,0x66ccff),0,.62,-7.02).material.emissiveIntensity=1.2;
   [0,1,2].forEach(n=>box(4.4-n*.5,.2,.5,M(0x0a0e1a,.35,.5),0,.1+n*.2,-6.55+n*.28*-1));
   /* soft contact shadow used under easels, stools, tables and chairs */
