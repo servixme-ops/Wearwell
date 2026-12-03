@@ -92,7 +92,7 @@ async function view(id){
   function drawEasel(i,it){
     let pc=null;try{pc=new OWPaint.PC();pc.load(it.ops);}catch(e){}
     if(!V){const f=flat[i];if(!f)return;const c=f.cv.getContext('2d');c.fillStyle='#fffdf8';c.fillRect(0,0,512,640);if(pc&&!pc.empty())c.drawImage(pc.cv,0,0);else{c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText('Blank canvas',256,320);}f.nm.textContent=it.name;return;}
-    V.easel(i,{name:it.name,draw:(c,w,h)=>{if(pc&&!pc.empty())c.drawImage(pc.cv,0,0,w,h);else{c.fillStyle='#fffdf8';c.fillRect(0,0,w,h);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText('Blank canvas',w/2,h/2);}}});}
+    V.easel(i,{name:it.name,avatar:it.avatar,uid:it.user_id,draw:(c,w,h)=>{if(pc&&!pc.empty())c.drawImage(pc.cv,0,0,w,h);else{c.fillStyle='#fffdf8';c.fillRect(0,0,w,h);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText('Blank canvas',w/2,h/2);}}});}
   /* every few seconds: ask (cheaply) whether the five visible canvases changed, and reload only then */
   async function liveTick(){
     if(dead||document.hidden||phase()[0]==='waiting')return;
@@ -166,7 +166,7 @@ async function view(id){
     const idx=Math.min(ds.length-1,Math.floor((elapsed()-6600)/(600/ds.length)));if(idx===cerIdx)return;
     cerBusy=true;
     try{const d=ds[idx],r=await sb.rpc('arena_award_art',{p_t:id,p_div:d.id});if(r.error||dead)return;
-      const ws=r.data.map(w=>{let pc=null;try{pc=new OWPaint.PC();pc.load(w.ops);}catch(e){}return{rank:w.rank,name:w.name,draw:(c,W,H)=>{c.fillStyle='#fffdf8';c.fillRect(0,0,W,H);if(pc)c.drawImage(pc.cv,0,0,W,H);}};});
+      const ws=r.data.map(w=>{let pc=null;try{pc=new OWPaint.PC();pc.load(w.ops);}catch(e){}return{rank:w.rank,name:w.name,avatar:w.avatar,uid:w.user_id,draw:(c,W,H)=>{c.fillStyle='#fffdf8';c.fillRect(0,0,W,H);if(pc)c.drawImage(pc.cv,0,0,W,H);}};});
       cerIdx=idx;cerDiv={name:d.name,winners:ws};showCeremony(cerDiv);}
     catch(e){}finally{cerBusy=false;}}
   cerT=setInterval(()=>{ceremonyTick();},2000);
