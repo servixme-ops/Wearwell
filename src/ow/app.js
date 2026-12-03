@@ -764,6 +764,7 @@ function route(){
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());
   if(hs==='scheduled')return Spaces.scheduledPage();
   if(hs==='photo-art'){history.replaceState(null,'','#/discover');return route();}
+  if(hs==='arena-history')return OWArenaGallery.history();
   if(hs==='arena'||hs.startsWith('arena/'))return OWArena.view(hs.slice(6));
   if(hs==='plans')return OWPlans.pricingPage();
   if(hs==='paint'){history.replaceState(null,'','#/discover');return discoverView();}
