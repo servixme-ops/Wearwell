@@ -107,7 +107,7 @@ function create(host,o){
   const logos=[];let logoReady=0;
   function drawSponsors(){
     const c=spC.getContext('2d');const g=c.createLinearGradient(0,0,1536,768);g.addColorStop(0,'#0a1a4a');g.addColorStop(1,'#050c26');c.fillStyle=g;c.fillRect(0,0,1536,768);
-    c.fillStyle='#d4af37';c.textAlign='center';c.font='700 54px Georgia,serif';c.fillText('OFFICIAL PARTNERS',768,100);
+    c.fillStyle='#d4af37';c.textAlign='center';c.font='700 54px Georgia,serif';c.fillText(o.presenter?('PRESENTED BY '+String(o.presenter).toUpperCase()).slice(0,34):'OFFICIAL PARTNERS',768,100);
     const list=(o.sponsors||[]);const n=Math.max(list.length,1),cols=Math.min(n,3),rows=Math.ceil(n/cols);
     const cw=1536/cols,ch=(768-170)/rows;
     for(let i=0;i<n;i++){const s=list[i],x=(i%cols)*cw+cw/2,y=170+Math.floor(i/cols)*ch+ch/2;
