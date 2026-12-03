@@ -4,7 +4,7 @@
 const OWVenue=(()=>{
 const T=()=>window.THREE;
 const GOLD=0xd4af37,NAVY=0x07122b,INK=0x05070d;
-const CAMS={main:{p:[0,5.2,15],t:[0,3,-9]},judges:{p:[-2.2,2.5,-7],t:[-11,1.6,-7]},painters:{p:[0,2.3,-3.5],t:[0,2.3,-10]},awards:{p:[0,3.0,-1.2],t:[0,2.5,-9]}};
+const CAMS={main:{p:[0,5.2,15],t:[0,3,-9]},judges:{p:[-5.6,2.1,-7],t:[-11,1.7,-7]},painters:{p:[0,2.3,-3.5],t:[0,2.3,-10]},awards:{p:[0,3.0,-1.2],t:[0,2.5,-9]}};
 const EASEL_X=[-6.4,-3.2,0,3.2,6.4],EASEL_Z=-10.2;
 
 function supported(){try{if(!T())return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}}
@@ -27,6 +27,12 @@ function create(host,o){
     es.background=new THREE.Color(0x05070d);pn(30,6,0,12,-6,0xfff0d0,Math.PI/2);pn(12,5,-14,6,-6,0x9bb6ff);pn(12,5,14,6,-6,0xffd9a0);pn(20,4,0,5,-16,0xaac4ff);pn(8,3,0,4,16,0x886644);
     scene.environment=pm.fromScene(es,0,.1,100).texture;pm.dispose();}catch(e){}
   const disposables=[];const keep=x=>{disposables.push(x);return x;};
+  /* OpenWalls avatars (the same rigged characters as the rooms) for painters, judges and winners. Falls back to a simple figure if they cannot load. */
+  const avs=[];
+  const defCfg=seed=>{try{let n=0;String(seed||'x').split('').forEach(c=>{n=(n*31+c.charCodeAt(0))|0;});return OWA.def(n&1?'m':'f');}catch(e){return null;}};
+  function avatarAt(cfg,seed,pose,seat){
+    try{if(!window.OWA||!OWA.build)return null;const av=OWA.build(cfg?OWA.migrate(cfg):defCfg(seed));if(seat!=null)av.seatTop=seat;av.setPose(pose||'stand');avs.push(av);av.ready&&av.ready.catch&&av.ready.catch(()=>{});return av;}catch(e){return null;}}
+  function dropAv(av){if(!av)return;const i=avs.indexOf(av);if(i>=0)avs.splice(i,1);try{av.group.parent&&av.group.parent.remove(av.group);av.dispose();}catch(e){}}
   const box=(w,h,d,m,x,y,z,par)=>{const b=new THREE.Mesh(keep(new THREE.BoxGeometry(w,h,d)),m);b.position.set(x,y,z);(par||scene).add(b);return b;};
 
   /* ----- hall shell ----- */
@@ -145,18 +151,20 @@ function create(host,o){
     box(.7,.1,.62,M(0x15161c,.5,.2),0,.58,-.05,g);box(.7,.95,.1,M(0x15161c,.5,.2),0,1.02,-.4,g);
     const post=new THREE.Mesh(keep(new THREE.CylinderGeometry(.04,.04,.55,10)),M(0xaaaaaa,.25,.9));post.position.set(0,.3,-.05);g.add(post);
     const base=new THREE.Mesh(keep(new THREE.CylinderGeometry(.34,.34,.04,18)),M(0xaaaaaa,.25,.9));base.position.set(0,.03,-.05);g.add(base);blob(1.3,1.3,0,.012,-.05,g);
+    const bodyG=new THREE.Group();g.add(bodyG);
     /* body: torso, shoulders, arms resting on the counter, neck, head with a face */
-    const torso=new THREE.Mesh(keep(new THREE.CylinderGeometry(.27,.33,.78,20)),suit);torso.scale.z=.62;torso.position.set(0,1.15,0);g.add(torso);
-    const sh=new THREE.Mesh(keep(new THREE.SphereGeometry(.33,20,12)),suit);sh.scale.set(1.05,.34,.62);sh.position.set(0,1.5,0);g.add(sh);
-    [-1,1].forEach(s=>{const arm=new THREE.Mesh(keep(new THREE.CylinderGeometry(.07,.065,.72,12)),suit);arm.position.set(s*.34,1.28,.3);arm.rotation.x=1.15;g.add(arm);
-      const hand=new THREE.Mesh(keep(new THREE.SphereGeometry(.07,12,10)),plainSkin);hand.position.set(s*.34,1.14,.64);g.add(hand);});
-    const shirt=box(.2,.5,.04,M(0xf4f4f6,.6),0,1.22,.18,g);
-    if(j%2===0)box(.05,.42,.02,M(0xd4af37,.4,.6),0,1.2,.205,g);else box(.16,.05,.03,M(0xaa2233,.5),0,1.46,.2,g);
-    const neck=new THREE.Mesh(keep(new THREE.CylinderGeometry(.07,.08,.12,12)),plainSkin);neck.position.set(0,1.6,0);g.add(neck);
-    const head=new THREE.Mesh(keep(new THREE.SphereGeometry(.24,28,20)),skinM);head.scale.set(.92,1.1,1);head.position.set(0,1.82,0);g.add(head);
-    [-1,1].forEach(s=>{const ear=new THREE.Mesh(keep(new THREE.SphereGeometry(.045,10,8)),plainSkin);ear.scale.z=.5;ear.position.set(s*.22,1.82,0);g.add(ear);});
-    const hair=new THREE.Mesh(keep(new THREE.SphereGeometry(.255,24,12,0,Math.PI*2,0,Math.PI*.52)),M(hairC[j],.85));hair.scale.set(.95,1.12,1.04);hair.position.set(0,1.85,-.03);g.add(hair);
-    if(j===1){const bun=new THREE.Mesh(keep(new THREE.SphereGeometry(.1,12,10)),M(hairC[j],.85));bun.position.set(0,2.08,-.12);g.add(bun);}
+    const torso=new THREE.Mesh(keep(new THREE.CylinderGeometry(.27,.33,.78,20)),suit);torso.scale.z=.62;torso.position.set(0,1.15,0);bodyG.add(torso);
+    const sh=new THREE.Mesh(keep(new THREE.SphereGeometry(.33,20,12)),suit);sh.scale.set(1.05,.34,.62);sh.position.set(0,1.5,0);bodyG.add(sh);
+    [-1,1].forEach(s=>{const arm=new THREE.Mesh(keep(new THREE.CylinderGeometry(.07,.065,.72,12)),suit);arm.position.set(s*.34,1.28,.3);arm.rotation.x=1.15;bodyG.add(arm);
+      const hand=new THREE.Mesh(keep(new THREE.SphereGeometry(.07,12,10)),plainSkin);hand.position.set(s*.34,1.14,.64);bodyG.add(hand);});
+    const shirt=box(.2,.5,.04,M(0xf4f4f6,.6),0,1.22,.18,bodyG);
+    if(j%2===0)box(.05,.42,.02,M(0xd4af37,.4,.6),0,1.2,.205,bodyG);else box(.16,.05,.03,M(0xaa2233,.5),0,1.46,.2,bodyG);
+    const neck=new THREE.Mesh(keep(new THREE.CylinderGeometry(.07,.08,.12,12)),plainSkin);neck.position.set(0,1.6,0);bodyG.add(neck);
+    const head=new THREE.Mesh(keep(new THREE.SphereGeometry(.24,28,20)),skinM);head.scale.set(.92,1.1,1);head.position.set(0,1.82,0);bodyG.add(head);
+    [-1,1].forEach(s=>{const ear=new THREE.Mesh(keep(new THREE.SphereGeometry(.045,10,8)),plainSkin);ear.scale.z=.5;ear.position.set(s*.22,1.82,0);bodyG.add(ear);});
+    const hair=new THREE.Mesh(keep(new THREE.SphereGeometry(.255,24,12,0,Math.PI*2,0,Math.PI*.52)),M(hairC[j],.85));hair.scale.set(.95,1.12,1.04);hair.position.set(0,1.85,-.03);bodyG.add(hair);
+    if(j===1){const bun=new THREE.Mesh(keep(new THREE.SphereGeometry(.1,12,10)),M(hairC[j],.85));bun.position.set(0,2.08,-.12);bodyG.add(bun);}
+    const jav=avatarAt(jg.avatar,jg.id||jg.name,'sit',.63);if(jav){bodyG.visible=false;jav.group.position.set(0,0,0);g.add(jav.group);}
     g.traverse(m=>{if(m.isMesh&&!low)m.castShadow=true;});
     /* desk items sit on the counter, in front of the judge */
     const it=new THREE.Group();it.position.set(cx,1.125,cz);it.rotation.y=g.rotation.y;scene.add(it);
@@ -222,7 +230,15 @@ function create(host,o){
     const pn=person(i);pn.g.position.set(1.12,0,-.62);pn.g.rotation.y=-.95;g.add(pn.g);pn.armR.rotation.x=-1.2;pn.armR.rotation.y=.55;
     const brush=new THREE.Mesh(keep(new THREE.CylinderGeometry(.008,.008,.3,6)),M(0x2a1a10,.6));brush.position.set(0,-.78,0);pn.armR.add(brush);
     pn.g.visible=false;
-    const e={g,c,t,nc,nt,name:'',glow:0,painter:pn};blank(e);return e;});
+    const avG=new THREE.Group();avG.position.set(1.12,0,-.62);avG.rotation.y=-.95;g.add(avG);avG.visible=false;
+    const e={g,c,t,nc,nt,name:'',glow:0,painter:pn,avG,av:null,avKey:''};blank(e);return e;});
+  /* the painter at an easel: their own OpenWalls avatar if available, else the simple figure */
+  function setPainter(e,d){
+    if(cer.on){e.painter.g.visible=false;e.avG.visible=false;return;}
+    const key=String(d.uid||d.name||'')+'|'+(d.avatar?JSON.stringify(d.avatar).length:0);
+    if(e.avKey!==key){e.avKey=key;if(e.av){dropAv(e.av);e.av=null;}const av=avatarAt(d.avatar,d.uid||d.name,'stand');if(av){e.av=av;e.avG.add(av.group);}}
+    e.avG.visible=!!e.av;e.painter.g.visible=!e.av;}
+  function hidePainter(e){e.painter.g.visible=false;e.avG.visible=false;}
   function blank(e,msg){const c=e.c.getContext('2d');c.fillStyle='#f4efe4';c.fillRect(0,0,512,640);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText(msg||'Waiting for a painter',256,320);e.t.needsUpdate=true;plate(e,'');}
   function plate(e,name){const c=e.nc.getContext('2d');c.fillStyle='#0b1230';c.fillRect(0,0,512,96);c.strokeStyle='#d4af37';c.lineWidth=5;c.strokeRect(4,4,504,88);c.fillStyle='#ffe08a';c.textAlign='center';c.font='700 44px Georgia,serif';c.fillText(String(name||'').slice(0,18),256,64);e.nt.needsUpdate=true;}
 
@@ -243,7 +259,7 @@ function create(host,o){
     wp.armL.rotation.z=.15;wp.armR.rotation.z=-.15;wp.armR.rotation.x=-.5;
     const tr=trophy(rk);tr.position.set(x+.5,hh+.03,.2);cer.pod.add(tr);
     const md=medal(rk);md.position.set(x-.2,hh+1.3,.2);cer.pod.add(md);
-    cer.slots.push({rk,np,nt,nc,wp,tr,md,x,hh});});
+    cer.slots.push({rk,np,nt,nc,wp,tr,md,x,hh,av:null});});
   const confN=360;
   function startConfetti(){
     if(!cer.conf){const geo=new THREE.BufferGeometry(),pos=new Float32Array(confN*3),col=new Float32Array(confN*3),pal=[[1,.82,.2],[.3,.5,1],[1,.3,.6],[.2,.85,.7],[1,1,1]];
@@ -259,11 +275,11 @@ function create(host,o){
     cer.conf.geometry.attributes.position.needsUpdate=true;if(cer.confT<-1)cer.conf.visible=false;}
   /* ceremony({division,winners:[{rank,name,draw}]}) shows that division's podium; ceremony(null) goes back to the painting stage */
   function ceremony(d){
-    if(!d){if(cer.on){cer.on=false;cer.pod.visible=false;easels.forEach(e=>{e.g.visible=true;});rigLights.forEach(q=>{if(q.orig){q.base=q.orig.slice();q.sl.target.position.set(...q.base);}});if(cer.conf)cer.conf.visible=false;}return;}
+    if(!d){if(cer.on){cer.on=false;cer.pod.visible=false;easels.forEach(e=>{e.g.visible=true;if(e.name){e.avG.visible=!!e.av;e.painter.g.visible=!e.av;}});rigLights.forEach(q=>{if(q.orig){q.base=q.orig.slice();q.sl.target.position.set(...q.base);}});if(cer.conf)cer.conf.visible=false;}return;}
     const first=!cer.on;cer.on=true;cer.pod.visible=true;
-    easels.forEach((e,i)=>{e.g.visible=(i>=1&&i<=3);e.painter.g.visible=false;});
+    easels.forEach((e,i)=>{e.g.visible=(i>=1&&i<=3);hidePainter(e);});
     const ord={2:1,1:2,3:3}; /* easel 1 shows silver, 2 gold, 3 bronze, matching the podium */
-    cer.slots.forEach(sl=>{const w=(d.winners||[]).find(x=>x.rank===sl.rk);sl.wp.g.visible=sl.tr.visible=sl.md.visible=!!w;const c=sl.nc.getContext('2d');c.fillStyle='#0b1230';c.fillRect(0,0,512,96);c.strokeStyle='#d4af37';c.lineWidth=5;c.strokeRect(4,4,504,88);c.fillStyle='#ffe08a';c.textAlign='center';c.font='700 44px Georgia,serif';c.fillText(String(w?w.name:'').slice(0,18),256,64);sl.nt.needsUpdate=true;
+    cer.slots.forEach(sl=>{const w=(d.winners||[]).find(x=>x.rank===sl.rk);sl.wp.g.visible=sl.tr.visible=sl.md.visible=!!w;if(sl.av){dropAv(sl.av);sl.av=null;}if(w){const av=avatarAt(w.avatar,w.uid||w.name,'wave');if(av){sl.av=av;av.group.position.set(sl.x-.2,sl.hh,-.05);cer.pod.add(av.group);sl.wp.g.visible=false;}}const c=sl.nc.getContext('2d');c.fillStyle='#0b1230';c.fillRect(0,0,512,96);c.strokeStyle='#d4af37';c.lineWidth=5;c.strokeRect(4,4,504,88);c.fillStyle='#ffe08a';c.textAlign='center';c.font='700 44px Georgia,serif';c.fillText(String(w?w.name:'').slice(0,18),256,64);sl.nt.needsUpdate=true;
       const ei=sl.rk===1?2:sl.rk===2?1:3;if(w){easels[ei].name=w.name;plate(easels[ei],w.name);if(w.draw){const c2=easels[ei].c.getContext('2d');c2.fillStyle='#fff';c2.fillRect(0,0,512,640);w.draw(c2,512,640);easels[ei].t.needsUpdate=true;}}else blank(easels[ei],'');});
     rigLights.forEach(q=>{if(!q.orig)q.orig=q.base.slice();});
     rigLights.forEach(q=>{const ei=q.sl.userData.ei;if(ei!=null){const sl=cer.slots.find(z=>z.rk===(ei===2?1:ei===1?2:ei===3?3:1))||cer.slots[1];q.base=[sl.x,2.6,-7.9];q.sl.target.position.set(...q.base);}});
@@ -288,14 +304,16 @@ function create(host,o){
     beams.forEach((b,i)=>{b.material.opacity=.02+.008*Math.sin(t/1100+i);});
     rigLights.forEach((q,i)=>{q.sl.target.position.x=q.base[0]+Math.sin(t/2600+q.ph)*(i<5?.12:.9);});
     easels.forEach((e,i)=>{if(e.painter.g.visible){const q=e.painter;q.armR.rotation.x=-1.15+Math.sin(t/380+i*1.7)*.22;q.armR.rotation.y=.55+Math.sin(t/760+i)*.18;q.g.position.x=1.12+Math.sin(t/1700+i)*.03;}});
+    easels.forEach((e,i)=>{if(e.av&&e.avG.visible)e.avG.rotation.y=-.95+Math.sin(t/900+i)*.05;});
+    avs.forEach(a=>{try{a.update(dt,0);}catch(x){}});
     stepCeremony(t,dt);
     r.render(scene,cam);}
   drawHud();requestAnimationFrame(loop);
 
   return{
     cam:setCam,get current(){return which;},
-    easel(i,d){const e=easels[i];if(!e)return;e.name=d.name||'';e.painter.g.visible=!cer.on;plate(e,e.name);if(d.draw){const c=e.c.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,512,640);d.draw(c,512,640);e.t.needsUpdate=true;}},
-    clearEasel(i,msg){const e=easels[i];if(e){blank(e,msg);e.painter.g.visible=false;}},
+    easel(i,d){const e=easels[i];if(!e)return;e.name=d.name||'';setPainter(e,d);plate(e,e.name);if(d.draw){const c=e.c.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,512,640);d.draw(c,512,640);e.t.needsUpdate=true;}},
+    clearEasel(i,msg){const e=easels[i];if(e){blank(e,msg);e.name='';hidePainter(e);}},
     redrawSponsors:drawSponsors,ceremony,
     destroy(){alive=false;ro.disconnect();try{disposables.forEach(x=>x.dispose&&x.dispose());r.dispose();r.forceContextLoss();}catch(e){}canvas.remove();},
     canvas};
