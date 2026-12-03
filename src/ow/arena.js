@@ -54,7 +54,7 @@ async function view(id){
   /* ----- the 3D hall (or a plain card where 3D is unavailable) ----- */
   const sp=S.sponsors.map(s=>({name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null}));
   if(OWVenue.supported()){
-    try{V=OWVenue.create(stage,{title:S.tournament.title,judges:S.judges,sponsors:sp,getHud:hud});}catch(e){V=null;}
+    try{V=OWVenue.create(stage,{title:S.tournament.title,presenter:S.tournament.presenter,judges:S.judges,sponsors:sp,getHud:hud});}catch(e){V=null;}
   }
   if(!V){stage.classList.add('flat');stage.replaceChildren(h('div',{class:'ar-flat'},h('b',null,S.tournament.title),h('span',{class:'ar-flat-ph'}),h('span',{class:'f-hint'},'3D is not available on this device. You can still enter, paint and watch the results.')));
     const fp=stage.querySelector('.ar-flat-ph'),upd=()=>{const d=hud();fp.textContent=d.line1+(d.clock?' · '+d.clock:'');};upd();tickT=setInterval(upd,1000);}
