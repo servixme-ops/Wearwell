@@ -21,8 +21,8 @@ async function card(){
 
 async function view(id){
   const v=setView(true);v.classList.add('ar-view');
-  let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,liveT=null,division=null,paged=0;
-  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);try{V&&V.destroy();}catch(e){}};
+  let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,liveT=null,cerT=null,division=null,paged=0;
+  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);try{V&&V.destroy();}catch(e){}};
   const back=h('button',{class:'ar-back','aria-label':'Back',onclick:()=>history.length>1?history.back():go('#/discover')},icon('back'));
   const head=h('div',{class:'ar-head'},back,h('b',null,'Art Arena'));
   const stage=h('div',{class:'ar-stage'});
@@ -48,7 +48,8 @@ async function view(id){
   const elapsed=()=>S.clock.elapsed+(Date.now()-S._at)/1000;
   const PH=[[0,'opening'],[300,'judges'],[600,'painting'],[4800,'finalising'],[5400,'judging'],[6600,'awards'],[7200,'ended']];
   const phase=()=>{const e=elapsed();if(e<0)return['waiting',0];let p=PH[0];for(const x of PH)if(e>=x[0])p=x;const i=PH.indexOf(p);return[p[1],PH[i+1]?PH[i+1][0]-e:0];};
-  const hud=()=>{const[p,left]=phase(),e=elapsed();return{title:S.tournament.title,line1:PHASES[p],line2:p==='waiting'?'Starts in '+mmss(-e):(S.tournament.theme&&e>=300?'Theme: '+S.tournament.theme:PHASE_NOTE[p]||''),clock:p==='waiting'?mmss(-e):(p==='ended'?'':mmss(left))};};
+  let cerDiv=null;
+  const hud=()=>{const[p,left]=phase(),e=elapsed();if(cerDiv&&p==='awards')return{title:S.tournament.title,line1:'AWARDS · '+cerDiv.name.toUpperCase(),line2:cerDiv.winners.map(w=>['','Gold','Silver','Bronze'][w.rank]+': '+w.name).join(' · '),clock:mmss(left)};return{title:S.tournament.title,line1:PHASES[p],line2:p==='waiting'?'Starts in '+mmss(-e):(S.tournament.theme&&e>=300?'Theme: '+S.tournament.theme:PHASE_NOTE[p]||''),clock:p==='waiting'?mmss(-e):(p==='ended'?'':mmss(left))};};
 
   /* ----- the 3D hall (or a plain card where 3D is unavailable) ----- */
   const sp=S.sponsors.map(s=>({name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null}));
@@ -62,7 +63,7 @@ async function view(id){
   const cams=[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']];
   const cb={};
   cams.forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);});
-  const galB=h('button',{class:'ar-cam gal',onclick:()=>toast('The gallery opens when judging ends','ok')},'GALLERY');
+  const galB=h('button',{class:'ar-cam gal',onclick:()=>{if(elapsed()<6600){toast('The gallery opens when the awards begin','ok');return;}OWArenaGallery.open({t:id,divisions:S.divisions});}},'GALLERY');
   if(V)camBar.append(cb.main,cb.judges,cb.painters,galB);else camBar.append(galB);
 
   /* ----- five painters at a time (a viewing limit only: everyone paints at once) ----- */
@@ -119,7 +120,8 @@ async function view(id){
       t.rules?h('div',{class:'ar-box'},h('h4',null,'Rules'),h('p',{class:'ar-rules'},t.rules)):null,
       S.sponsors.length?h('div',{class:'ar-box'},h('h4',null,'Partners'),h('div',{class:'ar-sp'},S.sponsors.map(s=>h('span',null,s.name)))):null,
       S.judge?h('div',{class:'ar-box'},h('h4',null,'You are a judge'),h('p',{class:'f-hint',style:{margin:0}},'Your scores are private. Entries are anonymous.'),h('button',{class:'btn primary block',onclick:()=>OWArenaJudge.open({t:id})},'Open judge dashboard')):null,
-      S.results?h('div',{class:'ar-box'},h('h4',null,'Results'),...S.results.divisions.map(d=>h('div',{class:'ar-res'},h('b',null,d.name),...d.ranks.slice(0,3).map(r=>h('div',{class:'ar-rr r'+r.rank},h('span',null,['','🥇','🥈','🥉'][r.rank]||r.rank),h('span',null,r.name),h('em',null,r.total+' / 100')))))):null,
+      S.results?h('div',{class:'ar-box'},h('h4',null,'Results'),...S.results.divisions.map(d=>h('div',{class:'ar-res'},h('b',null,d.name),...d.ranks.slice(0,3).map(r=>h('div',{class:'ar-rr r'+r.rank},h('span',null,['','🥇','🥈','🥉'][r.rank]||r.rank),h('span',null,r.name),h('em',null,r.total!=null?r.total+' / 100':'')))))):null,
+      h('button',{class:'btn block',onclick:()=>go('#/arena-history')},'Past tournaments'),
       h('div',{class:'ar-act'},act));
     renderClock();
   }
@@ -134,6 +136,19 @@ async function view(id){
         onClose:()=>{cache={};showPage();}});
     });
   }
+  /* the awards: one division at a time on the podium, spread across the 10-minute awards phase */
+  let cerIdx=-2,cerBusy=false;
+  async function ceremonyTick(){
+    if(dead||!V||cerBusy)return;const[p]=phase();
+    if(p!=='awards'||!S.results){if(cerDiv){cerDiv=null;cerIdx=-2;V.ceremony(null);}return;}
+    const ds=S.results.divisions.filter(d=>d.ranks.length);if(!ds.length)return;
+    const idx=Math.min(ds.length-1,Math.floor((elapsed()-6600)/(600/ds.length)));if(idx===cerIdx)return;
+    cerBusy=true;
+    try{const d=ds[idx],r=await sb.rpc('arena_award_art',{p_t:id,p_div:d.id});if(r.error||dead)return;
+      const ws=r.data.map(w=>{let pc=null;try{pc=new OWPaint.PC();pc.load(w.ops);}catch(e){}return{rank:w.rank,name:w.name,draw:(c,W,H)=>{c.fillStyle='#fffdf8';c.fillRect(0,0,W,H);if(pc)c.drawImage(pc.cv,0,0,W,H);}};});
+      cerIdx=idx;cerDiv={name:d.name,winners:ws};V.ceremony({division:d.name,winners:ws,burst:true});V.cam('awards');Object.keys(cb).forEach(x=>cb[x].classList.remove('on'));}
+    catch(e){}finally{cerBusy=false;}}
+  cerT=setInterval(()=>{ceremonyTick();},2000);
   async function register(btn){
     if(!division){toast('Pick a division first','err');return;}
     const fee=S.tournament.entry_fee_kobo;
