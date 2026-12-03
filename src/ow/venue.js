@@ -42,9 +42,18 @@ function create(host,o){
   [-17.7,17.7].forEach(x=>{box(.1,.18,40,mGold,x,.4,-4);box(.1,.18,40,mGold,x,8.5,-4);});
   box(44,.18,.1,mGold,0,.4,-16.8);box(44,.18,.1,mGold,0,8.5,-16.8);
 
-  /* ----- audience seating ----- */
-  const seatN=5*14,seats=new THREE.InstancedMesh(keep(new THREE.BoxGeometry(.8,.55,.8)),M(0x141c33,.7,.1),seatN);
-  let k=0;const mt=new THREE.Matrix4();for(let row=0;row<5;row++)for(let i=0;i<14;i++){mt.setPosition((i-6.5)*1.25,.3+row*.12,6+row*1.5);seats.setMatrixAt(k++,mt);}scene.add(seats);
+  /* ----- audience seating: raised rows of real seats viewers can sit in ----- */
+  const ROWS=5,COLS=14,seatN=ROWS*COLS,seatPos=[];
+  for(let row=0;row<ROWS;row++){const top=.22+row*.12;box(19,top,1.3,M(0x0a0e1a,.7,.2),0,top/2,6+row*1.5);box(19.1,.04,.05,mGold,0,top,5.35+row*1.5);
+    for(let i=0;i<COLS;i++)seatPos.push({x:(i-(COLS-1)/2)*1.25,y:top,z:6+row*1.5,row,i});}
+  const seatMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:.1,envMapIntensity:.3});
+  const seats=new THREE.InstancedMesh(keep(new THREE.BoxGeometry(.8,.18,.78)),seatMat,seatN),backs=new THREE.InstancedMesh(keep(new THREE.BoxGeometry(.8,.62,.1)),seatMat,seatN);
+  const SEAT_FREE=new THREE.Color(0x1b2a55),SEAT_TAKEN=new THREE.Color(0x5a4a1a),SEAT_ME=new THREE.Color(0xd4af37);
+  {const mt=new THREE.Matrix4();seatPos.forEach((q,k)=>{mt.makeTranslation(q.x,q.y+.2,q.z);seats.setMatrixAt(k,mt);mt.makeTranslation(q.x,q.y+.55,q.z+.4);backs.setMatrixAt(k,mt);seats.setColorAt(k,SEAT_FREE);backs.setColorAt(k,SEAT_FREE);});}
+  scene.add(seats,backs);
+  const taken=new Set();let mySeat=-1,myAv=null,viewerG=new THREE.Group();scene.add(viewerG);
+  function paintSeats(){seatPos.forEach((q,k)=>{const c=k===mySeat?SEAT_ME:taken.has(k)?SEAT_TAKEN:SEAT_FREE;seats.setColorAt(k,c);backs.setColorAt(k,c);});seats.instanceColor.needsUpdate=true;backs.instanceColor.needsUpdate=true;}
+  paintSeats();
 
   /* ----- stage ----- */
   box(20,.7,9,M(0x0a0e1a,.35,.5),0,.35,-11.5);box(20.2,.1,.1,mGold,0,.72,-7);box(20.2,.1,9.2,M(GOLD,.4,.8,0x1a1405),0,.04,-11.5).scale.y=.4;
@@ -284,22 +293,55 @@ function create(host,o){
     rigLights.forEach(q=>{if(!q.orig)q.orig=q.base.slice();});
     rigLights.forEach(q=>{const ei=q.sl.userData.ei;if(ei!=null){const sl=cer.slots.find(z=>z.rk===(ei===2?1:ei===1?2:ei===3?3:1))||cer.slots[1];q.base=[sl.x,2.6,-7.9];q.sl.target.position.set(...q.base);}});
     if(first||d.burst)startConfetti();}
-  /* ----- camera: smooth glide between three presets plus a gentle drag-look ----- */
-  const cur={p:new THREE.Vector3(...CAMS.main.p),t:new THREE.Vector3(...CAMS.main.t)},goal={p:cur.p.clone(),t:cur.t.clone()};let look={x:0,y:0},which='main';
-  function setCam(n,snap){if(!CAMS[n])return;which=n;const pp=CAMS[n].p.slice();if(n==='painters'&&cam.aspect<1.2)pp[2]=cam.aspect<.8?4:2;if(n==='awards'&&cam.aspect<1.2)pp[2]=cam.aspect<.8?3.5:1.5;goal.p.set(...pp);if(snap)cur.p.copy(goal.p);goal.t.set(...CAMS[n].t);look={x:0,y:0};}
-  let drag=null;
-  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:look.x,ly:look.y};canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener('pointermove',e=>{if(!drag)return;look.x=Math.max(-.9,Math.min(.9,drag.lx+(e.clientX-drag.x)/300));look.y=Math.max(-.35,Math.min(.35,drag.ly+(e.clientY-drag.y)/400));});
-  canvas.addEventListener('pointerup',()=>{drag=null;});canvas.addEventListener('pointercancel',()=>{drag=null;});
+  /* ----- camera: the three buttons glide you to a good spot, then you are free: drag to look around, pinch / scroll / + - to move in and out, two fingers to slide ----- */
+  const V3=THREE.Vector3,cur={p:new V3(),yaw:0,pitch:0},goal={p:new V3(),yaw:0,pitch:0};let which='main',moved=false;
+  const aim=(p,t)=>{const d=new V3(...t).sub(new V3(...p));return{yaw:Math.atan2(d.x,d.z),pitch:Math.atan2(d.y,Math.hypot(d.x,d.z))};};
+  const clampP=v=>{v.x=Math.max(-16.5,Math.min(16.5,v.x));v.y=Math.max(.9,Math.min(12.5,v.y));v.z=Math.max(-15.5,Math.min(17.5,v.z));};
+  function setCam(n,snap){if(!CAMS[n])return;which=n;const pp=CAMS[n].p.slice();if(n==='painters'&&cam.aspect<1.2)pp[2]=cam.aspect<.8?4:2;if(n==='awards'&&cam.aspect<1.2)pp[2]=cam.aspect<.8?3.5:1.5;
+    goal.p.set(...pp);const a=aim(pp,CAMS[n].t);goal.yaw=a.yaw;goal.pitch=a.pitch;if(snap){cur.p.copy(goal.p);cur.yaw=goal.yaw;cur.pitch=goal.pitch;}else moved=false;}
+  const fwd=(yaw,pitch)=>new V3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+  function dolly(d){const f=fwd(goal.yaw,goal.pitch);goal.p.addScaledVector(f,d);clampP(goal.p);moved=true;}
+  function slide(dx,dy){const r=new V3(-Math.cos(goal.yaw),0,Math.sin(goal.yaw));goal.p.addScaledVector(r,dx);goal.p.y+=dy;clampP(goal.p);moved=true;}
+  const ptr=new Map();let pinch=null;
+  let tap=null;const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+  canvas.addEventListener('pointerdown',e=>{tap=ptr.size===0?{x:e.clientX,y:e.clientY,t:performance.now()}:null;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(x){}
+    if(ptr.size===2){const [a,b2]=[...ptr.values()];pinch={d:Math.hypot(a.x-b2.x,a.y-b2.y),mx:(a.x+b2.x)/2,my:(a.y+b2.y)/2};}});
+  canvas.addEventListener('pointermove',e=>{const q=ptr.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x,dy=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;
+    if(ptr.size===1){goal.yaw+=dx*.006;goal.pitch=Math.max(-1.1,Math.min(1.1,goal.pitch+dy*.004));moved=true;}
+    else if(ptr.size===2&&pinch){const [a,b2]=[...ptr.values()],d=Math.hypot(a.x-b2.x,a.y-b2.y),mx=(a.x+b2.x)/2,my=(a.y+b2.y)/2;
+      dolly((d-pinch.d)*.045);slide(-(mx-pinch.mx)*.02,(my-pinch.my)*.02);pinch={d,mx,my};}});
+  function tapSeat(e){const r2=canvas.getBoundingClientRect();mv.set(((e.clientX-r2.left)/r2.width)*2-1,-((e.clientY-r2.top)/r2.height)*2+1);ray.setFromCamera(mv,cam);
+    const hit=ray.intersectObjects([seats,backs])[0];if(!hit||hit.instanceId==null)return;const k=hit.instanceId;if(taken.has(k)&&k!==mySeat){o.onToast&&o.onToast('That seat is taken');return;}sit(k);}
+  const up=e=>{if(tap&&e.type==='pointerup'&&performance.now()-tap.t<450&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8&&ptr.size===1)tapSeat(e);tap=null;ptr.delete(e.pointerId);pinch=null;};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('lostpointercapture',up);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();dolly(-e.deltaY*.012);},{passive:false});
+  canvas.addEventListener('dblclick',()=>setCam(which));
 
-  function resize(){const w=host.clientWidth||300,h=host.clientHeight||300;r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.2?80:55;cam.updateProjectionMatrix();setCam(which,true);}
+  function resize(){const w=host.clientWidth||300,h=host.clientHeight||300;r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.2?80:55;cam.updateProjectionMatrix();if(!moved)setCam(which,true);}
   const ro=new ResizeObserver(resize);ro.observe(host);resize();
+
+  /* sit: your view moves to the seat and your own avatar sits there for everyone else to see */
+  function sit(k,cfg){
+    const q=seatPos[k];if(!q)return;mySeat=k;
+    if(myAv){dropAv(myAv);myAv=null;}
+    const av=avatarAt(cfg||o.myAvatar,o.myId||'me','sit',.29);if(av){av.group.position.set(q.x,q.y,q.z+.05);av.group.rotation.y=Math.PI;scene.add(av.group);myAv=av;}
+    const eye=[q.x,q.y+1.3,q.z+.05],a=aim(eye,[q.x*.4,3.4,-10]);goal.p.set(...eye);goal.yaw=a.yaw;goal.pitch=a.pitch;moved=true;
+    paintSeats();o.onSit&&o.onSit(k);}
+  function stand(){if(mySeat<0)return;mySeat=-1;if(myAv){dropAv(myAv);myAv=null;}paintSeats();setCam('main');o.onSit&&o.onSit(-1);}
+  /* other viewers: light figures at their seats (full avatars for 50 people would be too heavy for a phone) */
+  const vMat=[0x8d5a3b,0xc68b60,0x5a3a26,0xe0b48a,0x6b4430].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.6})),cMat=[0x2d6cdf,0xd8402f,0x2bb673,0x7b4dff,0xf2c230,0x1c9a6a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.7}));
+  const vBody=new THREE.CylinderGeometry(.2,.26,.62,10),vHead=new THREE.SphereGeometry(.15,12,10);
+  function setViewers(list){
+    while(viewerG.children.length)viewerG.remove(viewerG.children[0]);taken.clear();
+    (list||[]).forEach(v=>{if(v.seat<0||v.seat>=seatN||v.seat===mySeat)return;taken.add(v.seat);const q=seatPos[v.seat],n=(v.seat*7+3);
+      const g=new THREE.Group();g.position.set(q.x,q.y+.5,q.z+.05);const b=new THREE.Mesh(vBody,cMat[n%6]);b.position.y=.2;g.add(b);const hd=new THREE.Mesh(vHead,vMat[n%5]);hd.position.y=.68;g.add(hd);viewerG.add(g);});
+    if(mySeat>=0)taken.add(mySeat);paintSeats();}
+  function bestSeat(){const order=seatPos.map((q,k)=>k).sort((a,b2)=>Math.abs(seatPos[a].x)+seatPos[a].row*1.5-(Math.abs(seatPos[b2].x)+seatPos[b2].row*1.5));return order.find(k=>!taken.has(k));}
 
   let alive=true,last=0,hudAt=0;
   function loop(t){if(!alive)return;requestAnimationFrame(loop);if(document.hidden)return;if(t-last<(low?32:16))return;const dt=Math.min((t-last)/1000,.1);last=t;
-    const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);cur.t.lerp(goal.t,k);
-    cam.position.copy(cur.p);const dir=cur.t.clone().sub(cur.p);const yaw=Math.atan2(dir.x,dir.z)+look.x*-1;const len=dir.length();
-    cam.lookAt(cur.p.x+Math.sin(yaw)*len*Math.cos(0),cur.t.y+look.y*len*-1,cur.p.z+Math.cos(yaw)*len);
+    const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);
+    let dy2=goal.yaw-cur.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));cur.yaw+=dy2*k;cur.pitch+=(goal.pitch-cur.pitch)*k;
+    cam.position.copy(cur.p);cam.lookAt(cur.p.clone().add(fwd(cur.yaw,cur.pitch)));
     if(t-hudAt>1000){hudAt=t;drawHud();}
     beams.forEach((b,i)=>{b.material.opacity=.02+.008*Math.sin(t/1100+i);});
     rigLights.forEach((q,i)=>{q.sl.target.position.x=q.base[0]+Math.sin(t/2600+q.ph)*(i<5?.12:.9);});
@@ -311,7 +353,7 @@ function create(host,o){
   drawHud();requestAnimationFrame(loop);
 
   return{
-    cam:setCam,get current(){return which;},
+    cam:setCam,zoom:d=>dolly(d),sit:k=>sit(k==null?bestSeat():k),stand,setViewers,get seat(){return mySeat;},get current(){return which;},
     easel(i,d){const e=easels[i];if(!e)return;e.name=d.name||'';setPainter(e,d);plate(e,e.name);if(d.draw){const c=e.c.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,512,640);d.draw(c,512,640);e.t.needsUpdate=true;}},
     clearEasel(i,msg){const e=easels[i];if(e){blank(e,msg);e.name='';hidePainter(e);}},
     redrawSponsors:drawSponsors,ceremony,
