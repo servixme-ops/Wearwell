@@ -22,19 +22,33 @@ async function card(){
 async function view(id){
   const v=setView(true);v.classList.add('ar-view');
   let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,liveT=null,cerT=null,division=null,paged=0;
-  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);clearInterval(flatT);try{V&&V.destroy();}catch(e){}};
+  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);clearInterval(flatT);clearTimeout(hideT);try{seatCh&&(seatCh.untrack(),sb.removeChannel(seatCh));}catch(e){}try{V&&V.destroy();}catch(e){}};
+  /* the screen belongs to the hall: only small, quiet controls float over it, and they fade away after a few seconds. Tap the hall to bring them back. */
+  v.classList.add('ar-full');
   const back=h('button',{class:'ar-back','aria-label':'Back',onclick:()=>history.length>1?history.back():go('#/discover')},icon('back'));
-  const head=h('div',{class:'ar-head'},back,h('b',null,'Art Arena'));
+  const clockChip=h('div',{class:'ar-chip'});
   const stage=h('div',{class:'ar-stage'});
-  const camBar=h('div',{class:'ar-cams'});
+  const camBar=h('div',{class:'ar-cams ar-side ar-ui'});
   const pager=h('div',{class:'ar-pager'});
   const info=h('div',{class:'ar-info'});
-  v.append(head,stage,camBar,pager,info);
+  const detB=h('button',{class:'ar-pill',onclick:()=>openSheet(true)},'Details');
+  const myB=h('button',{class:'ar-pill gold',style:{display:'none'},onclick:e=>openCanvas(e.currentTarget)},'My canvas');
+  const closeSheet=h('button',{class:'ar-sheet-x','aria-label':'Close',onclick:()=>openSheet(false)},icon('close'));
+  const sheet=h('div',{class:'ar-sheet'},h('div',{class:'ar-grab'}),closeSheet,info);
+  const veil=h('div',{class:'ar-veil',onclick:()=>openSheet(false)});
+  const botBar=h('div',{class:'ar-bot'},h('div',{class:'ar-ui ar-bot-in'},pager,detB),myB);
+  v.append(stage,h('div',{class:'ar-top ar-ui'},back,clockChip),camBar,botBar,veil,sheet);
+  let hideT=null;
+  const showUI=()=>{v.classList.remove('ui-hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!sheet.classList.contains('open'))v.classList.add('ui-hide');},5000);};
+  function openSheet(on){sheet.classList.toggle('open',on);veil.classList.toggle('open',on);if(on){clearTimeout(hideT);v.classList.remove('ui-hide');}else showUI();}
+  stage.addEventListener('pointerdown',showUI);showUI();
   info.replaceChildren(h('p',{class:'f-hint'},'Loading the arena…'));
   try{
     if(!id){const c=await current();if(!c){info.replaceChildren(h('p',{class:'f-hint'},'No tournament is open right now. Check back soon.'));return;}id=c.id;}
     await load();
   }catch(e){info.replaceChildren(h('p',{class:'err-t'},friendlyError?friendlyError(e):String(e&&e.message||e)));return;}
+  if(dead)return;
+  let myAv=null;try{if(typeof Store!=='undefined'&&Store.loadAvatar)myAv=await Store.loadAvatar();}catch(e){}
   if(dead)return;
 
   async function load(){
@@ -59,6 +73,16 @@ async function view(id){
   if(!mode)mode=lowEnd?'2d':'3d';
   const setMode=m=>{mode=m;try{localStorage.setItem('ow_arena_mode',m);}catch(e){}mount();};
   let flat=[],flatT=null;const cb={};
+  /* seats: sit anywhere in the audience; other viewers see you there (live, over Realtime presence) */
+  const sitB=h('button',{class:'ar-cam',onclick:()=>{if(!V)return;if(V.seat>=0)V.stand();else V.sit();}},'SIT');
+  const updateSit=()=>{sitB.textContent=V&&V.seat>=0?'STAND':'SIT';};
+  let seatCh=null,lastList=[],seatKey=(Auth.user&&Auth.user.id)||('g'+Math.random().toString(36).slice(2,8));
+  function joinSeats(){
+    try{if(!sb||!sb.channel||seatCh)return;seatCh=sb.channel('arena-seats:'+id,{config:{presence:{key:seatKey}}});
+      seatCh.on('presence',{event:'sync'},()=>{const st=seatCh.presenceState(),list=[];Object.keys(st).forEach(k=>{if(k===seatKey)return;const m=st[k][0];if(m&&typeof m.seat==='number')list.push({seat:m.seat});});lastList=list;V&&V.setViewers(list);}).subscribe();}catch(e){seatCh=null;}}
+  function trackSeat(k){try{if(!seatCh)return;if(k<0)seatCh.untrack();else seatCh.track({seat:k});}catch(e){}}
+  function seatedSync(){V&&V.setViewers(lastList);trackSeat(-1);}
+
   const galB=h('button',{class:'ar-cam gal',onclick:()=>{if(elapsed()<6600){toast('The gallery opens when the awards begin','ok');return;}OWArenaGallery.open({t:id,divisions:S.divisions});}},'GALLERY');
   function build2D(){
     stage.classList.add('flat');
@@ -73,11 +97,13 @@ async function view(id){
   function mount(){
     clearInterval(flatT);try{V&&V.destroy();}catch(e){}V=null;stage.classList.remove('flat');stage.replaceChildren();
     if(can3D&&mode!=='2d'){
-      try{V=OWVenue.create(stage,{title:S.tournament.title,presenter:S.tournament.presenter,judges:S.judges,sponsors:sp,getHud:hud});
+      try{V=OWVenue.create(stage,{title:S.tournament.title,presenter:S.tournament.presenter,judges:S.judges,sponsors:sp,getHud:hud,myAvatar:myAv,myId:(Auth.user&&Auth.user.id)||'me',onToast:m=>toast(m),onSit:k=>{trackSeat(k);updateSit();}});seatedSync();
         V.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('3D stopped on this phone. Switching to the simple view.','err');mode='2d';mount();});}catch(e){console.error('arena 3D failed',e);V=null;}}
     if(!V)build2D();
     camBar.replaceChildren();
     if(V){[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']].forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);camBar.append(cb[k]);});}
+    if(V){camBar.append(sitB);updateSit();}
+    if(V){camBar.append(h('button',{class:'ar-cam',onclick:()=>V.zoom(2.2),'aria-label':'Zoom in'},'+'),h('button',{class:'ar-cam',onclick:()=>V.zoom(-2.2),'aria-label':'Zoom out'},'−'));}
     camBar.append(galB);
     if(can3D)camBar.append(h('button',{class:'ar-cam',onclick:()=>setMode(V?'2d':'3d')},V?'SIMPLE VIEW':'3D VIEW'));
     if(cerDiv){showCeremony(cerDiv);}else if(S&&pgInfo.isConnected)showPage();
@@ -111,14 +137,15 @@ async function view(id){
     }catch(e){}
   }
   function move(n){const o=offset+n;if(o<0||o>=Math.max(total,1))return;offset=o;showPage();}
-  mount();
+  mount();joinSeats();
   pollT=setInterval(()=>{cache={};load().then(()=>{renderInfo();showPage();}).catch(()=>{});},20000);
   tickT=tickT||setInterval(renderClock,1000);
   liveT=setInterval(liveTick,5000);
 
   /* ----- details and registration ----- */
   const clockEl=h('div',{class:'ar-clock'});
-  function renderClock(){const d=hud();clockEl.textContent=d.line1+(d.clock?'  ·  '+d.clock:'');}
+  function renderClock(){const d=hud();const t=d.line1+(d.clock?'  ·  '+d.clock:'');clockEl.textContent=t;clockChip.textContent=t;
+    const pn=phase()[0];myB.style.display=(S.mine&&S.mine.status==='paid'&&pn==='painting')?'':'none';}
   function renderInfo(){
     const t=S.tournament,[p]=phase(),mine=S.mine&&S.mine.status==='paid',open=t.status==='open'&&elapsed()<600;
     const when=new Date(t.starts_at).toLocaleString('en-NG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
