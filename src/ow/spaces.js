@@ -584,5 +584,5 @@ function paintSection(){
 /* the old Gist & Paint page is gone: send people to Discover */
 function paintPage(){history.replaceState(null,'','#/discover');return null;}
 function paintHub(){go('#/discover');}
-return{discover,room,createSheet,paintHub,paintPage,paintSection,scheduledPage};
+return{discover,room,createSheet,paintHub,paintPage,paintSection,scheduledPage,Voice:Audio,fn};
 })();
