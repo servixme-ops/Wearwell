@@ -40,6 +40,8 @@ async function view(id){
   async function load(){
     const r=await sb.rpc('arena_state',{p_t:id});if(r.error)throw r.error;
     S=r.data;S._at=Date.now();S._srv=new Date(S.clock.now).getTime();
+    try{const j=await sb.rpc('arena_judge_me',{p_t:id});S.judge=j.error?null:j.data;}catch(e){S.judge=null;}
+    S.results=null;if(S.clock.elapsed>=6600){try{const q=await sb.rpc('arena_results',{p_t:id});if(!q.error&&q.data&&q.data.ready)S.results=q.data;}catch(e){}}
     if(!division&&S.mine)division=S.mine.division_id;
   }
   /* server time, corrected for this phone's clock */
@@ -116,6 +118,8 @@ async function view(id){
       h('div',{class:'ar-box'},h('h4',null,'The judges'),h('div',{class:'ar-judges'},S.judges.map(j=>h('div',null,h('b',null,j.name),h('span',null,j.title||'Judge'))))),
       t.rules?h('div',{class:'ar-box'},h('h4',null,'Rules'),h('p',{class:'ar-rules'},t.rules)):null,
       S.sponsors.length?h('div',{class:'ar-box'},h('h4',null,'Partners'),h('div',{class:'ar-sp'},S.sponsors.map(s=>h('span',null,s.name)))):null,
+      S.judge?h('div',{class:'ar-box'},h('h4',null,'You are a judge'),h('p',{class:'f-hint',style:{margin:0}},'Your scores are private. Entries are anonymous.'),h('button',{class:'btn primary block',onclick:()=>OWArenaJudge.open({t:id})},'Open judge dashboard')):null,
+      S.results?h('div',{class:'ar-box'},h('h4',null,'Results'),...S.results.divisions.map(d=>h('div',{class:'ar-res'},h('b',null,d.name),...d.ranks.slice(0,3).map(r=>h('div',{class:'ar-rr r'+r.rank},h('span',null,['','🥇','🥈','🥉'][r.rank]||r.rank),h('span',null,r.name),h('em',null,r.total+' / 100')))))):null,
       h('div',{class:'ar-act'},act));
     renderClock();
   }
@@ -123,7 +127,7 @@ async function view(id){
     await guard(btn,async()=>{
       if(!S.mine||S.mine.status!=='paid'){toast('Enter the tournament first','err');return;}
       const r=await sb.rpc('arena_my_ops',{p_t:id});if(r.error)throw r.error;
-      OWArenaPaint.open({ops:r.data,title:(S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'My canvas',
+      OWArenaPaint.open({ops:r.data.ops||[],ref:r.data.ref||'',title:(S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'My canvas',
         locked:()=>!(elapsed()>=600&&elapsed()<4800),
         left:()=>4800-elapsed(),
         save:async ops=>{const x=await sb.rpc('arena_save',{p_t:id,p_ops:ops});if(x.error)throw x.error;if(x.data===false&&elapsed()<4790)throw new Error('not saved');},
