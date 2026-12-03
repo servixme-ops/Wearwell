@@ -71,7 +71,7 @@ async function view(id){
   const can3D=OWVenue.supported();
   const lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2);
   let mode='';try{mode=localStorage.getItem('ow_arena_mode')||'';}catch(e){}
-  if(!mode)mode=lowEnd?'2d':'3d';
+  mode='3d';
   const setMode=m=>{mode=m;try{localStorage.setItem('ow_arena_mode',m);}catch(e){}mount();};
   let flat=[],flatT=null;const cb={};
   /* seats: sit anywhere in the audience; other viewers see you there (live, over Realtime presence) */
@@ -99,14 +99,13 @@ async function view(id){
     clearInterval(flatT);try{V&&V.destroy();}catch(e){}V=null;stage.classList.remove('flat');stage.replaceChildren();
     if(can3D&&mode!=='2d'){
       try{V=OWVenue.create(stage,{title:S.tournament.title,presenter:S.tournament.presenter,judges:S.judges,sponsors:sp,getHud:hud,myAvatar:myAv,myId:(Auth.user&&Auth.user.id)||'me',onToast:m=>toast(m),onSit:k=>{trackSeat(k);updateSit();}});seatedSync();
-        V.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('3D stopped on this phone. Switching to the simple view.','err');mode='2d';mount();});}catch(e){console.error('arena 3D failed',e);V=null;}}
+        V.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();});V.canvas.addEventListener('webglcontextrestored',()=>{mount();});}catch(e){console.error('arena 3D failed',e);V=null;}}
     if(!V)build2D();
     camBar.replaceChildren();
     if(V){[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']].forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);camBar.append(cb[k]);});}
     if(V){camBar.append(sitB);updateSit();}
     if(V){camBar.append(h('button',{class:'ar-cam',onclick:()=>V.zoom(2.2),'aria-label':'Zoom in'},'+'),h('button',{class:'ar-cam',onclick:()=>V.zoom(-2.2),'aria-label':'Zoom out'},'−'));}
     camBar.append(galB);
-    if(can3D)camBar.append(h('button',{class:'ar-cam',onclick:()=>setMode(V?'2d':'3d')},V?'SIMPLE VIEW':'3D VIEW'));
     if(cerDiv){showCeremony(cerDiv);}else if(S&&pgInfo.isConnected)showPage();
   }
 
