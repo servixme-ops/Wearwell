@@ -786,3 +786,11 @@ button.fm-int{border:0}
 .ag-card{position:relative;background:#251d42;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:8px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:2px;font:600 13px system-ui}
 .ag-cv{width:100%;height:auto;border-radius:6px;background:#fffdf8;display:block}.ag-card span{font-size:12px;color:#9fb4e8}.ag-medal{position:absolute;right:10px;top:10px;font-style:normal;font-size:24px}
 .ag-pg{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 12px 30px;font:700 12px system-ui;color:#9fb4e8}
+/* simple 2D stage (phones without 3D, or by choice) */
+.ar-stage.flat{height:auto;min-height:0;background:linear-gradient(160deg,#08153a,#14082e);border-bottom:2px solid #d4af37}
+.ar2{display:flex;flex-direction:column;gap:10px;padding:12px 0}.ar2-hud{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:0 12px;font-family:Georgia,serif}
+.ar2-t{color:#fff;font-size:20px}.ar2-ph{color:#ffe08a;font:700 15px ui-monospace,Menlo,monospace}.ar2-ln{color:#8fb0ff;font:600 13px system-ui}
+.ar2-row{display:flex;gap:10px;overflow-x:auto;padding:4px 12px;scroll-snap-type:x proximity}
+.ar2-card{flex:none;width:42%;max-width:190px;scroll-snap-align:start;background:#0b1230;border:2px solid #d4af37;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.ar2-cv{width:100%;height:auto;display:block;border-radius:3px;background:#fffdf8}.ar2-nm{min-height:16px;text-align:center;color:#ffe08a;font:700 12px Georgia,serif}
+.ar2-ft{display:flex;flex-direction:column;gap:2px;padding:0 12px;color:#9fb4e8;font:600 11px system-ui;text-align:center}

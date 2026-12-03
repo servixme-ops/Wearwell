@@ -22,7 +22,7 @@ async function card(){
 async function view(id){
   const v=setView(true);v.classList.add('ar-view');
   let dead=false,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,liveT=null,cerT=null,division=null,paged=0;
-  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);try{V&&V.destroy();}catch(e){}};
+  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);clearInterval(flatT);try{V&&V.destroy();}catch(e){}};
   const back=h('button',{class:'ar-back','aria-label':'Back',onclick:()=>history.length>1?history.back():go('#/discover')},icon('back'));
   const head=h('div',{class:'ar-head'},back,h('b',null,'Art Arena'));
   const stage=h('div',{class:'ar-stage'});
@@ -51,20 +51,37 @@ async function view(id){
   let cerDiv=null;
   const hud=()=>{const[p,left]=phase(),e=elapsed();if(cerDiv&&p==='awards')return{title:S.tournament.title,line1:'AWARDS · '+cerDiv.name.toUpperCase(),line2:cerDiv.winners.map(w=>['','Gold','Silver','Bronze'][w.rank]+': '+w.name).join(' · '),clock:mmss(left)};return{title:S.tournament.title,line1:PHASES[p],line2:p==='waiting'?'Starts in '+mmss(-e):(S.tournament.theme&&e>=300?'Theme: '+S.tournament.theme:PHASE_NOTE[p]||''),clock:p==='waiting'?mmss(-e):(p==='ended'?'':mmss(left))};};
 
-  /* ----- the 3D hall (or a plain card where 3D is unavailable) ----- */
+  /* ----- the 3D hall, or a simple 2D stage for phones that cannot (or should not) run 3D ----- */
   const sp=S.sponsors.map(s=>({name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null}));
-  if(OWVenue.supported()){
-    try{V=OWVenue.create(stage,{title:S.tournament.title,presenter:S.tournament.presenter,judges:S.judges,sponsors:sp,getHud:hud});}catch(e){V=null;}
-  }
-  if(!V){stage.classList.add('flat');stage.replaceChildren(h('div',{class:'ar-flat'},h('b',null,S.tournament.title),h('span',{class:'ar-flat-ph'}),h('span',{class:'f-hint'},'3D is not available on this device. You can still enter, paint and watch the results.')));
-    const fp=stage.querySelector('.ar-flat-ph'),upd=()=>{const d=hud();fp.textContent=d.line1+(d.clock?' · '+d.clock:'');};upd();tickT=setInterval(upd,1000);}
-
-  /* ----- camera buttons ----- */
-  const cams=[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']];
-  const cb={};
-  cams.forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);});
+  const can3D=OWVenue.supported();
+  const lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2);
+  let mode='';try{mode=localStorage.getItem('ow_arena_mode')||'';}catch(e){}
+  if(!mode)mode=lowEnd?'2d':'3d';
+  const setMode=m=>{mode=m;try{localStorage.setItem('ow_arena_mode',m);}catch(e){}mount();};
+  let flat=[],flatT=null;const cb={};
   const galB=h('button',{class:'ar-cam gal',onclick:()=>{if(elapsed()<6600){toast('The gallery opens when the awards begin','ok');return;}OWArenaGallery.open({t:id,divisions:S.divisions});}},'GALLERY');
-  if(V)camBar.append(cb.main,cb.judges,cb.painters,galB);else camBar.append(galB);
+  function build2D(){
+    stage.classList.add('flat');
+    const title=h('b',{class:'ar2-t'}),ph=h('span',{class:'ar2-ph'}),ln=h('span',{class:'ar2-ln'});
+    const row=h('div',{class:'ar2-row'});flat=[];
+    for(let i=0;i<5;i++){const cv=h('canvas',{width:512,height:640,class:'ar2-cv'}),nm=h('span',{class:'ar2-nm'});row.append(h('div',{class:'ar2-card'},cv,nm));flat.push({cv,nm});}
+    stage.replaceChildren(h('div',{class:'ar2'},h('div',{class:'ar2-hud'},title,ph,ln),row,
+      h('div',{class:'ar2-ft'},h('span',null,'Judges: '+S.judges.map(j=>j.name).join(' · ')),S.sponsors.length?h('span',null,'Partners: '+S.sponsors.map(x=>x.name).join(' · ')):null)));
+    const upd=()=>{const d=hud();title.textContent=d.title;ph.textContent=d.line1+(d.clock?'  ·  '+d.clock:'');ln.textContent=d.line2||'';};upd();flatT=setInterval(upd,1000);
+    flat.forEach(f=>blankFlat(f));}
+  function blankFlat(f,msg){const c=f.cv.getContext('2d');c.fillStyle='#f4efe4';c.fillRect(0,0,512,640);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText(msg||'Waiting for a painter',256,320);f.nm.textContent='';}
+  function mount(){
+    clearInterval(flatT);try{V&&V.destroy();}catch(e){}V=null;stage.classList.remove('flat');stage.replaceChildren();
+    if(can3D&&mode!=='2d'){
+      try{V=OWVenue.create(stage,{title:S.tournament.title,presenter:S.tournament.presenter,judges:S.judges,sponsors:sp,getHud:hud});
+        V.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('3D stopped on this phone. Switching to the simple view.','err');mode='2d';mount();});}catch(e){console.error('arena 3D failed',e);V=null;}}
+    if(!V)build2D();
+    camBar.replaceChildren();
+    if(V){[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']].forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);camBar.append(cb[k]);});}
+    camBar.append(galB);
+    if(can3D)camBar.append(h('button',{class:'ar-cam',onclick:()=>setMode(V?'2d':'3d')},V?'SIMPLE VIEW':'3D VIEW'));
+    if(cerDiv){showCeremony(cerDiv);}else if(S&&pgInfo.isConnected)showPage();
+  }
 
   /* ----- five painters at a time (a viewing limit only: everyone paints at once) ----- */
   const pgInfo=h('b'),prev=h('button',{class:'ar-pg','aria-label':'Previous painters',onclick:()=>move(-5)},icon('back')),next=h('button',{class:'ar-pg','aria-label':'Next painters',onclick:()=>move(5)},icon('chevR'));
@@ -74,26 +91,27 @@ async function view(id){
   let stamps={};
   function drawEasel(i,it){
     let pc=null;try{pc=new OWPaint.PC();pc.load(it.ops);}catch(e){}
+    if(!V){const f=flat[i];if(!f)return;const c=f.cv.getContext('2d');c.fillStyle='#fffdf8';c.fillRect(0,0,512,640);if(pc&&!pc.empty())c.drawImage(pc.cv,0,0);else{c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText('Blank canvas',256,320);}f.nm.textContent=it.name;return;}
     V.easel(i,{name:it.name,draw:(c,w,h)=>{if(pc&&!pc.empty())c.drawImage(pc.cv,0,0,w,h);else{c.fillStyle='#fffdf8';c.fillRect(0,0,w,h);c.fillStyle='#b9ad92';c.textAlign='center';c.font='600 30px Georgia,serif';c.fillText('Blank canvas',w/2,h/2);}}});}
   /* every few seconds: ask (cheaply) whether the five visible canvases changed, and reload only then */
   async function liveTick(){
     if(dead||document.hidden||phase()[0]==='waiting')return;
     try{const r=await sb.rpc('arena_stamps',{p_t:id,p_div:null,p_off:offset});if(r.error||!r.data)return;
       const ch=r.data.some(x=>String(stamps[x.id]||'')!==String(x.at));
-      if(ch){delete cache[offset];const d=await fetchPage(offset);if(dead)return;d.items.forEach((it,i)=>{if(String(stamps[it.id]||'')!==String(it.updated_at)){stamps[it.id]=it.updated_at;V&&drawEasel(i,it);}});}
+      if(ch){delete cache[offset];const d=await fetchPage(offset);if(dead)return;d.items.forEach((it,i)=>{if(String(stamps[it.id]||'')!==String(it.updated_at)){stamps[it.id]=it.updated_at;drawEasel(i,it);}});}
     }catch(e){}}
   async function showPage(){
     if(dead)return;
     try{const d=await fetchPage(offset);total=d.total;
       pgInfo.textContent=total?'PAINTERS '+(offset+1)+'–'+Math.min(offset+5,total)+' OF '+total:'PAINTERS 0 OF 0';
       prev.disabled=offset<=0;next.disabled=offset+5>=total;
-      if(V)for(let i=0;i<5;i++){const it=d.items[i];if(it){drawEasel(i,it);}else V.clearEasel(i,total?'':'Waiting for a painter');}
+      for(let i=0;i<5;i++){const it=d.items[i];if(it){drawEasel(i,it);}else if(V)V.clearEasel(i,total?'':'Waiting for a painter');else if(flat[i])blankFlat(flat[i],total?'':'Waiting for a painter');}
       stamps={};d.items.forEach(it=>{stamps[it.id]=it.updated_at;});
       if(offset+5<total)fetchPage(offset+5).catch(()=>{}); /* preload the next five */
     }catch(e){}
   }
   function move(n){const o=offset+n;if(o<0||o>=Math.max(total,1))return;offset=o;showPage();}
-  showPage();
+  mount();
   pollT=setInterval(()=>{cache={};load().then(()=>{renderInfo();showPage();}).catch(()=>{});},20000);
   tickT=tickT||setInterval(renderClock,1000);
   liveT=setInterval(liveTick,5000);
@@ -138,15 +156,18 @@ async function view(id){
   }
   /* the awards: one division at a time on the podium, spread across the 10-minute awards phase */
   let cerIdx=-2,cerBusy=false;
+  function showCeremony(c){
+    if(V){V.ceremony({division:c.name,winners:c.winners,burst:true});V.cam('awards');Object.keys(cb).forEach(x=>cb[x].classList.remove('on'));return;}
+    flat.forEach((f,i)=>{const w=c.winners[i];if(!w){blankFlat(f,'');return;}const g=f.cv.getContext('2d');g.fillStyle='#fffdf8';g.fillRect(0,0,512,640);w.draw(g,512,640);f.nm.textContent=['','🥇 ','🥈 ','🥉 '][w.rank]+w.name;});}
   async function ceremonyTick(){
-    if(dead||!V||cerBusy)return;const[p]=phase();
-    if(p!=='awards'||!S.results){if(cerDiv){cerDiv=null;cerIdx=-2;V.ceremony(null);}return;}
+    if(dead||cerBusy)return;const[p]=phase();
+    if(p!=='awards'||!S.results){if(cerDiv){cerDiv=null;cerIdx=-2;if(V)V.ceremony(null);else showPage();}return;}
     const ds=S.results.divisions.filter(d=>d.ranks.length);if(!ds.length)return;
     const idx=Math.min(ds.length-1,Math.floor((elapsed()-6600)/(600/ds.length)));if(idx===cerIdx)return;
     cerBusy=true;
     try{const d=ds[idx],r=await sb.rpc('arena_award_art',{p_t:id,p_div:d.id});if(r.error||dead)return;
       const ws=r.data.map(w=>{let pc=null;try{pc=new OWPaint.PC();pc.load(w.ops);}catch(e){}return{rank:w.rank,name:w.name,draw:(c,W,H)=>{c.fillStyle='#fffdf8';c.fillRect(0,0,W,H);if(pc)c.drawImage(pc.cv,0,0,W,H);}};});
-      cerIdx=idx;cerDiv={name:d.name,winners:ws};V.ceremony({division:d.name,winners:ws,burst:true});V.cam('awards');Object.keys(cb).forEach(x=>cb[x].classList.remove('on'));}
+      cerIdx=idx;cerDiv={name:d.name,winners:ws};showCeremony(cerDiv);}
     catch(e){}finally{cerBusy=false;}}
   cerT=setInterval(()=>{ceremonyTick();},2000);
   async function register(btn){
