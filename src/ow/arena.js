@@ -40,7 +40,7 @@ async function view(id){
   v.append(stage,h('div',{class:'ar-top ar-ui'},back,clockChip),camBar,botBar,veil,sheet);
   let hideT=null;
   const showUI=()=>{v.classList.remove('ui-hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!sheet.classList.contains('open'))v.classList.add('ui-hide');},5000);};
-  function openSheet(on){sheet.classList.toggle('open',on);veil.classList.toggle('open',on);if(on){clearTimeout(hideT);v.classList.remove('ui-hide');}else showUI();}
+  function openSheet(on){try{V&&V.pause(on);}catch(e){}sheet.classList.toggle('open',on);veil.classList.toggle('open',on);if(on){clearTimeout(hideT);v.classList.remove('ui-hide');}else showUI();}
   stage.addEventListener('pointerdown',showUI);showUI();
   info.replaceChildren(h('p',{class:'f-hint'},'Loading the arena…'));
   try{
@@ -67,7 +67,7 @@ async function view(id){
   const hud=()=>{const[p,left]=phase(),e=elapsed();if(cerDiv&&p==='awards')return{title:S.tournament.title,line1:'AWARDS · '+cerDiv.name.toUpperCase(),line2:cerDiv.winners.map(w=>['','Gold','Silver','Bronze'][w.rank]+': '+w.name).join(' · '),clock:mmss(left)};return{title:S.tournament.title,line1:PHASES[p],line2:p==='waiting'?'Starts in '+mmss(-e):(S.tournament.theme&&e>=300?'Theme: '+S.tournament.theme:PHASE_NOTE[p]||''),clock:p==='waiting'?mmss(-e):(p==='ended'?'':mmss(left))};};
 
   /* ----- the 3D hall, or a simple 2D stage for phones that cannot (or should not) run 3D ----- */
-  const sp=S.sponsors.map(s=>({name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null}));
+  const sp=S.sponsors.map(s=>({name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null,px:s.px,py:s.py,wm:s.wm,frame:s.frame,aspect:s.aspect}));
   const can3D=OWVenue.supported();
   const lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2);
   let mode='';try{mode=localStorage.getItem('ow_arena_mode')||'';}catch(e){}
@@ -175,11 +175,12 @@ async function view(id){
     await guard(btn,async()=>{
       if(!S.mine||S.mine.status!=='paid'){toast('Enter the tournament first','err');return;}
       const r=await sb.rpc('arena_my_ops',{p_t:id});if(r.error)throw r.error;
+      try{V&&V.pause(true);}catch(e){}
       OWArenaPaint.open({ops:r.data.ops||[],ref:r.data.ref||'',title:(S.divisions.find(d=>d.id===S.mine.division_id)||{}).name||'My canvas',
         locked:()=>!(elapsed()>=600&&elapsed()<4800),
         left:()=>4800-elapsed(),
         save:async ops=>{const x=await sb.rpc('arena_save',{p_t:id,p_ops:ops});if(x.error)throw x.error;if(x.data===false&&elapsed()<4790)throw new Error('not saved');},
-        onClose:()=>{cache={};showPage();}});
+        onClose:()=>{try{V&&V.pause(false);}catch(e){}cache={};showPage();}});
     });
   }
   /* the awards: one division at a time on the podium, spread across the 10-minute awards phase */

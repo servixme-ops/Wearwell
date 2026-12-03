@@ -4,6 +4,40 @@ const aNaira=k=>'₦'+Math.round((k||0)/100).toLocaleString('en-NG');
 const toLocalInput=iso=>{const d=new Date(iso),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());};
 const rpcOk=async(name,args,msg)=>{const r=await sb.rpc(name,args);if(r.error){toast(r.error.message,'err');return null;}if(msg)toast(msg,'ok');return r;};
 
+/* wall editor: a flat picture of the judges' wall. Drag posters, set size and frame colour, then Save. */
+function wallEditor(list,done){
+  const W=16,H=8,auto=(i,n)=>{const cols=Math.min(n,4),row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),col=i%cols;return{px:(col+.5)/inRow,py:n>cols?(row?.3:.65):.5};};
+  const items=list.map((s,i)=>{const a=auto(i,list.length);return{id:s.id,name:s.name,url:s.image_path?publicUrl('room-images',s.image_path):null,px:s.px==null?a.px:s.px,py:s.py==null?a.py:s.py,wm:s.wm||3,frame:s.frame||'#d4af37',aspect:s.aspect||1.3,dirty:s.px==null};});
+  let sel=0;
+  const wall=h('div',{style:{position:'relative',width:'100%',aspectRatio:'2/1',background:'linear-gradient(135deg,#0a1a4a,#050c26)',border:'4px solid #d4af37',borderRadius:'6px',overflow:'hidden',touchAction:'none'}});
+  const ctl=h('div',{style:{display:'grid',gap:'8px',marginTop:'10px'}});
+  const els=items.map((it,i)=>{
+    const e=h('div',{style:{position:'absolute',boxSizing:'border-box',cursor:'grab',background:it.url?'#15204a url('+it.url+') center/cover':'#15204a',color:'#fff',font:'700 11px Georgia,serif',display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center'}},it.url?null:it.name);
+    e.onpointerdown=ev=>{sel=i;ev.preventDefault();e.setPointerCapture(ev.pointerId);const r=wall.getBoundingClientRect();
+      const mv=m=>{it.px=Math.max(.03,Math.min(.97,(m.clientX-r.left)/r.width));it.py=Math.max(.03,Math.min(.97,1-(m.clientY-r.top)/r.height));it.dirty=true;place();};
+      const up=()=>{e.removeEventListener('pointermove',mv);e.removeEventListener('pointerup',up);e.removeEventListener('pointercancel',up);};
+      e.addEventListener('pointermove',mv);e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);place();controls();};
+    wall.append(e);return e;});
+  function place(){items.forEach((it,i)=>{const e=els[i],w=it.wm/W*100;e.style.width=w+'%';e.style.aspectRatio=String(it.aspect);e.style.left=(it.px*100)+'%';e.style.top=((1-it.py)*100)+'%';e.style.transform='translate(-50%,-50%)';e.style.border=Math.max(3,w*.18)+'px solid '+it.frame;e.style.outline=i===sel?'2px dashed #fff':'none';e.style.zIndex=i===sel?'2':'1';});}
+  const sw=['#d4af37','#c0c0c0','#111111','#ffffff','#8b1a1a','#1e4fd8','#0f7a4f','#7a2fb5','#e0701f'];
+  function controls(){
+    const it=items[sel];if(!it){ctl.replaceChildren();return;}
+    const size=h('input',{type:'range',min:'1',max:'8',step:'.1',value:String(it.wm),oninput:()=>{it.wm=+size.value;it.dirty=true;place();}});
+    const col=h('input',{type:'color',value:it.frame,oninput:()=>{it.frame=col.value;it.dirty=true;place();}});
+    ctl.replaceChildren(h('b',null,it.name+' ('+(sel+1)+' of '+items.length+')'),h('label',null,'Size ',size),
+      h('div',{style:{display:'flex',gap:'6px',alignItems:'center',flexWrap:'wrap'}},'Frame ',col,...sw.map(c=>h('button',{style:{width:'26px',height:'26px',borderRadius:'50%',background:c,border:'2px solid #888',padding:0},'aria-label':'Frame '+c,onclick:()=>{it.frame=c;it.dirty=true;col.value=c;place();}}))));
+  }
+  const save=h('button',{class:'btn primary',onclick:async()=>{
+    save.disabled=true;let ok=true;
+    for(const it of items){if(!it.dirty)continue;const r=await sb.rpc('arena_admin_sponsor',{p:{id:it.id,px:it.px,py:it.py,wm:it.wm,frame:it.frame}});if(r.error){toast(r.error.message,'err');ok=false;break;}}
+    save.disabled=false;if(ok){toast('Wall saved','ok');ov.remove();done();}}},'Save');
+  const ov=h('div',{style:{position:'fixed',inset:'0',zIndex:'200',background:'rgba(0,0,0,.6)',display:'flex',alignItems:'center',justifyContent:'center',padding:'12px'}},
+    h('div',{style:{background:'#fff',borderRadius:'10px',padding:'14px',width:'min(900px,100%)',maxHeight:'100%',overflow:'auto'}},
+      h('h3',{style:{margin:'0 0 4px'}},'Arrange the judges wall'),h('p',{class:'muted',style:{margin:'0 0 8px'}},'This is the wall behind the judges, as the audience sees it. Drag a poster to move it. Tap one to change its size and frame colour.'),
+      wall,ctl,h('div',{style:{display:'flex',gap:'8px',marginTop:'12px'}},save,h('button',{class:'btn',onclick:()=>ov.remove()},'Cancel'))));
+  document.body.appendChild(ov);place();controls();
+}
+
 async function arena(main,openId){
   const box=sect(main,'Art Arena');
   const top=h('div',{class:'row',style:{gap:'8px',marginBottom:'12px'}});box.append(top);
@@ -46,16 +80,23 @@ async function arena(main,openId){
       h('button',{class:'btn small',onclick:async()=>{if(!confirm('Remove this judge?'))return;if(await rpcOk('arena_admin_judge_del',{p_id:j.id},'Removed'))detail(id);}},'Remove')));
     const addJ=h('button',{class:'btn small primary',onclick:async()=>{if(!ju.value.trim()||!jn.value.trim()){toast('Name and username needed','err');return;}if(await rpcOk('arena_admin_add_judge',{p_t:id,p_username:ju.value.trim().replace(/^@/,''),p_name:jn.value.trim(),p_title:jt.value.trim()},'Judge added'))detail(id);}},'Add judge');
 
-    /* sponsors */
-    const sn=inp('','Sponsor name');let spPath=null;
-    const sUp=h('button',{class:'btn small',onclick:async()=>{const file=await pickFile('image/jpeg,image/png,image/webp');if(!file)return;const p=await prepareImage(file,{max:900,quality:.9,maxMB:12});spPath=await uploadFile('room-images',p.blob,'jpg','image/jpeg');sUp.textContent='Logo added';}},'Upload logo');
+    /* sponsors: framed posters on the judges' wall */
+    const sn=inp('','Poster name (e.g. the sponsor)');
+    const imgAspect=blob=>new Promise(res=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{res(im.naturalWidth/im.naturalHeight||1.3);URL.revokeObjectURL(u);};im.onerror=()=>res(1.3);im.src=u;});
+    const sUp=h('button',{class:'btn small primary',onclick:async()=>{
+      const file=await pickFile('image/jpeg,image/png,image/webp');if(!file)return;
+      sUp.disabled=true;sUp.textContent='Uploading…';
+      try{const p=await prepareImage(file,{max:1600,quality:.9,maxMB:15});const path=await uploadFile('room-images',p.blob,'jpg','image/jpeg');const asp=await imgAspect(p.blob);
+        const nm=sn.value.trim()||String(file.name||'Poster').replace(/\.[a-z0-9]+$/i,'').slice(0,40)||'Poster';
+        if(await rpcOk('arena_admin_sponsor',{p:{tournament_id:id,name:nm,image_path:path,aspect:asp}},'Poster added')){detail(id);return;}
+      }catch(e){toast(e.message||'Upload failed','err');}
+      sUp.disabled=false;sUp.textContent='Upload a poster';}},'Upload a poster');
     const sponsors=D.sponsors.map(s=>h('div',{class:'row',style:{gap:'8px',padding:'6px 0',borderTop:'1px solid #eee',alignItems:'center'}},
-      s.image_path?h('img',{src:publicUrl('room-images',s.image_path),style:{height:'36px',borderRadius:'4px'}}):null,h('b',null,s.name),h('span',{class:'muted'},'slot '+s.slot+(s.active?'':' · hidden')),h('span',{class:'sp'}),
-      h('button',{class:'btn small',onclick:async()=>{if(await rpcOk('arena_admin_sponsor',{p:{id:s.id,slot:Math.max(0,s.slot-1)}}))detail(id);}},'Up'),
-      h('button',{class:'btn small',onclick:async()=>{if(await rpcOk('arena_admin_sponsor',{p:{id:s.id,slot:s.slot+1}}))detail(id);}},'Down'),
+      s.image_path?h('img',{src:publicUrl('room-images',s.image_path),style:{height:'44px',borderRadius:'4px',border:'3px solid '+(s.frame||'#d4af37')}}):null,h('b',null,s.name),h('span',{class:'muted'},s.active?'':'hidden'),h('span',{class:'sp'}),
       h('button',{class:'btn small',onclick:async()=>{if(await rpcOk('arena_admin_sponsor',{p:{id:s.id,active:!s.active}}))detail(id);}},s.active?'Hide':'Show'),
-      h('button',{class:'btn small',onclick:async()=>{if(confirm('Delete sponsor?')&&await rpcOk('arena_admin_sponsor_del',{p_id:s.id}))detail(id);}},'Delete')));
-    const addS=h('button',{class:'btn small primary',onclick:async()=>{if(!sn.value.trim()){toast('Sponsor name needed','err');return;}if(await rpcOk('arena_admin_sponsor',{p:{tournament_id:id,name:sn.value.trim(),image_path:spPath}},'Sponsor added'))detail(id);}},'Add sponsor');
+      h('button',{class:'btn small',onclick:async()=>{if(confirm('Delete this poster?')&&await rpcOk('arena_admin_sponsor_del',{p_id:s.id}))detail(id);}},'Delete')));
+    const arrange=h('button',{class:'btn small',disabled:!D.sponsors.length,onclick:()=>wallEditor(D.sponsors.filter(x=>x.active),()=>detail(id))},'Arrange the wall');
+    const addS=null;
 
     /* participants and payment */
     const ents=h('table',null,h('thead',null,h('tr',null,...['Painter','Division','Payment','Entered','Strokes','Avg (/100)',''].map(x=>h('th',null,x)))),
@@ -77,7 +118,7 @@ async function arena(main,openId){
       sec('Details',row('Title',f.title),row('Starts',f.start),row('Entry fee (₦, 0 for free)',f.fee),row('Status (set "open" to publish and allow entries)',status),row('Theme',f.theme),row('Presented by',f.presenter),row('Gold prize',f.gold),row('Silver prize',f.silver),row('Bronze prize',f.bronze),row('Rules',rules),saveB),
       sec('Divisions and reference artworks',h('p',{class:'muted',style:{margin:'0 0 6px'}},'A division with a reference picture shows it (with guide lines and numbers) to its painters once painting starts.'),...divs),
       sec('Judges ('+D.judges.length+' of 4)',...judges,D.judges.length<4?h('div',{style:{display:'grid',gap:'6px',marginTop:'8px'}},jn,jt,ju,addJ):h('p',{class:'muted'},'Four judges added.')),
-      sec('Sponsors and backdrop',...sponsors,h('div',{style:{display:'grid',gap:'6px',marginTop:'8px'}},sn,sUp,addS)),
+      sec('Sponsor posters on the judges wall',h('p',{class:'muted',style:{margin:'0 0 6px'}},'Upload as many posters as you like. Each hangs in a coloured frame behind the judges. Use Arrange the wall to drag, resize and colour them.'),...sponsors,h('div',{style:{display:'grid',gap:'6px',marginTop:'8px'}},sn,sUp,arrange)),
       sec('Participants and payments',D.entries.length?ents:h('p',{class:'muted'},'Nobody has entered yet.')),
       sec('Results and corrections',D.entries.some(e=>e.scores.length)?res:h('p',{class:'muted'},'No scores yet.'),h('h4',{style:{margin:'10px 0 4px'}},'Correction audit trail'),audit),
       sec('Danger zone',h('div',{class:'row',style:{gap:'8px'}},
