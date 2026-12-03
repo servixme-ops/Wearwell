@@ -9,10 +9,13 @@ const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padSt
 
 function open(o){
   const pc=new OWPaint.PC();pc.load(o.ops||[]);
-  let tool='b',color=COLORS[2],size=14,drawing=null,cur=null,dirty=false,saving=false,closed=false,Z=1,PX=0,PY=0,saveFail=0,lastSaved=0,g0=null,gA=false,gLock=false,strokeT=0;
+  const ref=o.ref||'';const PL=ref&&OWPaint.refPalette?OWPaint.refPalette(ref):null;const PAL=PL&&PL.length?PL.map(x=>x[1]):COLORS;
+  let guideOn=true,numOn=true;
+  let tool='b',color=PAL[Math.min(2,PAL.length-1)],size=14,drawing=null,cur=null,dirty=false,saving=false,closed=false,Z=1,PX=0,PY=0,saveFail=0,lastSaved=0,g0=null,gA=false,gLock=false,strokeT=0;
   const ptrs=new Map();
   const cv=pc.cv;cv.className='pt-cv';cv.style.touchAction='none';
-  const stack=h('div',{class:'pt-stack'},cv),frame=h('div',{class:'pt-frame'},stack);
+  const gcv=h('canvas',{class:'pt-guide',width:CW,height:CH});
+  const stack=h('div',{class:'pt-stack'},cv,gcv),frame=h('div',{class:'pt-frame'},stack);
   const banner=h('div',{class:'pt-ban'}),timer=h('b',{class:'ap-timer'}),savedEl=h('span',{class:'ap-saved'},'Saved');
   const sw=h('div',{class:'pt-sw'}),tools=h('div',{class:'pt-tools'}),size_=h('input',{type:'range',min:'3',max:'44',value:String(size),'aria-label':'Brush size'});
 
@@ -53,13 +56,53 @@ function open(o){
   const ac=new AbortController(),sg={signal:ac.signal};
   cv.addEventListener('pointerdown',down,sg);cv.addEventListener('pointermove',move,sg);cv.addEventListener('pointerup',up,sg);cv.addEventListener('pointercancel',up,sg);cv.addEventListener('lostpointercapture',up,sg);
 
+  /* ---- reference artwork: guide lines, numbers, full picture, small corner picture ---- */
+  function drawGuide(){const g=gcv.getContext('2d');g.clearRect(0,0,CW,CH);gcv.style.display=(guideOn||numOn)&&ref?'':'none';
+    if(ref){if(guideOn)g.drawImage(OWPaint.guideCanvas(ref,drawGuide),0,0);if(numOn)g.drawImage(OWPaint.numberCanvas(ref,drawGuide),0,0);}}
+  const mini=h('button',{class:'pt-mini','aria-label':'Reference picture. Tap to open it.',onclick:()=>showRef()});const mg=h('canvas',{width:120,height:150});mini.append(mg);
+  function drawMini(){const g=mg.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,120,150);if(ref)g.drawImage(OWPaint.refCanvas(ref,drawMini),0,0,120,150);}
+  function showRef(){
+    ov.querySelector('.pt-refbox')&&ov.querySelector('.pt-refbox').remove();
+    const c=h('canvas',{width:400,height:500,class:'pt-view',style:{width:'100%',height:'auto',borderRadius:'12px',display:'block'}}),g=c.getContext('2d');
+    const paint=()=>{if(ref)g.drawImage(OWPaint.refCanvas(ref,paint),0,0);};paint();
+    const box=h('div',{class:'pt-sig pt-refbox',onclick:e=>{if(e.target===box)box.remove();}},h('div',{class:'pt-sigc',style:{width:'min(360px,100%)',maxHeight:'100%',overflow:'auto'}},
+      h('b',null,'Reference'),h('div',{style:{margin:'8px 0'}},ref?c:h('p',{class:'f-hint'},'No reference picture for this division.')),h('button',{class:'btn block',onclick:()=>box.remove()},'Close')));
+    ov.append(box);}
+  /* the small picture never blocks painting: a plain tap opens the full reference, a stroke starting under it simply fades it */
+  function miniFade(e){if(!mini.isConnected)return;const r=mini.getBoundingClientRect();if(e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6){mini.classList.add('away');clearTimeout(miniFade.t);miniFade.t=setTimeout(()=>mini.classList.remove('away'),2500);}}
+  frame.addEventListener('pointermove',miniFade,{signal:ac.signal});
+
+  /* ---- signature: drawn on a small pad, stamped small in the bottom-right corner as ordinary strokes ---- */
+  function signPad(){
+    ov.querySelector('.pt-sig:not(.pt-refbox)')&&ov.querySelector('.pt-sig:not(.pt-refbox)').remove();
+    const W=320,H=120,pad=h('canvas',{width:W,height:H,class:'pt-sigpad'}),g=pad.getContext('2d');let strokes=[],cs=null,pid=null;
+    const paint=()=>{g.clearRect(0,0,W,H);g.fillStyle='#fffdf8';g.fillRect(0,0,W,H);g.strokeStyle='#e3d9c8';g.lineWidth=2;g.beginPath();g.moveTo(16,H-30);g.lineTo(W-16,H-30);g.stroke();
+      g.strokeStyle='#1d1a2b';g.lineWidth=3;g.lineCap=g.lineJoin='round';strokes.forEach(st=>{g.beginPath();st.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));if(st.length===1)g.lineTo(st[0][0]+.1,st[0][1]);g.stroke();});};
+    const pt=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
+    pad.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;try{pad.setPointerCapture(pid);}catch(x){}cs=[pt(e)];strokes.push(cs);paint();});
+    pad.addEventListener('pointermove',e=>{if(pid!==e.pointerId||!cs)return;e.preventDefault();cs.push(pt(e));paint();});
+    const upS=e=>{if(pid===e.pointerId){cs=null;pid=null;}};pad.addEventListener('pointerup',upS);pad.addEventListener('pointercancel',upS);
+    const box=h('div',{class:'pt-sig'}),closeS=()=>box.remove();
+    const stamp=()=>{const pts=strokes.flat();if(!pts.length){toast('Draw your signature first');return;}
+      const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0);
+      const sc=Math.min(170/bw,60/bh,1.4),ox=CW-24-bw*sc,oy=CH-26-bh*sc;
+      pc.ops=pc.ops.filter(x=>!x.sig);
+      const conv=st=>st.reduce((a,q)=>{a.push(Math.round(ox+(q[0]-x0)*sc),Math.round(oy+(q[1]-y0)*sc));return a;},[]);
+      strokes.forEach(st=>{const c=conv(st);if(c.length<4)c.push(c[0]+1,c[1]);pc.ops.push({k:'s',t:'p',c:'#ffffff',z:20,p:c,id:null,sig:1});});
+      strokes.forEach(st=>{const c=conv(st);if(c.length<4)c.push(c[0]+1,c[1]);pc.ops.push({k:'s',t:'p',c:'#1d1a2b',z:11,p:c,id:null,sig:1});});
+      pc.render();mark();closeS();toast('Signed');};
+    box.append(h('div',{class:'pt-sigc'},h('b',null,'Sign your artwork'),h('p',{class:'f-hint',style:{margin:'4px 0 8px'}},'Draw your signature with your finger. It goes small in the bottom-right corner.'),pad,
+      h('div',{class:'pt-hc',style:{marginTop:'10px'}},h('button',{class:'btn small',onclick:()=>{strokes.pop();paint();}},'Undo last'),h('button',{class:'btn small',onclick:()=>{strokes=[];paint();}},'Clear all'),h('button',{class:'btn small',onclick:()=>{pc.ops=pc.ops.filter(x=>!x.sig);pc.render();mark();closeS();}},'Remove signature'),h('button',{class:'btn small',onclick:closeS},'Cancel'),h('button',{class:'btn primary small',onclick:stamp},'Add signature'))));
+    ov.append(box);paint();}
+
   /* ---- tools ---- */
   const T3=[['b','Brush'],['p','Pencil'],['e','Eraser']];
   const act=(l,fn)=>h('button',{class:'pt-b',onclick:fn},l);
   function paintTools(){tools.replaceChildren(...T3.map(([k,l])=>h('button',{class:'pt-b'+(tool===k?' on':''),onclick:()=>{tool=k;paintTools();}},l)),
     act('Undo',()=>{if(allowed()&&pc.undo())mark();}),act('Redo',()=>{if(allowed()&&pc.redoOp())mark();}),
+    ...(ref?[h('button',{class:'pt-b'+(guideOn?' on':''),onclick:()=>{guideOn=!guideOn;drawGuide();paintTools();}},'Guide'),h('button',{class:'pt-b'+(numOn?' on':''),onclick:()=>{numOn=!numOn;drawGuide();paintTools();}},'Numbers')]:[]),act('Sign',()=>{if(allowed())signPad();else toast('Painting is locked');}),
     act('Zoom +',()=>{Z=Math.min(4,Z<1.5?1.5:Z<2?2:Z<3?3:4);applyZ();}),act('Zoom −',()=>{Z=Math.max(1,Z>3?3:Z>2?2:Z>1.5?1.5:1);if(Z===1)PX=PY=0;applyZ();}));}
-  function paintSw(){sw.replaceChildren(...COLORS.map(c=>h('button',{class:'pt-c'+(c===color?' on':''),style:{background:c},'aria-label':'Colour '+c,onclick:()=>{color=c;if(tool==='e')tool='b';paintTools();paintSw();}})));}
+  function paintSw(){sw.replaceChildren(...PAL.map((c,i)=>h('button',{class:'pt-c'+(c===color?' on':''),style:{background:c,color:ref?(((parseInt(c.slice(1,3),16)*299+parseInt(c.slice(3,5),16)*587+parseInt(c.slice(5,7),16)*114)/1000)<140?'#fff':'#111'):''},'aria-label':'Colour '+(i+1),onclick:()=>{color=c;if(tool==='e')tool='b';paintTools();paintSw();}},ref?String(i+1):null)));}
   size_.oninput=()=>{size=+size_.value;};
 
   function fit(){const w=frame.clientWidth,hh=frame.clientHeight;if(!w||!hh)return;const s=Math.min(w/CW,hh/CH);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';applyZ();}
@@ -80,8 +123,8 @@ function open(o){
   }
   const ov=h('div',{class:'pt-ov ap-ov'},
     h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('span',{class:'ap-mid'},h('b',null,o.title||'My canvas'),savedEl),timer),
-    banner,frame,h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw));
-  document.body.appendChild(ov);ro&&ro.observe(frame);fit();paintTools();paintSw();tick();
+    banner,frame,mini,h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw));
+  document.body.appendChild(ov);ro&&ro.observe(frame);fit();paintTools();paintSw();tick();mini.style.display=ref?'':'none';drawMini();drawGuide();
   return{close,flush:()=>flush(true)};
 }
 return{open};
