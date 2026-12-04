@@ -130,7 +130,7 @@ let FLAGS=null,FLAGS_AT=0;
 async function appFlags(){if(FLAGS&&Date.now()-FLAGS_AT<60000)return FLAGS;try{const r=await sb.rpc('app_flags_get');FLAGS=(r.data&&typeof r.data==='object')?r.data:{};}catch(e){FLAGS=FLAGS||{};}FLAGS_AT=Date.now();return FLAGS;}
 /* ---------- appearance: light or dark, remembered on this phone ---------- */
 const Theme={
-  get(){try{return localStorage.getItem('ow_theme')==='dark'?'dark':'light';}catch(e){return 'light';}},
+  get(){try{return localStorage.getItem('ow_theme')==='light'?'light':'dark';}catch(e){return 'dark';}},
   apply(t){document.documentElement.dataset.theme=t;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0b0f1d':'#6c4bff');}catch(e){}},
   set(t){try{localStorage.setItem('ow_theme',t);}catch(e){}this.apply(t);},
   toggle(){const t=this.get()==='dark'?'light':'dark';this.set(t);return t;}
