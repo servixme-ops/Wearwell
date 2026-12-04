@@ -19,7 +19,7 @@ function create(host,o){
   const low=touch||(navigator.hardwareConcurrency||4)<=4;/* touch phones: no shadows or antialiasing, three key lights; the rest of the lights are glow only */
   const canvas=document.createElement('canvas');canvas.className='arena-canvas';
   const r=new THREE.WebGLRenderer({canvas,antialias:!low,powerPreference:'high-performance'});
-  const baseDpr=touch?1:Math.min(devicePixelRatio||1,low?1.5:1.75);let curDpr=baseDpr;r.setPixelRatio(baseDpr);const setDpr=v=>{if(Math.abs(v-curDpr)<.01)return;curDpr=v;r.setPixelRatio(v);r.setSize(host.clientWidth||300,host.clientHeight||300,false);};r.outputEncoding=THREE.sRGBEncoding;
+  const baseDpr=Math.min(devicePixelRatio||1,low?1.5:1.75);let curDpr=baseDpr;r.setPixelRatio(baseDpr);const setDpr=v=>{if(Math.abs(v-curDpr)<.01)return;curDpr=v;r.setPixelRatio(v);r.setSize(host.clientWidth||300,host.clientHeight||300,false);};r.outputEncoding=THREE.sRGBEncoding;
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;if(!low){r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;}
   const scene=new THREE.Scene();scene.background=new THREE.Color(INK);scene.fog=new THREE.Fog(INK,26,60);
   const cam=new THREE.PerspectiveCamera(55,1,.1,90);
@@ -371,7 +371,7 @@ function create(host,o){
     let dy2=goal.yaw-cur.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));
     const moving=ptr.size>0||t-lastMove<250||cur.p.distanceToSquared(goal.p)>2e-4||Math.abs(dy2)>2e-3||Math.abs(goal.pitch-cur.pitch)>2e-3;
     if(moving){still=0;setDpr(baseDpr*.62);moveEnd=t;}else if(curDpr<baseDpr&&t-moveEnd>400)setDpr(baseDpr);
-    if(t-last<(moving?(low?28:16):180))return;
+    if(t-last<(moving?(low?28:16):90))return;
     const dt=Math.min((t-last)/1000,.1);last=t;
     const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);cur.yaw+=dy2*k;cur.pitch+=(goal.pitch-cur.pitch)*k;
     cam.position.copy(cur.p);cam.lookAt(cur.p.clone().add(fwd(cur.yaw,cur.pitch)));
@@ -381,8 +381,7 @@ function create(host,o){
       rigLights.forEach((q,i)=>{q.sl.target.position.x=q.base[0]+Math.sin(t/2600+q.ph)*(i<5?.12:.9);});
       easels.forEach((e,i)=>{if(e.painter.g.visible){const q=e.painter;q.armR.rotation.x=-1.15+Math.sin(t/380+i*1.7)*.22;q.armR.rotation.y=.55+Math.sin(t/760+i)*.18;q.g.position.x=1.12+Math.sin(t/1700+i)*.03;}});
       easels.forEach((e,i)=>{if(e.av&&e.avG.visible)e.avG.rotation.y=-.95+Math.sin(t/900+i)*.05;});
-      fr.setFromProjectionMatrix(pm4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-      avs.forEach(a=>{try{a.group.getWorldPosition(wp);sph.center.copy(wp);if(fr.intersectsSphere(sph))a.update(dt,0);}catch(x){}});/* only avatars you can see are animated */
+      avs.forEach(a=>{try{a.update(dt,0);}catch(x){}});
       stepCeremony(t,dt);
       if(++still%4===1)r.shadowMap.needsUpdate=true;
     }else if(still===0&&dt>0){/* first moving frame after a still period keeps the existing shadows */}

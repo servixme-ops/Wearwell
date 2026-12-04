@@ -22,7 +22,7 @@ async function card(){
 async function view(id){
   const v=setView(true);v.classList.add('ar-view');
   let dead=false,VC=null,V=null,S=null,off=0,div=null,pageKey='',cache={},offset=0,tickT=null,pollT=null,liveT=null,cerT=null,division=null,paged=0;
-  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);clearInterval(flatT);clearTimeout(hideT);try{seatCh&&(seatCh.untrack(),sb.removeChannel(seatCh));}catch(e){}try{V&&V.destroy();}catch(e){}try{VC&&VC.destroy();}catch(e){}try{clearInterval(covT);}catch(e){}};
+  App.teardown=()=>{dead=true;clearInterval(tickT);clearInterval(pollT);clearInterval(liveT);clearInterval(cerT);clearInterval(flatT);clearTimeout(hideT);try{seatCh&&(seatCh.untrack(),sb.removeChannel(seatCh));}catch(e){}try{V&&V.destroy();}catch(e){}try{VC&&VC.destroy();}catch(e){}};
   /* the screen belongs to the hall: only small, quiet controls float over it, and they fade away after a few seconds. Tap the hall to bring them back. */
   v.classList.add('ar-full');
   const back=h('button',{class:'ar-back','aria-label':'Back',onclick:()=>history.length>1?history.back():go('#/discover')},icon('back'));
@@ -48,7 +48,6 @@ async function view(id){
     await load();
   }catch(e){info.replaceChildren(h('p',{class:'err-t'},friendlyError?friendlyError(e):String(e&&e.message||e)));return;}
   if(dead)return;
-  const covT=setInterval(()=>{try{V&&V.pause(!!document.querySelector('.pt-ov,.av-ov,.ar-sheet.open'));}catch(e){}},500);
   try{if(Auth.user&&typeof OWArenaVoice!=='undefined'){VC=OWArenaVoice.create({t:id,myId:Auth.user.id,isPainter:!!S.mine});botBar.insertBefore(VC.btn,myB);}}catch(e){}
   let myAv=null;try{if(typeof Store!=='undefined'&&Store.loadAvatar)myAv=await Store.loadAvatar();}catch(e){}
   if(dead)return;
