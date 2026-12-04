@@ -183,6 +183,8 @@ async function room(id){
   let solo=false,musicOn=false,startMusic=null,D=null,audio=null,speaking=new Set(),dead=false,lastMsg=0,connecting=false,micErr=null,chatOpen=false,chatSeen=0,playbackOk=true,connState='connecting',lastRole=null,reqBusy=false,gone=false,pollT,hbT,chatT;
   /* registered at the very start, so pressing Back while the space is still joining or loading its 3D room cleans everything up */
   App.teardown=()=>{gone=true;try{OWTv.stopMusic();}catch(e){}document.querySelectorAll('.sp-tip').forEach(e=>e.remove());if(dead)return;dead=true;clearInterval(pollT);clearInterval(hbT);clearInterval(chatT);killStage();try{audio&&audio.close();}catch(e){}rpc('space_leave',{p_space:id}).catch(()=>{});};
+  /* tapping to another tab parks the studio instead of closing it: voice, timers and the painting keep running, and coming back shows it exactly as it was */
+  App.keep={id,view:v,full:true,alive:()=>!dead&&!gone,pause:()=>{try{R&&R.setPaused&&R.setPaused(true);}catch(e){}},resume:()=>{try{R&&R.setPaused&&R.setPaused(false);}catch(e){}},teardown:App.teardown};
   const stage=h('div',{class:'sp-stage'}),crowd=h('div',{class:'sp-crowd'}),reqBox=h('div'),banner=h('div'),floats=h('div',{class:'sp-floats'});
   const titleEl=h('h2'),metaEl=h('div',{class:'sp-meta'}),bar=h('div',{class:'sp-bar'}),timerEl=h('div',{class:'sp-timer'}),nowEl=h('div',{class:'sp-now'}),tbox=h('div',{class:'sp-titlebox'},titleEl,metaEl,timerEl,nowEl);let voiceKey='';let R=null,camAuto=true,PT=null;const paintMode=()=>D&&D.space&&D.space.category==='sipandpaint';
   const msgs=h('div',{class:'sp-msgs'}),inp=h('input',{type:'text',maxlength:'300',placeholder:'Say something…'}),sendB=h('button',{class:'btn coral small'},icon('send'));

@@ -1260,6 +1260,8 @@ function attach(R,ctx){
   }
   paWatch.add(autoPhotoRef);setTimeout(autoPhotoRef,2500);
 
+  /* coming from the Discover photo sample: open the studio controls so Photo to artwork is one tap away */
+  try{const g=+sessionStorage.getItem('ow_pa_go')||0;if(g){sessionStorage.removeItem('ow_pa_go');if(Date.now()-g<180000)setTimeout(()=>{try{if(ctx.isHost())studio();}catch(e){}},1600);}}catch(e){}
   /* ---- host studio panel ---- */
   function studio(){
     sheet('Studio controls',(body,close)=>{
