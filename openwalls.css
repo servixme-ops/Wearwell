@@ -969,3 +969,6 @@ html[data-theme=dark] .piece::before{background:#fff;box-shadow:0 0 0 2px rgba(2
 html[data-theme=dark] .piece .pvis,html[data-theme=dark] .piece>span,html[data-theme=dark] .piece>small{color:#a3abc9}
 .me-card{border:1px solid var(--line)}
 html[data-theme=dark] .me-card h3{color:#f1f3ff}
+
+/* badges keep dark text on their yellow in both themes */
+.star,html[data-theme=dark] .star{color:#1d1a2b}
