@@ -79,8 +79,10 @@ function create(o){
     document.body.appendChild(panel);draw();poll();
   }
   pollT=setInterval(poll,4000);poll();
-  const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}};
+  const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}try{au&&au.room&&au.room.startAudio();}catch(e){}};
   document.addEventListener('pointerdown',kick,true);
+  /* everyone joins the arena audio on entry (viewers listen only; the database decides who may speak) */
+  if(o.myId)setTimeout(async()=>{if(dead||au)return;await connectRoom();if(!dead&&!musicOn)startMusic();},1200);
   return{btn,chip,destroy(){dead=true;clearInterval(pollT);document.removeEventListener('pointerdown',kick,true);closeP();try{au&&au.close();}catch(e){}try{OWTv.stopMusic();}catch(e){}}};
 }
 return{create};
