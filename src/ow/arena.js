@@ -16,7 +16,17 @@ async function current(){
 async function card(){
   const t=await current();if(!t||t.status!=='open')return null;
   const when=new Date(t.starts_at).toLocaleString('en-NG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-  return h('button',{class:'ent2 arena-ent',onclick:()=>go('#/arena/'+t.id)},h('span',{class:'ent2-ic'},icon('brush')),h('span',{class:'ent2-tx'},h('b',null,'Art Arena'),h('span',null,t.title+' · '+when)),h('span',{class:'ent2-go'},icon('chevR')));
+  const st=new Date(t.starts_at).getTime(),now=Date.now(),el=Math.floor((now-st)/1000);
+  const mmss=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+  let tag,live=false;
+  if(el>=0&&el<7200){live=true;tag='LIVE \u00b7 '+mmss(7200-el)+' LEFT';}
+  else if(el<0){const m=Math.ceil(-el/60),d=Math.floor(m/1440),hh=Math.floor((m%1440)/60);tag='STARTS IN '+(d?d+' DAY'+(d>1?'S ':' '):'')+(hh||!d?hh+' HR'+(hh===1?'':'S')+(d?'':' '+(m%60)+' MIN'):'');}
+  else tag='ENDED \u00b7 SEE THE WINNERS';
+  const prize=(t.prizes&&typeof t.prizes.gold==='string'&&t.prizes.gold)?' \u00b7 Gold '+t.prizes.gold:'';
+  return h('button',{class:'ar-ban',onclick:()=>go('#/arena/'+t.id)},
+    h('span',{class:'ar-ban-tr',html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5v2a3 3 0 003 3M16 6h3v2a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg>'}),
+    h('span',{class:'ar-ban-tag'+(live?' live':'')},live?h('i'):null,tag),h('b',{class:'ar-ban-t'},'Art Arena'),h('span',{class:'ar-ban-s'},t.title+prize+' \u00b7 '+when),
+    h('span',{class:'ar-ban-go'},live?'Enter':(el<0?'Details':'Winners')));
 }
 
 async function view(id){

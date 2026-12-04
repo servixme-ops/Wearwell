@@ -128,6 +128,40 @@ async function wallView(){
 /* ---------- DISCOVER ---------- */
 let FLAGS=null,FLAGS_AT=0;
 async function appFlags(){if(FLAGS&&Date.now()-FLAGS_AT<60000)return FLAGS;try{const r=await sb.rpc('app_flags_get');FLAGS=(r.data&&typeof r.data==='object')?r.data:{};}catch(e){FLAGS=FLAGS||{};}FLAGS_AT=Date.now();return FLAGS;}
+/* ---------- appearance: light or dark, remembered on this phone ---------- */
+const Theme={
+  get(){try{return localStorage.getItem('ow_theme')==='dark'?'dark':'light';}catch(e){return 'light';}},
+  apply(t){document.documentElement.dataset.theme=t;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0b0f1d':'#6c4bff');}catch(e){}},
+  set(t){try{localStorage.setItem('ow_theme',t);}catch(e){}this.apply(t);},
+  toggle(){const t=this.get()==='dark'?'light':'dark';this.set(t);return t;}
+};
+Theme.apply(Theme.get());
+const themeIcon=t=>h('span',{class:'ic',html:t==='dark'
+  ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>'
+  :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>'});
+function themeButton(cls){const b=h('button',{class:cls||'dsc-ic','aria-label':'Switch light and dark'},themeIcon(Theme.get()==='dark'?'dark':'light'));
+  b.onclick=()=>{const t=Theme.toggle();b.replaceChildren(themeIcon(t));b.setAttribute('aria-label',t==='dark'?'Switch to light theme':'Switch to dark theme');};return b;}
+
+/* ---------- photo to artwork sample: slide to see the photo and the painting made from it; tap to make your own ---------- */
+function photoArtCard(onStart){
+  let pos=.5,drag=null;
+  const photo=h('img',{class:'pa-img',src:'assets/discover/sample-photo.jpg',alt:'A photo',draggable:'false'}),art=h('img',{class:'pa-img pa-art',src:'assets/discover/sample-art.jpg',alt:'The same photo painted as pop art',draggable:'false'});
+  const bar=h('div',{class:'pa-bar'},h('span',{class:'pa-knob'},h('span',{html:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6"/></svg>'})));
+  const box=h('div',{class:'pa-box',role:'slider','aria-label':'Compare the photo and the painting','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'50',tabindex:'0'},photo,art,bar,h('span',{class:'pa-tag l'},'Photo'),h('span',{class:'pa-tag r'},'Artwork'));
+  const set=x=>{pos=Math.max(.02,Math.min(.98,x));art.style.clipPath='inset(0 0 0 '+(pos*100)+'%)';bar.style.left=(pos*100)+'%';box.setAttribute('aria-valuenow',String(Math.round(pos*100)));};
+  const at=e=>{const r=box.getBoundingClientRect();return(e.clientX-r.left)/r.width;};
+  box.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};try{box.setPointerCapture(e.pointerId);}catch(x){}});
+  box.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientX-drag.x)>6)drag.moved=true;if(drag.moved)set(at(e));});
+  const end=e=>{if(!drag)return;const d=drag;drag=null;if(!d.moved&&e.type==='pointerup')onStart();};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+  box.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')set(pos-.05);else if(e.key==='ArrowRight')set(pos+.05);else if(e.key==='Enter')onStart();});
+  set(.5);
+  /* a little hint the first time it appears: the divider sweeps once so people see it moves */
+  let hinted=false;try{const io=new IntersectionObserver(es=>{if(hinted||!es[0].isIntersecting)return;hinted=true;io.disconnect();let t0=null;const step=t=>{if(!box.isConnected||drag)return;t0=t0||t;const k=(t-t0)/1400;if(k>=1){set(.5);return;}set(.5+Math.sin(k*Math.PI*2)*.22*(1-k));requestAnimationFrame(step);};requestAnimationFrame(step);},{threshold:.6});io.observe(box);}catch(e){}
+  return h('div',{class:'pa-card'},h('div',{class:'pa-head'},h('b',null,'Photo to artwork'),h('span',null,'Slide to compare. Tap to turn your own photo into art.')),box,
+    h('button',{class:'pa-cta',onclick:onStart},'Make my photo into artwork'));
+}
+
 async function discoverView(){
   const v=setView(false);drawNav('discover');let feed=[],trend=[],feat=[],cat=null;
   const chips=h('div',{class:'scrollx'}),sec=h('div');
@@ -147,7 +181,13 @@ async function discoverView(){
   const loadAct=async()=>{try{const r=await sb.rpc('ow_active_now');act=Array.isArray(r.data)?r.data:[];}catch(e){act=[];}drawCreators();};
   loadAct();const actT=setInterval(()=>{if(document.hidden||!crBox.isConnected)return;loadAct();},30000);
   const FL=await appFlags();
-  v.append(h('div',{class:'pg-head'},h('div',{class:'brand'},h('b',null,'Discover')),h('p',{class:'tag'},'Walls, paintings and creators.'),adHost,FL.sip_paint===false?null:Spaces.paintSection(),h('div',{class:'ent-list'},arenaHost,FL.live_spaces!==true?null:h('button',{class:'ent2 live',onclick:()=>go('#/spaces')},h('span',{class:'ent2-ic'},icon('mic')),h('span',{class:'ent2-tx'},h('b',null,'Live Spaces'),h('span',null,'Join live audio rooms and talk with people')),h('span',{class:'ent2-go'},h('i',{class:'ent-dot'}),'Listen')),FL.forum!==true?null:h('button',{class:'ent2 forum',onclick:()=>go('#/forum')},h('span',{class:'ent2-ic'},icon('topics')),h('span',{class:'ent2-tx'},h('b',null,'Forum'),h('span',null,'Start topics, join discussions, meet people')),h('span',{class:'ent2-go'},'Join')))),crBox,joinCodeRow(),qi,sr,sec);
+  const ps=FL.sip_paint===false?null:Spaces.paintSection();
+  const tapPS=sel=>()=>{const b=ps&&ps.querySelector(sel);if(b)b.click();};
+  const tile=(cls,ic,t,sub,on)=>h('button',{class:'dt '+cls,onclick:on},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub)));
+  const tiles=h('div',{class:'dt-grid'},ps?tile('paint','palette','Gist & Paint','Host or join',tapPS('.ent2.paint .ent2-go')):null,ps?tile('solo','brush','Solo painting','Your own pace',tapPS('.ent2.solo .ent2-go')):null,FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms',()=>go('#/spaces')):null,FL.forum===true?tile('forum','topics','Forum','Topics and chats',()=>go('#/forum')):null);
+  /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
+  const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,adHost,arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,crBox,joinCodeRow(),h('div',{class:'dsc-ps'},ps),sr,sec));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   App.teardown=()=>{OWAds.stop();clearInterval(actT);};
   const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;
@@ -254,6 +294,7 @@ async function meView(){
       h('button',{onclick:()=>OWPaint.myArtworks()},icon('cam'),h('span',{class:'grow'},'My artworks')),
       h('button',{onclick:()=>go('#/ads')},icon('megaphone'),h('span',{class:'grow'},'Advertise on OpenWalls')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
+      (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
       h('button',{onclick:async()=>{await Auth.signOut();try{OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/wall');}},icon('lock'),h('span',{class:'grow'},'Sign out'))));
 }
@@ -755,8 +796,23 @@ function introBuild(){
       h('button',{class:'btn block',onclick:()=>{introDone();authSheet('signin');}},'Sign in'))));
   show(0);restart();
 }
+/* a Gist & Paint studio you tap away from is parked, not closed: it keeps running behind the other pages and you land back exactly where you were */
+function killParked(){const P=App.parked;if(!P)return;App.parked=null;try{P.teardown&&P.teardown();}catch(e){}try{P.view.remove();}catch(e){}document.querySelectorAll('.sp-park').forEach(e=>e.remove());}
+function parkPill(){
+  document.querySelectorAll('.sp-park').forEach(e=>e.remove());const P=App.parked;if(!P)return;
+  const pill=h('div',{class:'sp-park'},h('button',{class:'sp-park-go',onclick:()=>go('#/space/'+P.id)},h('i',{class:'ent-dot'}),'Back to your studio'),h('button',{class:'sp-park-x','aria-label':'Leave the studio',onclick:async()=>{if(await confirmBox('Leave the studio?','Your painting is saved. You can come back to it any time.','Leave',true)){const Q=App.parked;killParked();try{Q.leaveRpc&&Q.leaveRpc();}catch(e){}}}},icon('close')));
+  document.body.appendChild(pill);
+  const t=setInterval(()=>{if(!App.parked||!App.parked.alive()){clearInterval(t);if(App.parked&&!App.parked.alive())killParked();else pill.remove();}},2000);
+}
 function route(){
-  document.querySelectorAll('.sheet-ov,.dlg-ov,.sp-tip').forEach(e=>e.remove());teardown();const hs=decodeURIComponent(location.hash.replace(/^#\/?/,''));App.hadRoute=App.route!=='';App.route=hs||'wall';
+  document.querySelectorAll('.sheet-ov,.dlg-ov,.sp-tip').forEach(e=>e.remove());const hs=decodeURIComponent(location.hash.replace(/^#\/?/,''));
+  if(App.parked&&(!Auth.user||!App.parked.alive()))killParked();
+  const K=App.keep;
+  if(K&&App.teardown&&Auth.user&&K.alive()&&hs!=='space/'+K.id){App.parked=K;App.keep=null;App.teardown=null;try{K.pause();}catch(e){}parkPill();}
+  else{teardown();App.keep=null;}
+  if(App.parked&&hs.startsWith('space/')&&hs!=='space/'+App.parked.id)killParked();
+  if(App.parked&&hs==='space/'+App.parked.id){const P=App.parked;App.parked=null;document.querySelectorAll('.sp-park').forEach(e=>e.remove());$view().replaceWith(P.view);$nav().classList.add('hide');App.route=hs;App.hadRoute=true;App.teardown=P.teardown;App.keep=P;try{P.resume();}catch(e){}requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));return;}
+  App.hadRoute=App.route!=='';App.route=hs||'wall';
   document.title="OpenWalls · Discover what's on everyone's walls";
   if(!Auth.user){App.route='welcome';return introView();}
   if(hs==='welcome'){history.replaceState(null,'','#/wall');App.route='wall';return wallView?wallView():discoverView();}
