@@ -59,7 +59,7 @@ async function view(id){
   }catch(e){info.replaceChildren(h('p',{class:'err-t'},friendlyError?friendlyError(e):String(e&&e.message||e)));return;}
   if(dead)return;
   const talkRow=h('div',{class:'ar-ui ar-talk'});botBar.insertBefore(talkRow,myB);
-  try{if(Auth.user&&typeof OWArenaVoice!=='undefined'){VC=OWArenaVoice.create({t:id,myId:Auth.user.id,isPainter:!!S.mine});talkRow.append(VC.btn);}}catch(e){}
+  try{if(Auth.user&&typeof OWArenaVoice!=='undefined'){VC=OWArenaVoice.create({t:id,myId:Auth.user.id,isPainter:!!S.mine});talkRow.append(VC.btn);v.append(VC.chip);}}catch(e){}
   try{if(Auth.user&&typeof OWArenaChat!=='undefined'){CC=OWArenaChat.create({t:id,myId:Auth.user.id,isHost:!!S.judge||!!Auth.isAdmin});talkRow.append(CC.btn);}}catch(e){}
   let myAv=null;try{if(typeof Store!=='undefined'&&Store.loadAvatar)myAv=await Store.loadAvatar();}catch(e){}
   if(dead)return;

@@ -1026,3 +1026,4 @@ html[data-theme=dark] .plaque span.s,html[data-theme=dark] .plaque .vis{color:#4
 html:not([data-theme=dark]) .plaque{background:#0b0d16;color:#fff;box-shadow:0 6px 12px rgba(0,0,0,.3)}
 html:not([data-theme=dark]) .plaque b,html:not([data-theme=dark]) .plaque .who b{color:#fff}
 html:not([data-theme=dark]) .plaque span.s{color:#b9bfd8}
+.av-chip{position:absolute;left:50%;top:calc(64px + var(--sat,0px));transform:translateX(-50%);z-index:6;max-width:86%;padding:7px 14px;border-radius:999px;background:rgba(5,7,13,.78);border:1px solid rgba(212,175,55,.7);color:#f6e2a0;font:700 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(6px)}
