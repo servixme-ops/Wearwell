@@ -1019,11 +1019,5 @@ html[data-theme=dark] .in-dot{background:#4a5590}html[data-theme=dark] .in-dot.o
 html[data-theme=dark] .in-art svg [stroke="#1d1a2b"]{stroke:#f1f3ff}
 html[data-theme=dark] .in-art svg [fill="#1d1a2b"]{fill:#f1f3ff}
 html[data-theme=dark] .in-art svg{filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
-/* username plaque: white with black text in dark theme, black with white text in light theme */
-html[data-theme=dark] .plaque{background:#fff;color:#0b0d16}
-html[data-theme=dark] .plaque b,html[data-theme=dark] .plaque .who b{color:#0b0d16}
-html[data-theme=dark] .plaque span.s,html[data-theme=dark] .plaque .vis{color:#4b5170}
-html:not([data-theme=dark]) .plaque{background:#0b0d16;color:#fff;box-shadow:0 6px 12px rgba(0,0,0,.3)}
-html:not([data-theme=dark]) .plaque b,html:not([data-theme=dark]) .plaque .who b{color:#fff}
-html:not([data-theme=dark]) .plaque span.s{color:#b9bfd8}
+html[data-theme=dark] .plaque{background:#171d36}
 .av-chip{position:absolute;left:50%;top:calc(64px + var(--sat,0px));transform:translateX(-50%);z-index:6;max-width:86%;padding:7px 14px;border-radius:999px;background:rgba(5,7,13,.78);border:1px solid rgba(212,175,55,.7);color:#f6e2a0;font:700 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(6px)}
