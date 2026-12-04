@@ -19,7 +19,7 @@ function create(host,o){
   const low=touch||(navigator.hardwareConcurrency||4)<=4;/* touch phones: no shadows or antialiasing, three key lights; the rest of the lights are glow only */
   const canvas=document.createElement('canvas');canvas.className='arena-canvas';
   const r=new THREE.WebGLRenderer({canvas,antialias:!low,powerPreference:'high-performance'});
-  const baseDpr=Math.min(devicePixelRatio||1,low?1.5:1.75);let curDpr=baseDpr;r.setPixelRatio(baseDpr);const setDpr=v=>{if(Math.abs(v-curDpr)<.01)return;curDpr=v;r.setPixelRatio(v);r.setSize(host.clientWidth||300,host.clientHeight||300,false);};r.outputEncoding=THREE.sRGBEncoding;
+  const baseDpr=touch?1:Math.min(devicePixelRatio||1,low?1.5:1.75);let curDpr=baseDpr;r.setPixelRatio(baseDpr);const setDpr=v=>{if(Math.abs(v-curDpr)<.01)return;curDpr=v;r.setPixelRatio(v);r.setSize(host.clientWidth||300,host.clientHeight||300,false);};r.outputEncoding=THREE.sRGBEncoding;
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;if(!low){r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;}
   const scene=new THREE.Scene();scene.background=new THREE.Color(INK);scene.fog=new THREE.Fog(INK,26,60);
   const cam=new THREE.PerspectiveCamera(55,1,.1,90);
@@ -336,32 +336,42 @@ function create(host,o){
 
   /* sit: your view moves to the seat and your own avatar sits there for everyone else to see */
   function sit(k,cfg){
-    const q=seatPos[k];if(!q)return;mySeat=k;
+    const q=seatPos[k];if(!q)return;mySeat=k;vSig='';if(vPend)applyViewers(vPend);
     if(myAv){dropAv(myAv);myAv=null;}
     const av=avatarAt(cfg||o.myAvatar,o.myId||'me','sit',.29);if(av){av.group.position.set(q.x,q.y,q.z+.05);av.group.rotation.y=Math.PI;scene.add(av.group);myAv=av;}
     const eye=[q.x,q.y+1.3,q.z+.05],a=aim(eye,[q.x*.4,3.4,-10]);goal.p.set(...eye);goal.yaw=a.yaw;goal.pitch=a.pitch;moved=true;
     paintSeats();o.onSit&&o.onSit(k);}
-  function stand(){if(mySeat<0)return;mySeat=-1;if(myAv){dropAv(myAv);myAv=null;}paintSeats();setCam('main');o.onSit&&o.onSit(-1);}
+  function stand(){if(mySeat<0)return;mySeat=-1;vSig='';if(vPend)applyViewers(vPend);if(myAv){dropAv(myAv);myAv=null;}paintSeats();setCam('main');o.onSit&&o.onSit(-1);}
   /* other viewers: light figures at their seats (full avatars for 50 people would be too heavy for a phone) */
-  const vMat=[0x8d5a3b,0xc68b60,0x5a3a26,0xe0b48a,0x6b4430].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.6})),cMat=[0x2d6cdf,0xd8402f,0x2bb673,0x7b4dff,0xf2c230,0x1c9a6a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.7}));
   const vBody=new THREE.CylinderGeometry(.2,.26,.62,10),vHead=new THREE.SphereGeometry(.15,12,10);
-  function setViewers(list){
-    while(viewerG.children.length)viewerG.remove(viewerG.children[0]);taken.clear();
-    (list||[]).forEach(v=>{if(v.seat<0||v.seat>=seatN||v.seat===mySeat)return;taken.add(v.seat);const q=seatPos[v.seat],n=(v.seat*7+3);
-      const g=new THREE.Group();g.position.set(q.x,q.y+.5,q.z+.05);const b=new THREE.Mesh(vBody,cMat[n%6]);b.position.y=.2;g.add(b);const hd=new THREE.Mesh(vHead,vMat[n%5]);hd.position.y=.68;g.add(hd);viewerG.add(g);});
+  const vBodies=new THREE.InstancedMesh(vBody,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7}),seatN),vHeads=new THREE.InstancedMesh(vHead,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),seatN);
+  vBodies.setColorAt(0,new THREE.Color(0xffffff));vHeads.setColorAt(0,new THREE.Color(0xffffff));/* create the colour buffers up front so the shader is built with per-instance colour */vBodies.count=0;vHeads.count=0;vBodies.frustumCulled=false;vHeads.frustumCulled=false;viewerG.add(vBodies,vHeads);
+  const SKIN=[0x8d5a3b,0xc68b60,0x5a3a26,0xe0b48a,0x6b4430].map(c=>new THREE.Color(c)),CLO=[0x2d6cdf,0xd8402f,0x2bb673,0x7b4dff,0xf2c230,0x1c9a6a].map(c=>new THREE.Color(c));
+  let vSig='',vPend=null,vTimer=0;
+  function applyViewers(list){
+    const seatsNow=(list||[]).map(v=>v.seat).filter(k=>k>=0&&k<seatN&&k!==mySeat).sort((x,y)=>x-y);
+    const sig=seatsNow.join(',')+'|'+mySeat;if(sig===vSig)return;vSig=sig;
+    taken.clear();const m=new THREE.Matrix4();let n=0;
+    seatsNow.forEach(k=>{taken.add(k);const q=seatPos[k],c=(k*7+3);
+      m.makeTranslation(q.x,q.y+.7,q.z+.05);vBodies.setMatrixAt(n,m);vBodies.setColorAt(n,CLO[c%6]);
+      m.makeTranslation(q.x,q.y+1.18,q.z+.05);vHeads.setMatrixAt(n,m);vHeads.setColorAt(n,SKIN[c%5]);n++;});
+    vBodies.count=n;vHeads.count=n;vBodies.instanceMatrix.needsUpdate=true;vHeads.instanceMatrix.needsUpdate=true;
+    if(vBodies.instanceColor){vBodies.instanceColor.needsUpdate=true;vHeads.instanceColor.needsUpdate=true;}
     if(mySeat>=0)taken.add(mySeat);paintSeats();}
+  /* viewers come and go all the time: batch the changes so the hall rebuilds at most every 1.5 seconds */
+  function setViewers(list){vPend=list||[];if(vTimer)return;vTimer=setTimeout(()=>{vTimer=0;if(alive&&vPend)applyViewers(vPend);},vSig===''?0:1500);}
   function bestSeat(){const order=seatPos.map((q,k)=>k).sort((a,b2)=>Math.abs(seatPos[a].x)+seatPos[a].row*1.5-(Math.abs(seatPos[b2].x)+seatPos[b2].row*1.5));return order.find(k=>!taken.has(k));}
 
   let alive=true,last=0,hudAt=0,paused=false,lastMove=0;
   /* Rendering works like the gallery: the camera moves smoothly with only the cheap work (no shadow passes, no avatar skinning),
      and when the camera is still the hall ticks slowly just to keep the painters and avatars alive. */
   r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
-  let still=0,moveEnd=0;
+  let still=0,moveEnd=0;const fr=new THREE.Frustum(),pm4=new THREE.Matrix4(),wp=new THREE.Vector3(),sph=new THREE.Sphere(new THREE.Vector3(),1.6);
   function loop(t){if(!alive)return;requestAnimationFrame(loop);if(document.hidden||paused)return;
     let dy2=goal.yaw-cur.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));
     const moving=ptr.size>0||t-lastMove<250||cur.p.distanceToSquared(goal.p)>2e-4||Math.abs(dy2)>2e-3||Math.abs(goal.pitch-cur.pitch)>2e-3;
     if(moving){still=0;setDpr(baseDpr*.62);moveEnd=t;}else if(curDpr<baseDpr&&t-moveEnd>400)setDpr(baseDpr);
-    if(t-last<(moving?(low?28:16):90))return;
+    if(t-last<(moving?(low?28:16):180))return;
     const dt=Math.min((t-last)/1000,.1);last=t;
     const k=1-Math.pow(.0015,dt);cur.p.lerp(goal.p,k);cur.yaw+=dy2*k;cur.pitch+=(goal.pitch-cur.pitch)*k;
     cam.position.copy(cur.p);cam.lookAt(cur.p.clone().add(fwd(cur.yaw,cur.pitch)));
@@ -371,7 +381,8 @@ function create(host,o){
       rigLights.forEach((q,i)=>{q.sl.target.position.x=q.base[0]+Math.sin(t/2600+q.ph)*(i<5?.12:.9);});
       easels.forEach((e,i)=>{if(e.painter.g.visible){const q=e.painter;q.armR.rotation.x=-1.15+Math.sin(t/380+i*1.7)*.22;q.armR.rotation.y=.55+Math.sin(t/760+i)*.18;q.g.position.x=1.12+Math.sin(t/1700+i)*.03;}});
       easels.forEach((e,i)=>{if(e.av&&e.avG.visible)e.avG.rotation.y=-.95+Math.sin(t/900+i)*.05;});
-      avs.forEach(a=>{try{a.update(dt,0);}catch(x){}});
+      fr.setFromProjectionMatrix(pm4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+      avs.forEach(a=>{try{a.group.getWorldPosition(wp);sph.center.copy(wp);if(fr.intersectsSphere(sph))a.update(dt,0);}catch(x){}});/* only avatars you can see are animated */
       stepCeremony(t,dt);
       if(++still%4===1)r.shadowMap.needsUpdate=true;
     }else if(still===0&&dt>0){/* first moving frame after a still period keeps the existing shadows */}
