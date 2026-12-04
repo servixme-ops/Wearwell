@@ -1,4 +1,4 @@
-:root{--paper:#f6efe4;--paper2:#efe4d2;--ink:#1d1a2b;--ink2:#6b6477;--coral:#ff5a3c;--violet:#6c4bff;--mint:#3ddc97;--sun:#ffd23f;--nav:#15232c;--navOn:#1b3a38;--line:rgba(29,26,43,.12);
+:root{--paper:#ffffff;--paper2:#f1f2f6;--ink:#1d1a2b;--ink2:#6b6477;--coral:#ff5a3c;--violet:#6c4bff;--mint:#3ddc97;--sun:#ffd23f;--nav:#15232c;--navOn:#1b3a38;--line:rgba(29,26,43,.12);
 --disp:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;--body:'DM Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -52,8 +52,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .tag{margin:4px 0 0;color:var(--ink2);font-size:14.5px}
 h2.sec{margin:22px 18px 10px;font:800 21px var(--disp);letter-spacing:-.01em}
 /* MAIN WALL: an exhibition of rooms hung on a wall */
-.exhibit{position:relative;min-height:100vh;padding-bottom:110px;margin-bottom:-110px;background:
- radial-gradient(1200px 500px at 50% -10%,rgba(255,255,255,.75),transparent 60%),repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 2px,transparent 2px 46px),#ecd9bf}
+.exhibit{position:relative;min-height:100vh;padding-bottom:110px;margin-bottom:-110px;background:var(--paper)}
 .ex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start;padding:10px 16px 30px}
 .piece{break-inside:avoid;position:relative;margin:0 0 30px;--r:0deg;transform:rotate(var(--r));transition:transform .25s}
 .piece{--r:0deg}
@@ -937,3 +936,36 @@ html[data-theme=dark] .pa-card{background:#10162a;border-color:#1d2545}
 .pa-cta{display:block;width:calc(100% - 32px);margin:14px 16px 16px;height:48px;border-radius:16px;background:var(--coral);color:#fff;font:800 15px var(--disp)}
 .dsc-ps .gp-banner{display:none}
 .dsc-ps .gp-sec{margin-top:18px}
+html[data-theme=dark] .me-card{background:#171d36}
+html[data-theme=dark] .av-seg button.on{background:#1b2240;color:#f1f3ff}
+html[data-theme=dark] .av-tab.on{background:#1b2240;color:#f1f3ff}
+html[data-theme=dark] .av-ed .chip.on{background:#1b2240;color:#f1f3ff}
+html[data-theme=dark] .av-gender button.on{background:#1b2240;color:#f1f3ff}
+html[data-theme=dark] .av-done{background:#1b2240}
+html[data-theme=dark] .pshot.plan{background:#1b2240}
+html[data-theme=dark] .seg button.on{background:#171d36}
+html[data-theme=dark] .ds-search{background:#171d36}
+html[data-theme=dark] .ad-srth{background:#1b2240}
+html[data-theme=dark] .ad-chip{background:#171d36}
+html[data-theme=dark] .ad-chip.ok{background:#1b2240}
+html[data-theme=dark] .ad-chip.warn{background:#171d36}
+html[data-theme=dark] .ad-chip.bad{background:#1b2240}
+html[data-theme=dark] .ad-note{background:#171d36}
+html[data-theme=dark] .ad-pl.on{background:#171d36}
+html[data-theme=dark] .ad-st{background:#171d36}
+html[data-theme=dark] .pt-rb{background:#171d36}
+html[data-theme=dark] .fm-row.pin{background:#171d36}
+html[data-theme=dark] .sc-btn.on{background:#1b2240}
+html[data-theme=dark] .sp-tip{background:#171d36}
+html[data-theme=dark] .pl-st.paid{background:#1b2240}
+html[data-theme=dark] .pl-st.failed{background:#1b2240}
+html[data-theme=dark] .pt-aw{background:#171d36}
+html[data-theme=dark] .pt-up{background:#171d36}
+html[data-theme=dark] #inst-bar .inst-no{background:#1b2240}
+
+/* wall: plain white in the light theme, deep night-blue with white pins in the dark theme */
+html[data-theme=dark] .exhibit{background:var(--paper)}
+html[data-theme=dark] .piece::before{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.6)}
+html[data-theme=dark] .piece .pvis,html[data-theme=dark] .piece>span,html[data-theme=dark] .piece>small{color:#a3abc9}
+.me-card{border:1px solid var(--line)}
+html[data-theme=dark] .me-card h3{color:#f1f3ff}
