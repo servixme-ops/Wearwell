@@ -1001,3 +1001,4 @@ html[data-theme=dark] .pt-up .btn,html[data-theme=dark] .pt-up .btn.small{backgr
 .pt-up .btn{background:var(--coral);border-color:transparent;color:#fff}
 .pt-up .btn.btn.small,html[data-theme=dark] .pt-up .btn.btn.small{background:var(--coral);border:0;color:#fff;box-shadow:0 4px 12px -4px rgba(255,106,69,.6)}
 .btn.small{white-space:nowrap}
+.ar-talk{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap}.ar-talk:empty{display:none}
