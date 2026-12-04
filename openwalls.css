@@ -944,7 +944,6 @@ html[data-theme=dark] .pt-view{background:#171d36}
 html[data-theme=dark] .pt-rb{background:#171d36}
 html[data-theme=dark] .pt-gc{background:#171d36;color:#f1f3ff}
 html[data-theme=dark] .pt-gc img{background:#171d36}
-html[data-theme=dark] .intro-view{color:#1d1a2b}
 html[data-theme=dark] .pt-sigc{background:#171d36;color:#f1f3ff}
 html[data-theme=dark] .fm-row{background:#171d36}
 html[data-theme=dark] .fm-row.pin{background:#171d36}
@@ -1013,3 +1012,11 @@ html[data-theme=dark] .pt-up .btn,html[data-theme=dark] .pt-up .btn.small{backgr
 .ag-ov{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:block}
 .ag-ov>*{flex:none}.ag-grid{align-items:start}
 .ag-card{color:#fff}.ag-card b{color:#fff}.ag-card span{color:#b9c6f2}
+/* intro page in dark */
+html[data-theme=dark] .intro-view{background:radial-gradient(120% 70% at 50% 0%,#232b5c,#0b1020 70%);color:#f1f3ff}
+html[data-theme=dark] .in-hero h1,html[data-theme=dark] .in-slide h2{color:#f1f3ff}
+html[data-theme=dark] .in-slide p{color:#c3cbea}
+html[data-theme=dark] .in-dot{background:#4a5590}html[data-theme=dark] .in-dot.on{background:var(--coral)}
+html[data-theme=dark] .in-art svg [stroke="#1d1a2b"]{stroke:#f1f3ff}
+html[data-theme=dark] .in-art svg [fill="#1d1a2b"]{fill:#f1f3ff}
+html[data-theme=dark] .in-art svg{filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
