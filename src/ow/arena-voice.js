@@ -3,6 +3,7 @@
    OWArenaVoice.create({t, myId, isPainter}) -> {btn, destroy} ---------- */
 const OWArenaVoice=(()=>{
 function create(o){
+  const chip=h('div',{class:'av-chip',style:{display:'none'},'aria-live':'polite'});
   let st={host:false,me:null,list:[]},au=null,dead=false,busy=false,musicOn=false,speaking=new Set(),pollT=null,panel=null,connecting=false;
   const btn=h('button',{class:'ar-pill',onclick:()=>toggle()},'Audio');
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;return r.data;};
@@ -27,7 +28,9 @@ function create(o){
       au.room=room;au.role=t.role;
       room.on(L.RoomEvent.TrackSubscribed,(tr,pub,p)=>{if(tr.kind!=='audio')return;const el=tr.attach();el.dataset.uid=p.identity;try{el.volume=au.voiceVol();}catch(e){}au.box.appendChild(el);});
       room.on(L.RoomEvent.TrackUnsubscribed,tr=>{try{tr.detach().forEach(e=>e.remove());}catch(e){}});
-      room.on(L.RoomEvent.ActiveSpeakersChanged,s=>{speaking=new Set(s.map(x=>x.identity));if(panel)draw();});
+      room.on(L.RoomEvent.ActiveSpeakersChanged,s=>{speaking=new Set(s.map(x=>x.identity));if(panel)draw();
+        const nm=s.map(x=>(st.list.find(q=>q.id===x.identity)||{}).name||x.name||'Someone').filter((v,i,a)=>a.indexOf(v)===i);
+        chip.textContent=nm.length?'\uD83C\uDF99 '+(nm.length>2?nm.slice(0,2).join(', ')+' +'+(nm.length-2):nm.join(', '))+' speaking':'';chip.style.display=nm.length?'':'none';});
       const rd=()=>{if(panel)draw();};
       [L.RoomEvent.TrackMuted,L.RoomEvent.TrackUnmuted,L.RoomEvent.LocalTrackPublished,L.RoomEvent.LocalTrackUnpublished].forEach(e=>room.on(e,rd));
       await room.connect(t.url,t.token);
@@ -78,7 +81,7 @@ function create(o){
   pollT=setInterval(poll,4000);poll();
   const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}};
   document.addEventListener('pointerdown',kick,true);
-  return{btn,destroy(){dead=true;clearInterval(pollT);document.removeEventListener('pointerdown',kick,true);closeP();try{au&&au.close();}catch(e){}try{OWTv.stopMusic();}catch(e){}}};
+  return{btn,chip,destroy(){dead=true;clearInterval(pollT);document.removeEventListener('pointerdown',kick,true);closeP();try{au&&au.close();}catch(e){}try{OWTv.stopMusic();}catch(e){}}};
 }
 return{create};
 })();
