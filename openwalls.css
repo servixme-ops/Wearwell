@@ -890,7 +890,6 @@ html[data-theme=dark] .field input,html[data-theme=dark] .field textarea,html[da
 html[data-theme=dark] .dlg{background:#171d36}
 html[data-theme=dark] .chip{background:#171d36}
 html[data-theme=dark] .pshot{color:#1d1a2b}
-html[data-theme=dark] .plaque{background:#171d36}
 html[data-theme=dark] .tcard{background:#171d36}
 html[data-theme=dark] .me-card{background:#171d36}
 html[data-theme=dark] .list{background:#171d36}
@@ -1020,3 +1019,10 @@ html[data-theme=dark] .in-dot{background:#4a5590}html[data-theme=dark] .in-dot.o
 html[data-theme=dark] .in-art svg [stroke="#1d1a2b"]{stroke:#f1f3ff}
 html[data-theme=dark] .in-art svg [fill="#1d1a2b"]{fill:#f1f3ff}
 html[data-theme=dark] .in-art svg{filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+/* username plaque: white with black text in dark theme, black with white text in light theme */
+html[data-theme=dark] .plaque{background:#fff;color:#0b0d16}
+html[data-theme=dark] .plaque b,html[data-theme=dark] .plaque .who b{color:#0b0d16}
+html[data-theme=dark] .plaque span.s,html[data-theme=dark] .plaque .vis{color:#4b5170}
+html:not([data-theme=dark]) .plaque{background:#0b0d16;color:#fff;box-shadow:0 6px 12px rgba(0,0,0,.3)}
+html:not([data-theme=dark]) .plaque b,html:not([data-theme=dark]) .plaque .who b{color:#fff}
+html:not([data-theme=dark]) .plaque span.s{color:#b9bfd8}
