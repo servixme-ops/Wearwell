@@ -991,3 +991,13 @@ html[data-theme=dark] .ar2-cv{background:#171d36}
 .ac-in{display:flex;gap:8px;margin-top:10px}
 .ac-in input{flex:1;height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;padding:0 16px;font:500 15px var(--body)}
 .ac-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#ff5a45;color:#fff;font:800 11px var(--body);font-style:normal}
+/* buttons must look tappable: filled, bordered, bright text */
+.btn:not(.primary):not(.coral):not(.danger){background:#e9eaf2;border:1px solid rgba(29,26,43,.14);color:#1d1a2b}
+html[data-theme=dark] .btn:not(.primary):not(.coral):not(.danger){background:#252d52;border:1px solid #4a5590;color:#f1f3ff;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+html[data-theme=dark] .btn.primary{background:#f1f3ff;color:#10142a}
+html[data-theme=dark] .btn.danger{background:#3a1519;color:#ff9a90;border:1px solid #7a2a2f}
+.pt-up .btn,.pa-cta{font-weight:800}
+html[data-theme=dark] .pt-up .btn,html[data-theme=dark] .pt-up .btn.small{background:var(--coral);border-color:transparent;color:#fff}
+.pt-up .btn{background:var(--coral);border-color:transparent;color:#fff}
+.pt-up .btn.btn.small,html[data-theme=dark] .pt-up .btn.btn.small{background:var(--coral);border:0;color:#fff;box-shadow:0 4px 12px -4px rgba(255,106,69,.6)}
+.btn.small{white-space:nowrap}

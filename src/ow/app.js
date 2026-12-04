@@ -158,7 +158,7 @@ function photoArtCard(onStart){
   set(.5);
   /* a little hint the first time it appears: the divider sweeps once so people see it moves */
   let hinted=false;try{const io=new IntersectionObserver(es=>{if(hinted||!es[0].isIntersecting)return;hinted=true;io.disconnect();let t0=null;const step=t=>{if(!box.isConnected||drag)return;t0=t0||t;const k=(t-t0)/1400;if(k>=1){set(.5);return;}set(.5+Math.sin(k*Math.PI*2)*.22*(1-k));requestAnimationFrame(step);};requestAnimationFrame(step);},{threshold:.6});io.observe(box);}catch(e){}
-  return h('div',{class:'pa-card'},h('div',{class:'pa-head'},h('b',null,'Photo to artwork'),h('span',null,'Slide to compare. Tap to turn your own photo into art.')),box,
+  return h('div',{class:'pa-card'},h('div',{class:'pa-head'},h('b',null,'Photo to artwork'),h('span',null,'Slide to compare. Turn your photo into Afrocentric Retro-Pop Art you can paint easily yourself.')),box,
     h('button',{class:'pa-cta',onclick:onStart},'Make my photo into artwork'));
 }
 
