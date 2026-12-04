@@ -1289,7 +1289,7 @@ function attach(R,ctx){
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Photo to artwork turns a photo into Afrocentric Retro-Pop Art.'),
+        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into Afrocentric Retro-Pop Art you can paint easily yourself.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
         photoStatus());
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
