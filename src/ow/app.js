@@ -296,6 +296,8 @@ async function meView(){
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
       (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
+      h('button',{onclick:()=>{location.href='privacy.html';}},icon('lock'),h('span',{class:'grow'},'Privacy Policy')),
+      h('button',{onclick:()=>{location.href='terms.html';}},icon('frame'),h('span',{class:'grow'},'Terms of Service')),
       h('button',{onclick:async()=>{await Auth.signOut();try{OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/wall');}},icon('lock'),h('span',{class:'grow'},'Sign out'))));
 }
 function followSheet(uid,kind){
