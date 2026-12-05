@@ -3,7 +3,7 @@
    OWArenaVoice.create({t, myId, isPainter}) -> {btn, destroy} ---------- */
 const OWArenaVoice=(()=>{
 function create(o){
-  const chip=h('div',{class:'av-chip',style:{display:'none'},'aria-live':'polite'});
+  const chip=h('div',{class:'aa-chip',style:{display:'none'},'aria-live':'polite'});
   let st={host:false,me:null,list:[]},au=null,dead=false,busy=false,musicOn=false,speaking=new Set(),pollT=null,panel=null,connecting=false;
   const btn=h('button',{class:'ar-pill',onclick:()=>toggle()},'Audio');
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;return r.data;};
@@ -48,10 +48,10 @@ function create(o){
     if(!musicOn)startMusic();
     openPanel();
   }
-  const mkRow=(p,acts)=>h('div',{class:'av-row'},h('span',{class:'av-n'+(speaking.has(p.id)?' on':'')},(p.state==='hand'?'✋ ':'🎙 ')+p.name),h('span',{class:'av-a'},...acts));
+  const mkRow=(p,acts)=>h('div',{class:'aa-row'},h('span',{class:'aa-n'+(speaking.has(p.id)?' on':'')},(p.state==='hand'?'✋ ':'🎙 ')+p.name),h('span',{class:'aa-a'},...acts));
   const closeP=()=>{if(panel){panel.remove();panel=null;}};
   function draw(){
-    if(!panel)return;const body=panel.querySelector('.av-body');if(!body)return;
+    if(!panel)return;const body=panel.querySelector('.aa-body');if(!body)return;
     const kids=[];
     const micOn=!!(au&&au.micOn),canPub=!!(au&&au.canPublish);
     if(st.host||st.me==='speaker'){
@@ -75,7 +75,7 @@ function create(o){
   async function act(p,on){try{await rpc('arena_speak',{p_t:o.t,p_user:p.id,p_on:on});await poll();}catch(e){toast(e.message||'Could not do that','err');}}
   function openPanel(){
     if(panel){draw();return;}
-    panel=h('div',{class:'av-ov',onclick:e=>{if(e.target===panel)closeP();}},h('div',{class:'av-card'},h('div',{class:'av-top'},h('b',null,st.host?'Judges audio':'Arena audio'),h('button',{class:'ar-sheet-x','aria-label':'Close',style:{position:'static'},onclick:closeP},icon('close'))),h('div',{class:'av-body'})));
+    panel=h('div',{class:'aa-ov',onclick:e=>{if(e.target===panel)closeP();}},h('div',{class:'aa-card'},h('div',{class:'aa-top'},h('b',null,st.host?'Judges audio':'Arena audio'),h('button',{class:'ar-sheet-x','aria-label':'Close',style:{position:'static'},onclick:closeP},icon('close'))),h('div',{class:'aa-body'})));
     document.body.appendChild(panel);draw();poll();
   }
   pollT=setInterval(poll,4000);poll();

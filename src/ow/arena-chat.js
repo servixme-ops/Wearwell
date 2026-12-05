@@ -42,7 +42,7 @@ function create(o){
     open=true;unread=0;show();
     list=h('div',{class:'ac-list'});inp=h('input',{type:'text',maxlength:'240',placeholder:'Say something nice',enterkeyhint:'send','aria-label':'Message',onkeydown:e=>{if(e.key==='Enter')send();}});
     panel=h('div',{class:'ac-ov',onclick:e=>{if(e.target===panel)closeP();}},h('div',{class:'ac-card'},
-      h('div',{class:'av-top'},h('b',null,'Arena chat'),h('button',{class:'ar-sheet-x','aria-label':'Close',style:{position:'static'},onclick:closeP},icon('close'))),
+      h('div',{class:'aa-top'},h('b',null,'Arena chat'),h('button',{class:'ar-sheet-x','aria-label':'Close',style:{position:'static'},onclick:closeP},icon('close'))),
       list,h('div',{class:'ac-in'},inp,h('button',{class:'btn primary small',onclick:send},'Send'))));
     document.body.appendChild(panel);
     draw(true);await load();draw(true);
