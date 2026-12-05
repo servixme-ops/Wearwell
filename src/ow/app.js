@@ -187,7 +187,7 @@ async function discoverView(){
   const tiles=h('div',{class:'dt-grid'},ps?tile('paint','palette','Gist & Paint','Host or join',tapPS('.ent2.paint .ent2-go')):null,ps?tile('solo','brush','Solo painting','Your own pace',tapPS('.ent2.solo .ent2-go')):null,FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms',()=>go('#/spaces')):null,FL.forum===true?tile('forum','topics','Forum','Topics and chats',()=>go('#/forum')):null);
   /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
   const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,adHost,arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,crBox,joinCodeRow(),h('div',{class:'dsc-ps'},ps),sr,sec));
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,adHost,arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,OWPortrait.card(),crBox,joinCodeRow(),h('div',{class:'dsc-ps'},ps),sr,sec));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   App.teardown=()=>{OWAds.stop();clearInterval(actT);};
   const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;

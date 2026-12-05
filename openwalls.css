@@ -1021,3 +1021,18 @@ html[data-theme=dark] .in-art svg [fill="#1d1a2b"]{fill:#f1f3ff}
 html[data-theme=dark] .in-art svg{filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 html[data-theme=dark] .plaque{background:#171d36}
 .aa-chip{position:absolute;left:50%;top:calc(64px + var(--sat,0px));transform:translateX(-50%);z-index:6;max-width:86%;padding:7px 14px;border-radius:999px;background:rgba(5,7,13,.78);border:1px solid rgba(212,175,55,.7);color:#f6e2a0;font:700 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(6px)}
+/* Photo to portrait */
+.pr-card{display:flex;gap:14px;align-items:stretch;margin:12px 0 0;padding:12px;border-radius:22px;background:var(--paper2);border:1px solid var(--line);cursor:pointer;text-align:left}
+.pr-card-img{width:104px;flex:none;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:#222}
+.pr-card-tx{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.pr-card-tx b{font:800 18px var(--disp);color:var(--ink)}
+.pr-card-tx span{font-size:13.5px;line-height:1.35;color:var(--ink2)}
+.pr-card-tx .pr-card-go{align-self:flex-start;margin-top:8px;padding:9px 16px;border-radius:99px;background:var(--coral,#ff5a35);color:#fff;font-weight:800;font-size:14px}
+.pr-hero{display:flex;justify-content:center;margin-bottom:12px}.pr-hero img{width:min(62%,260px);aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+.pr-lead{margin:0 0 8px;font-size:16px;line-height:1.45;color:var(--ink)}
+.pr-btn{min-height:48px;font-weight:800}
+.pr-res{display:flex;justify-content:center;margin-bottom:14px}.pr-res img{width:100%;max-width:420px;border-radius:18px;display:block}
+.pr-acts{display:flex;gap:10px}.pr-acts .btn{flex:1}
+.pr-wait{padding:24px 6px}
+.pr-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.pr-th{flex:none;width:84px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--paper2);display:grid;place-items:center;padding:0}.pr-th img{width:100%;height:100%;object-fit:cover}.pr-th .spin-wrap{transform:scale(.5)}
