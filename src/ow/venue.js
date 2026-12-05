@@ -340,7 +340,8 @@ function create(host,o){
     const q=seatPos[k];if(!q)return;mySeat=k;vSig='';if(vPend)applyViewers(vPend);
     if(myAv){dropAv(myAv);myAv=null;}
     const av=avatarAt(cfg||o.myAvatar,o.myId||'me','sit',.29);if(av){av.group.position.set(q.x,q.y,q.z+.05);av.group.rotation.y=Math.PI;scene.add(av.group);myAv=av;}
-    const eye=[q.x,q.y+1.3,q.z+.05],a=aim(eye,[q.x*.4,3.4,-10]);goal.p.set(...eye);goal.yaw=a.yaw;goal.pitch=a.pitch;moved=true;
+    /* the view sits just behind and above your own head so the camera is never inside the avatar, and your head shows at the bottom of the screen */
+    const eye=[q.x,q.y+1.5,q.z+.8],a=aim(eye,[q.x*.4,3.4,-10]);goal.p.set(...eye);goal.yaw=a.yaw;goal.pitch=Math.min(a.pitch*.5,.04);moved=true;
     paintSeats();o.onSit&&o.onSit(k);}
   function stand(){if(mySeat<0)return;mySeat=-1;vSig='';if(vPend)applyViewers(vPend);if(myAv){dropAv(myAv);myAv=null;}paintSeats();setCam('main');o.onSit&&o.onSit(-1);}
   /* other viewers: light figures at their seats (full avatars for 50 people would be too heavy for a phone) */
