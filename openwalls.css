@@ -822,11 +822,11 @@ button.fm-int{border:0}
 .ar-sheet-x{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);border:0;color:#fff;display:grid;place-items:center}
 
 /* Art Arena audio panel */
-.av-ov{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-.av-card{width:min(480px,100%);max-height:80vh;overflow:auto;background:#0d1426;border:1px solid rgba(212,175,55,.35);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:#f4efe0}
-.av-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.av-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.av-n.on{color:#f2c94c}.av-a{display:flex;gap:6px}
+.aa-ov{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.aa-card{width:min(480px,100%);max-height:80vh;overflow:auto;background:#0d1426;border:1px solid rgba(212,175,55,.35);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:#f4efe0}
+.aa-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.aa-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.aa-n.on{color:#f2c94c}.aa-a{display:flex;gap:6px}
 .ar-bot .ar-pill{white-space:nowrap}
 
 /* parked studio pill */
@@ -1001,12 +1001,12 @@ html[data-theme=dark] .pt-up .btn,html[data-theme=dark] .pt-up .btn.small{backgr
 .btn.small{white-space:nowrap}
 .ar-talk{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap}.ar-talk:empty{display:none}
 /* arena panels are always dark: buttons and text use the dark look in either theme */
-.av-card .btn,.ac-card .btn,.ar-sheet .btn,.pt-sigc .btn{background:#252d52;border:1px solid #4a5590;color:#f1f3ff}
-.av-card .btn.primary,.ac-card .btn.primary,.ar-sheet .btn.primary,.pt-sigc .btn.primary{background:#f1f3ff;color:#10142a;border-color:#f1f3ff}
-.av-card .btn.coral,.ar-sheet .btn.coral{background:var(--coral);color:#fff;border-color:transparent}
-.av-card .btn:disabled,.ac-card .btn:disabled{opacity:.5}
-.av-card,.ac-card{color:#f4efe0}.av-card .f-hint,.ac-card .f-hint,.ar-sheet .f-hint{color:#aab4d8}
-.av-card .f-label,.ar-sheet .f-label{color:#aab4d8}
+.aa-card .btn,.ac-card .btn,.ar-sheet .btn,.pt-sigc .btn{background:#252d52;border:1px solid #4a5590;color:#f1f3ff}
+.aa-card .btn.primary,.ac-card .btn.primary,.ar-sheet .btn.primary,.pt-sigc .btn.primary{background:#f1f3ff;color:#10142a;border-color:#f1f3ff}
+.aa-card .btn.coral,.ar-sheet .btn.coral{background:var(--coral);color:#fff;border-color:transparent}
+.aa-card .btn:disabled,.ac-card .btn:disabled{opacity:.5}
+.aa-card,.ac-card{color:#f4efe0}.aa-card .f-hint,.ac-card .f-hint,.ar-sheet .f-hint{color:#aab4d8}
+.aa-card .f-label,.ar-sheet .f-label{color:#aab4d8}
 /* arena gallery scrolls */
 .ag-ov{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:block}
 .ag-ov>*{flex:none}.ag-grid{align-items:start}
@@ -1020,4 +1020,4 @@ html[data-theme=dark] .in-art svg [stroke="#1d1a2b"]{stroke:#f1f3ff}
 html[data-theme=dark] .in-art svg [fill="#1d1a2b"]{fill:#f1f3ff}
 html[data-theme=dark] .in-art svg{filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 html[data-theme=dark] .plaque{background:#171d36}
-.av-chip{position:absolute;left:50%;top:calc(64px + var(--sat,0px));transform:translateX(-50%);z-index:6;max-width:86%;padding:7px 14px;border-radius:999px;background:rgba(5,7,13,.78);border:1px solid rgba(212,175,55,.7);color:#f6e2a0;font:700 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(6px)}
+.aa-chip{position:absolute;left:50%;top:calc(64px + var(--sat,0px));transform:translateX(-50%);z-index:6;max-width:86%;padding:7px 14px;border-radius:999px;background:rgba(5,7,13,.78);border:1px solid rgba(212,175,55,.7);color:#f6e2a0;font:700 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(6px)}
