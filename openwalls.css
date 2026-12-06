@@ -1036,3 +1036,9 @@ html[data-theme=dark] .plaque{background:#171d36}
 .pr-wait{padding:24px 6px}
 .pr-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
 .pr-th{flex:none;width:84px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--paper2);display:grid;place-items:center;padding:0}.pr-th img{width:100%;height:100%;object-fit:cover}.pr-th .spin-wrap{transform:scale(.5)}
+
+/* picture confirmation box */
+.pk-box{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 0 14px}
+.pk-img{width:100%;max-height:48vh;object-fit:contain;border-radius:14px;background:rgba(127,127,127,.12)}
+.pk-t{margin:0!important;font-size:13px;line-height:1.4}
+.pr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pr-th.big{width:auto;flex:initial}

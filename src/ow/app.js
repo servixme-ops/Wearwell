@@ -111,12 +111,14 @@ async function adsView(){const v=setView(false);drawNav('me');App.teardown=()=>O
 async function wallView(){
   const v=setView(false);drawNav('wall');
   const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),h('p',{class:'tag'},'Discover what\u2019s on everyone\u2019s walls.')),h('div',{class:'ex-body'},grid,more));
-  v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0;const PAGE=16;
+  v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0,nextAd=null;const PAGE=16;
   more.append(spinner());
   const load=async()=>{if(busy||done)return;busy=true;
     try{const rows=await Store.feed(PAGE,offset,WALL_SEED);offset+=rows.length;if(rows.length<PAGE)done=true;const cf=await OWAds.cfg(),EVERY=Math.max(4,+cf.wall_every||7),MAXAD=Math.max(0,+cf.wall_max||3);
       if(!adPool){adPool=MAXAD?await OWAds.serve('wall',null,Math.min(6,MAXAD*2)):[];}
-      for(const r of rows){grid.append(roomPiece(r,count++));if((count===1||count%EVERY===0)&&adPool.length&&slots<Math.min(MAXAD,adPool.length)){grid.append(OWAds.wallSlot(adPool,slots*2));slots++;}}
+      /* ads are scattered: the first comes a few rooms in, and every next one comes a random number of rooms later (between EVERY and twice EVERY), so two ads are never together */
+      if(nextAd==null)nextAd=3+Math.floor(Math.random()*4);
+      for(const r of rows){grid.append(roomPiece(r,count++));if(count>=nextAd&&adPool.length&&slots<Math.min(MAXAD,adPool.length)){grid.append(OWAds.wallSlot(adPool,slots*2));slots++;nextAd=count+EVERY+Math.floor(Math.random()*EVERY);}}
       if(!count){more.replaceChildren(empty('The wall is empty','Hang a picture in your room and it shows up here.',h('button',{class:'btn coral',onclick:create},'Build my open room')));return;}
       more.replaceChildren(done?h('div',{class:'ex-end'},'You have seen every room'):h('div',{class:'ex-sent'}));
     }catch(e){more.replaceChildren(empty('Could not load the wall',friendlyError(e),h('button',{class:'btn',onclick:()=>{busy=false;more.replaceChildren(spinner());load();}},'Try again')));busy=false;return;}
@@ -187,12 +189,14 @@ async function discoverView(){
   const tiles=h('div',{class:'dt-grid'},ps?tile('paint','palette','Gist & Paint','Host or join',tapPS('.ent2.paint .ent2-go')):null,ps?tile('solo','brush','Solo painting','Your own pace',tapPS('.ent2.solo .ent2-go')):null,FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms',()=>go('#/spaces')):null,FL.forum===true?tile('forum','topics','Forum','Topics and chats',()=>go('#/forum')):null);
   /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
   const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,adHost,arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,OWPortrait.card(),crBox,joinCodeRow(),h('div',{class:'dsc-ps'},ps),sr,sec));
+  /* search results come out right under the search box; the rest of the page hides while searching. The sponsored banner sits in the middle, between the picture cards and Creators. */
+  const mainBox=h('div',{class:'dsc-main'},arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,OWPortrait.card(),adHost,crBox,joinCodeRow(),h('div',{class:'dsc-ps'},ps));
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,sr,mainBox,sec));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   App.teardown=()=>{OWAds.stop();clearInterval(actT);};
   const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;
-    if(q.length<2){sr.replaceChildren();sec.style.display='';adHost.style.display='';return;}
-    sec.style.display='none';adHost.style.display='none';
+    if(q.length<2){sr.replaceChildren();sec.style.display='';mainBox.style.display='';return;}
+    sec.style.display='none';mainBox.style.display='none';
     const pool=[...feat,...trend,...feed],seenR={},hit=pool.filter(r=>!seenR[r.id||r.username+r.name]&&(seenR[r.id||r.username+r.name]=1)&&([r.name,r.username,r.display_name].join(' ').toLowerCase().includes(q)));
     const [sp,tp]=await Promise.all([Promise.resolve(null),FL.forum!==true?null:OWForum.search(q)]);if(my!==qn)return;
     sr.replaceChildren(...[sp,tp,h('h2',{class:'sec'},hit.length?'Results for \u201c'+qv.trim()+'\u201d':(tp?'No rooms match \u201c':'No rooms match \u201c')+qv.trim()+'\u201d'),hit.length?h('div',{class:'ex-grid',style:{background:'none'}},hit.map(roomPiece)):h('p',{class:'f-hint',style:{padding:'0 18px'}},'Try another word, or pick an interest above.')].filter(Boolean));};
@@ -292,6 +296,7 @@ async function meView(){
       updRow(),
       h('button',{onclick:()=>OWPlans.walletSheet()},icon('star'),h('span',{class:'grow'},'My wallet')),
       h('button',{onclick:()=>OWPaint.myArtworks()},icon('cam'),h('span',{class:'grow'},'My artworks')),
+      h('button',{onclick:()=>OWPortrait.mine()},icon('frame'),h('span',{class:'grow'},'My portraits and photo artworks')),
       h('button',{onclick:()=>go('#/ads')},icon('megaphone'),h('span',{class:'grow'},'Advertise on OpenWalls')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
       (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),

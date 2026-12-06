@@ -748,8 +748,7 @@ function guideCanvas(id,onLoad){
 /* ---------------- your own photo: the server crops it to the subject and paints it as flat colours ---------------- */
 function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx=opt.max||1200,msg=opt.msg||'Tracing your artwork\u2026';
   if(!Auth.user){toast('Sign in first.','err');return;}
-  const fi=h('input',{type:'file',accept:'image/*',style:{display:'none'}});document.body.append(fi);
-  fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.remove();if(!f)return;
+  const run=async(f)=>{
     if(!/^image\//.test(f.type)){toast('That is not a picture.','err');return;}
     const wait=h('div',{class:'pt-trace-wait'},spinner(fn==='photo-art'?'Sending your photo…':'Tracing your picture…'));document.body.append(wait);
     try{
@@ -773,7 +772,9 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
       wait.remove();await onUse(d.path);
     }catch(e){wait.remove();toast(friendlyError(e),'err');}
   };
-  fi.click();
+  if(opt.file)return run(opt.file);
+  /* other uploads: pick the picture, then confirm it before anything is sent */
+  return pickPhoto({title:'Use this picture?',ok:'Use this picture'}).then(f=>{if(f)return run(f);});
 }
 
 /* ---------------- the drawing engine: one painting = a list of strokes ---------------- */
@@ -798,7 +799,15 @@ class PC{
   load(ops){this.ops=Array.isArray(ops)?ops.filter(o=>o&&(o.k==='s'||o.k==='clr'||o.k==='m')):[];this.redo=[];this.render();}
   empty(){return !this.ops.some(o=>o.k==='s');}
   /* a phone can empty a canvas it kept in memory while the app was in the background (e.g. after saving a picture to the phone): if the picture has gone blank, draw it again from the strokes */
-  ensure(){try{const g=this.g;if(g.getImageData(0,0,1,1).data[3]===0||g.getImageData(CW-1,CH-1,1,1).data[3]===0){this.render();return true;}}catch(e){}return false;}
+  ensure(){
+    try{const g=this.g;
+      /* a canvas the phone emptied is see-through, which shows as black on the 3D board and on the dark backdrop: check three spots, not two */
+      if(g.getImageData(0,0,1,1).data[3]===0||g.getImageData(CW-1,CH-1,1,1).data[3]===0||g.getImageData(CW>>1,CH>>1,1,1).data[3]===0){this.render();return true;}
+    }catch(e){
+      /* the phone took the canvas away completely: make a new one and draw the strokes again */
+      try{const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;cv.className=this.cv&&this.cv.className||'';const old=this.cv;this.cv=cv;this.g=cv.getContext('2d');if(old&&old.parentNode)old.parentNode.replaceChild(cv,old);if(this.tex){this.tex.image=cv;this.tex.needsUpdate=true;}this.render();return true;}catch(x){}
+    }
+    return false;}
   /* re-draws the strokes at k times the size, so saved and downloaded paintings stay sharp */
   hires(k){const c=document.createElement('canvas');c.width=CW*k;c.height=CH*k;const t=Object.create(PC.prototype);t.g=c.getContext('2d');t.cv=c;t.g.scale(k,k);t.blank();for(const op of this.ops){if(op.k==='clr')t.blank();else if(op.k==='s')t.seg(op,0);}return c;}
   texture(){if(!this.tex){this.tex=new T.CanvasTexture(this.cv);this.tex.encoding=T.sRGBEncoding;this.tex.anisotropy=4;}return this.tex;}
@@ -1117,7 +1126,7 @@ function attach(R,ctx){
     const now=Date.now();if(now-lastPaintPing>600){lastPaintPing=now;R.stagePaint(p.u);}}
   function saveSoon(){clearTimeout(saveT);saveT=setTimeout(saveNow,2500);}
   async function saveNow(){clearTimeout(saveT);if(dead&&!ctx.final)return;try{const r=await sb.rpc('paint_save',{p_space:spaceId,p_ops:mine.ops,p_done:mine.state()===2});if(r.error)throw r.error;}catch(e){console.warn('paint save',e);}}
-  async function loadAll(){try{const r=await sb.rpc('paint_list',{p_space:spaceId});if(r.error)throw r.error;(r.data||[]).forEach(x=>{if(x.user_id===me&&!mine.empty())return;get(x.user_id).load(x.ops);});seatSync();}catch(e){console.warn(e);}}
+  async function loadAll(){try{const r=await sb.rpc('paint_list',{p_space:spaceId});if(r.error)throw r.error;(r.data||[]).forEach(x=>{if(x.user_id===me&&!mine.empty())return;get(x.user_id).load(x.ops);});seatSync();wake();setTimeout(wake,1500);}catch(e){console.warn(e);}}
   connect();loadAll();
 
   /* ---- big view of someone else's painting (live) ---- */
@@ -1254,7 +1263,6 @@ function attach(R,ctx){
       const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'ref',p_val:'img:'+a.image_path});if(r.error)throw r.error;
       lockUntil=Date.now()+6000;sp.ref='img:'+a.image_path;seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();
       try{await sb.rpc('photo_art_seen');}catch(e){}
-      if(/^img:/.test(old||'')&&old!==sp.ref)dropPhotoArt(old);
       toast('Your photo artwork is ready and is now your reference picture.','ok');
     }catch(e){}finally{paBusy=false;}
   }
@@ -1270,7 +1278,7 @@ function attach(R,ctx){
       const send0=(a,v)=>guard(null,async()=>{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:a,p_val:v==null?null:v});if(r.error)throw r.error;
         lockUntil=Date.now()+6000;if(a==='ref')sp.ref=v||null;else if(a==='note')sp.note=(v||'').trim().slice(0,200);else if(a==='start'||a==='resume')sp.state='painting';else if(a==='pause')sp.state='paused';
         seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();if(a==='start'||a==='resume'){toast('Painting started');close();}else if(a!=='note')draw();});
-      const send_=async(a,v)=>{if(a==='ref'&&/^img:/.test(sp.ref||'')&&(v||'')!==sp.ref){if(!(await confirmBox('Change the picture?','Your photo artwork will be lost. It is not saved anywhere else.','Change picture',true)))return;const old=sp.ref;await send0(a,v);if(sp.ref!==old)dropPhotoArt(old);return;}return send0(a,v);};
+      const send_=(a,v)=>send0(a,v);
       const grid=h('div',null,...refGroups().map(([title,items])=>h('div',null,h('div',{class:'pt-cat'},title),h('div',{class:'pt-refs'},items.map(([id,n])=>{const c=refCanvas('ref:'+id);const t=h('canvas',{width:100,height:125});t.getContext('2d').drawImage(c,0,0,100,125);return h('button',{class:'pt-rb'+(sp.ref==='ref:'+id?' on':''),onclick:async()=>{await send_('ref','ref:'+id);if(sp.ref==='ref:'+id)toast('Reference changed');}},t,h('span',null,n));})))));
       const note=h('textarea',{maxlength:'200',rows:'2',placeholder:'Instructions for everyone (optional)'});note.value=sp.note||'';
       const saveN=h('button',{class:'btn small'},'Show on the screen');saveN.onclick=()=>send_('note',note.value);
@@ -1279,13 +1287,19 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
+      let paBusy=false;
       const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{
-        await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
-        if(fc){if(!(await confirmBox('Photo to artwork','This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.','Continue')))return;}
-        else if(walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. Your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
-        else if(!(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. If the picture cannot be made, the money goes back to your wallet.','Pay '+naira(paPrice*100))))return;
-        if(/^img:/.test(sp.ref||'')&&!(await confirmBox('Make a new photo artwork?','When it is ready it will replace your current photo artwork, and the current one will be lost. It is not saved anywhere else.','Continue',true)))return;
-        uploadPhoto(()=>{},{fn:'photo-art',max:1024});}},'Photo to artwork');
+        if(paBusy)return;paBusy=true;
+        try{
+          await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
+          if(!fc&&walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. Your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
+          const txt=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. If the picture cannot be made, the money goes back to your wallet.';
+          /* pick the photo, see it, and confirm it together with the fee in one box */
+          const f=await pickPhoto({title:'Use this photo?',text:txt,ok:fc?'Make my artwork':'Pay '+naira(paPrice*100)});
+          if(!f)return;
+          closeDialogs();
+          await uploadPhoto(()=>{},{fn:'photo-art',max:1024,file:f});
+        }finally{paBusy=false;}}},'Photo to artwork');
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
@@ -1327,7 +1341,7 @@ function attach(R,ctx){
       if(s.server_now){const x=new Date(s.server_now).getTime();if(x)skew=x-Date.now();}const ne=s.paint_ends_at?new Date(s.paint_ends_at).getTime():0;const ce=ne!==sp.ends;sp={ref:s.paint_ref||null,state:s.paint_state||'waiting',note:s.paint_note||'',title:s.title,ends:ne};if(ce){upFlag=false;award=null;tickClock();}seatSync();if(ch_||ce){paintHud();ov&&ov._upd&&ov._upd();}},
     seatSync,
     async finalSave(){ctx.final=true;await saveNow();},
-    destroy(){dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
+    destroy(){/* save the latest strokes before leaving, so coming back never shows an older or empty canvas */try{if(!dead&&mine.ops.length)saveNow();}catch(e){}dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
 return{attach,galleryView,myArtworks,photoArtCheck,photoArtReturn,walletTopup,PC,REFS,guideCanvas,numberCanvas,refCanvas,refPalette};
 })();
