@@ -95,8 +95,17 @@ function mine(){
   if(!Auth.user){authSheet('signin','Sign in to see your pictures');return;}
   sheet('My portraits and photo artworks',(body)=>{
     body.append(spinner());
-    const show=(path)=>body.replaceChildren(h('div',{class:'pr-res'},h('img',{src:publicUrl('room-images',path),alt:'Your picture'})),
-      h('div',{class:'pr-acts'},h('button',{class:'btn primary pr-btn',onclick:e=>guard(e.currentTarget,()=>download(path))},'Download'),h('button',{class:'btn pr-btn',onclick:()=>list()},'Back')));
+    const remove=async(table,id,path)=>{
+      if(!(await confirmBox('Delete this picture?','It will be deleted for good. If a painting session uses it as its reference picture, that picture goes too.','Delete',true)))return;
+      try{
+        const r=await sb.from(table).delete().eq('id',id).eq('user_id',Auth.user.id);if(r.error)throw r.error;
+        try{await sb.storage.from('room-images').remove([path]);}catch(e){}
+        toast('Deleted','ok');list();
+      }catch(e){toast(friendlyError(e),'err');}
+    };
+    const show=(table,r)=>body.replaceChildren(h('div',{class:'pr-res'},h('img',{src:publicUrl('room-images',r.image_path),alt:'Your picture'})),
+      h('div',{class:'pr-acts'},h('button',{class:'btn primary pr-btn',onclick:e=>guard(e.currentTarget,()=>download(r.image_path))},'Download'),h('button',{class:'btn pr-btn',onclick:()=>list()},'Back')),
+      h('button',{class:'btn danger block',style:{marginTop:'10px'},onclick:()=>remove(table,r.id,r.image_path)},'Delete'));
     const list=async()=>{
       let a=[],b=[];
       try{const [x,y]=await Promise.all([
@@ -104,10 +113,10 @@ function mine(){
         sb.from('photo_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60)]);
         a=(x&&x.data)||[];b=(y&&y.data)||[];}
       catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
-      const grid=rows=>h('div',{class:'pr-grid'},rows.map(r=>h('button',{class:'pr-th big',onclick:()=>show(r.image_path),'aria-label':'Open picture'},h('img',{src:publicUrl('room-images',r.image_path),alt:'',loading:'lazy'}))));
+      const grid=(rows,table)=>h('div',{class:'pr-grid'},rows.map(r=>h('button',{class:'pr-th big',onclick:()=>show(table,r),'aria-label':'Open picture'},h('img',{src:publicUrl('room-images',r.image_path),alt:'',loading:'lazy'}))));
       if(!a.length&&!b.length){body.replaceChildren(empty('Nothing here yet','Portraits and photo artworks you make show up here.',h('button',{class:'btn primary',onclick:()=>{open();}},'Make a portrait')));return;}
-      body.replaceChildren(...[a.length?h('div',{class:'f-label',style:{margin:'0 0 8px'}},'Portraits'):null,a.length?grid(a):null,
-        b.length?h('div',{class:'f-label',style:{margin:'16px 0 8px'}},'Photo artworks'):null,b.length?grid(b):null].filter(Boolean));
+      body.replaceChildren(...[a.length?h('div',{class:'f-label',style:{margin:'0 0 8px'}},'Portraits'):null,a.length?grid(a,'portrait_artworks'):null,
+        b.length?h('div',{class:'f-label',style:{margin:'16px 0 8px'}},'Photo artworks'):null,b.length?grid(b,'photo_artworks'):null].filter(Boolean));
     };
     list();
   });
