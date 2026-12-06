@@ -193,7 +193,7 @@ async function discoverView(){
   /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
   const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
   /* search results come out right under the search box; the rest of the page hides while searching. The sponsored banner sits in the middle, between the picture cards and Creators. */
-  const mainBox=h('div',{class:'dsc-main'},arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,OWPortrait.card(),adHost,crBox,h('div',{class:'dsc-ps'},ps));
+  const mainBox=h('div',{class:'dsc-main'},arenaHost,tiles,OWPortrait.card(),ps?photoArtCard(startPhotoArt):null,adHost,crBox,h('div',{class:'dsc-ps'},ps));
   const codeRow=joinCodeRow();
   v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,sr,mainBox,sec));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
