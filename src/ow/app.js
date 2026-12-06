@@ -193,7 +193,8 @@ async function discoverView(){
   /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
   const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
   /* search results come out right under the search box; the rest of the page hides while searching. The sponsored banner sits in the middle, between the picture cards and Creators. */
-  const mainBox=h('div',{class:'dsc-main'},arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,OWPortrait.card(),adHost,crBox,joinCodeRow(),h('div',{class:'dsc-ps'},ps));
+  const mainBox=h('div',{class:'dsc-main'},arenaHost,tiles,ps?photoArtCard(startPhotoArt):null,OWPortrait.card(),adHost,crBox,h('div',{class:'dsc-ps'},ps));
+  const codeRow=joinCodeRow();
   v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,sr,mainBox,sec));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   App.teardown=()=>{OWAds.stop();clearInterval(actT);};
@@ -208,15 +209,16 @@ async function discoverView(){
   const tcard=r=>{return h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));};
   const paint=()=>{
     const f=feat.filter(ok),t=trend.filter(ok),rows=feed.filter(ok);
-    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
+    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(codeRow,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
         const fresh=[...rows].sort((a,b)=>new Date(b.created_at||b.updated_at)-new Date(a.created_at||a.updated_at));
     sec.replaceChildren(...[
+      codeRow,
       [h('h2',{class:'sec'},'Rooms'),h('p',{class:'sec-sub'},'Walk into someone\u2019s room and look around.')],
       f.length?[h('h2',{class:'sec'},'Featured rooms'),h('div',{class:'trend'},f.map(tcard))]:null,
       t.length?[h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
       rows.length?[h('h2',{class:'sec'},'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null].flat().filter(Boolean));
   };
-  sec.replaceChildren(spinner());OWAds.banner(adHost,null);
+  sec.replaceChildren(codeRow,spinner());OWAds.banner(adHost,null);
   try{[feed,trend,feat]=await Promise.all([Store.feed(50,0,WALL_SEED),Store.trending(10).catch(()=>[]),Store.featured().catch(()=>[])]);paint();drawCreators();}catch(e){sec.replaceChildren(empty('Could not load rooms',friendlyError(e)));}
 }
 /* ---------- ME ---------- */
