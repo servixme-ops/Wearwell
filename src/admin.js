@@ -1,6 +1,6 @@
 /* ---------- OpenWalls Admin: standalone dashboard. Every action is enforced by Supabase RLS / admin-only functions. ---------- */
 const app=document.getElementById('app');
-const ADM_TABS=[['overview','Overview'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['arena','Art Arena'],['house','OpenWalls Gallery'],['plans','Gist & Paint plans']];
+const ADM_TABS=[['overview','Overview'],['members','Members'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['arena','Art Arena'],['house','OpenWalls Gallery'],['plans','Gist & Paint plans']];
 let tab='overview',counts={};
 function loginView(msg){
   const em=h('input',{type:'email',placeholder:'Email',autocomplete:'email'}),pw=h('input',{type:'password',placeholder:'Password',autocomplete:'current-password'}),err=h('p',{class:'err-t'},msg||'');
@@ -15,9 +15,13 @@ async function start(){
 }
 async function loadCounts(){counts={};}
 function shell(){
-  const nav=h('nav',null,h('h2',null,'OpenWalls'),...ADM_TABS.map(t=>h('button',{'data-t':t[0],class:tab===t[0]?'on':'',onclick:()=>{tab=t[0];shell();}},t[1],counts[t[0]]?h('span',{class:'cnt'},counts[t[0]]):null)),h('span',{class:'sp'}),h('a',{class:'btn ghost',style:{color:'#f4ead9'},href:'./'},'Open OpenWalls'),h('button',{onclick:async()=>{await Auth.signOut();loginView();}},'Sign out'));
-  const main=h('main');app.replaceChildren(h('div',{class:'adm'},nav,main));
-  ({overview,owads,owctl,arena,house,plans})[tab](main);
+  const nav=h('nav',null,h('h2',null,'OpenWalls'),...ADM_TABS.map(t=>h('button',{'data-t':t[0],class:tab===t[0]?'on':'',onclick:()=>{tab=t[0];shell();}},t[1],counts[t[0]]?h('span',{class:'cnt'},counts[t[0]]):null)),h('span',{class:'sp'}),h('a',{class:'btn ghost',href:'./'},'Open OpenWalls'),h('button',{onclick:async()=>{await Auth.signOut();loginView();}},'Sign out'));
+  /* a bar above every page with a way back to the Overview, outside the page itself so a page can never remove it */
+  const bar=tab==='overview'?null:h('div',{class:'adm-bar'},h('button',{class:'btn adm-back',onclick:()=>{tab='overview';shell();}},'\u2190 Overview'),h('span',{class:'muted'},(ADM_TABS.find(t=>t[0]===tab)||[])[1]||''));
+  const main=h('main');app.replaceChildren(h('div',{class:'adm'},nav,h('div',{class:'adm-wrap'},bar,main)));
+  const on=nav.querySelector('button.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}
+  window.scrollTo(0,0);
+  ({overview,members,owads,owctl,arena,house,plans})[tab](main);
 }
 const sect=(main,title)=>{main.replaceChildren(h('h1',null,title));const box=h('div',{class:'tbl'});main.append(box);return box;};
 
@@ -27,7 +31,32 @@ async function overview(main){
   const n=(t,f)=>f(sb.from(t).select('id',{count:'exact',head:true})).then(r=>r.count||0,()=>0);
   const iso=new Date().toISOString();
   const [u,rooms,live,paint,ads,arena]=await Promise.all([n('profiles',x=>x),n('rooms',x=>x),n('spaces',x=>x.eq('status','live')),n('paint_artworks',x=>x),n('ad_campaigns',x=>x.eq('status','pending')),n('arena_tournaments',x=>x.neq('status','draft'))]);
-  box.replaceChildren(h('div',{class:'stat-grid'},[['Members',u],['Rooms',rooms],['Live spaces now',live],['Paint artworks',paint],['Ads waiting for review',ads],['Arena tournaments',arena]].map(s=>h('div',{class:'stat'},h('b',null,String(s[1])),h('span',null,s[0])))));
+  box.replaceChildren(h('div',{class:'stat-grid'},[['Members',u,'members'],['Rooms',rooms],['Live spaces now',live,'owctl'],['Paint artworks',paint,'owctl'],['Ads waiting for review',ads,'owads'],['Arena tournaments',arena,'arena']].map(s=>h(s[2]?'button':'div',{class:'stat'+(s[2]?' go':''),onclick:s[2]?()=>{tab=s[2];shell();}:null},h('b',null,String(s[1])),h('span',null,s[0]),s[2]?h('i',{class:'stat-go'},'View \u2192'):null))));
+}
+
+/* ---- members: everyone who has an account, with email and the day they registered ---- */
+async function members(main){
+  const box=sect(main,'Members');
+  const q=h('input',{type:'search',placeholder:'Search by name, @username or email',maxlength:'60'}),total=h('p',{class:'muted',style:{margin:'0 0 10px'}}),list=h('div',{class:'tbl'}),more=h('div',{style:{textAlign:'center',margin:'14px 0'}});
+  box.append(q,total,list,more);
+  const PAGE=50;let off=0,term='',busy=false,qt=null,all=false;
+  const day=x=>x?new Date(x).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}):'';
+  const dt=x=>x?new Date(x).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Never';
+  const row=m=>h('div',{class:'rowc mem'},h('div',{class:'mem-av'},m.avatar_url?h('img',{src:m.avatar_url,alt:'',loading:'lazy'}):h('span',null,((m.display_name||m.username||'?')[0]||'?').toUpperCase())),
+    h('div',{class:'grow'},h('b',null,m.display_name||m.username||'No name'),h('div',{class:'muted small-t'},'@'+(m.username||'')),h('div',{class:'mem-em'},m.email||'No email'),
+      h('div',{class:'muted small-t'},'Registered '+day(m.created_at)+' \u00b7 Last sign in '+dt(m.last_sign_in_at)+(m.confirmed===false?' \u00b7 Email not confirmed':''))));
+  const load=async(reset)=>{if(busy)return;busy=true;
+    if(reset){off=0;all=false;list.replaceChildren(spinner());}
+    try{const r=await sb.rpc('admin_members',{p_q:term||null,p_limit:PAGE,p_offset:off});if(r.error)throw r.error;const d=r.data||{rows:[],total:0};
+      if(reset)list.replaceChildren();
+      total.textContent=d.total+' member'+(d.total===1?'':'s')+(term?' match':'');
+      d.rows.forEach(m=>list.append(row(m)));off+=d.rows.length;all=off>=d.total;
+      if(!d.rows.length&&reset)list.append(empty('No members found'));
+      more.replaceChildren(all?null:h('button',{class:'btn',onclick:()=>load(false)},'Show more'));
+    }catch(e){list.replaceChildren(h('p',{class:'err-t'},errMsg(e)));}
+    busy=false;};
+  q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{term=q.value.trim();load(true);},350);});
+  load(true);
 }
 /* ---- OpenWalls advertising ---- */
 function owads(main){return OWAds.adminPanel(main,dialog);}
