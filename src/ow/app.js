@@ -43,7 +43,10 @@ function drawNav(active){
   $nav().replaceChildren(...NAV.map(([k,l,ic])=>h('button',{class:'nv'+(k==='create'?' plus':'')+(k===active?' on':''),'aria-label':l+(k==='inbox'&&unreadN?' ('+unreadN+' unread)':''),'aria-current':k===active?'page':null,onclick:()=>k==='create'?create():go('#/'+k)},icon(ic),k==='create'?null:h('span',{class:'l'},l),k==='inbox'&&unreadN?h('i',{class:'badge'},unreadN>9?'9+':String(unreadN)):null)));
 }
 let unreadReady=false;
-async function refreshUnread(){const n=await Store.unread();if(n>unreadN&&unreadReady&&!/^chat\//.test(App.route)&&window.OWSound)OWSound.play('note');unreadReady=true;if(n!==unreadN){unreadN=n;const m=App.route.split('/')[0];if(['wall','discover','inbox','me'].includes(m||'wall'))drawNav(m||'wall');}}
+/* the number on the installed app's icon follows the unread count (works in the installed app on phones that support icon badges) */
+function setAppBadge(n){try{if(navigator.setAppBadge){if(n>0)navigator.setAppBadge(n);else navigator.clearAppBadge();}}catch(e){}
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'badge',n});}catch(e){}}
+async function refreshUnread(){const n=await Store.unread();setAppBadge(n);if(n>unreadN&&unreadReady&&!/^chat\//.test(App.route)&&window.OWSound)OWSound.play('note');unreadReady=true;if(n!==unreadN){unreadN=n;const m=App.route.split('/')[0];if(['wall','discover','inbox','me'].includes(m||'wall'))drawNav(m||'wall');}}
 setInterval(()=>{if(Auth.user&&!document.hidden)refreshUnread();},20000);
 async function create(){
   if(!Auth.user){authSheet('signup','Create an account to build your room');return;}
@@ -846,6 +849,8 @@ window.addEventListener('hashchange',route);
   {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OW(P[SM]|WL)-/.test(rf)){let r=null;try{r=JSON.parse(sessionStorage.getItem(/^OWWL-/.test(rf)?'ow_pa_ret':'ow_plan_ret')||'null');}catch(e){}history.replaceState(null,'',location.pathname+location.search+(r&&r.space?'#/space/'+r.space:'#/me'));}}
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|space\/)/.test(App.route))route();});
+  Auth.on(ev=>{if(ev==='signout')setAppBadge(0);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshUnread();});
   Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);setTimeout(()=>{try{OWPaint.photoArtReturn();}catch(e){}},700);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
     if(Auth.user&&window.OWA&&OWA.prefetch){let g='f';try{g=(JSON.parse(localStorage.getItem('ow_avatar')||'{}').g)||'f';}catch(e){}OWA.prefetch([g]);setTimeout(()=>OWA.prefetch(['m','f']),5000);}
     refreshUnread();onboard();setTimeout(()=>{try{OWPaint.photoArtCheck();}catch(e){}},1500);[25000,60000].forEach(ms=>setTimeout(()=>{try{if(Auth.user&&!onboarding&&!/^(space\/|edit|chat)/.test(App.route))PWA.nudge();}catch(e){}},ms));ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));}).catch(()=>route());
