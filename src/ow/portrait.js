@@ -52,13 +52,18 @@ function open(){
         poll(d.job);
       }catch(e){toast(e.message||'Could not start your portrait.','err');intro();}
     }
+    let choosing=false;
     async function choose(){
-      const [p,fc]=await Promise.all([price(),freeCount()]);
-      const msg=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(p)+', taken from your wallet. If the portrait cannot be made, the money goes back to your wallet.';
-      if(!(await confirmBox('Photo to portrait',msg,fc?'Continue':'Pay '+naira(p))))return;
-      const fi=h('input',{type:'file',accept:'image/*',style:{display:'none'}});document.body.append(fi);
-      fi.onchange=()=>{const f=fi.files&&fi.files[0];fi.remove();if(!f)return;if(!/^image\//.test(f.type)){toast('That is not a picture.','err');return;}start(f);};
-      fi.click();
+      if(choosing)return;choosing=true;
+      try{
+        const [p,fc]=await Promise.all([price(),freeCount()]);
+        const msg=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(p)+', taken from your wallet. If the portrait cannot be made, the money goes back to your wallet.';
+        /* the person picks the photo, sees it, and confirms it together with the fee in one box */
+        const f=await pickPhoto({title:'Use this photo?',text:msg,ok:fc?'Make my portrait':'Pay '+naira(p)});
+        if(!f)return;
+        closeDialogs();
+        await start(f);
+      }finally{choosing=false;}
     }
     async function intro(){
       const list=h('div',{class:'pr-list'});
@@ -85,5 +90,27 @@ function card(){
     h('img',{class:'pr-card-img',src:SAMPLE,alt:'A portrait in Afrocentric retro-pop style',loading:'lazy'}),
     h('div',{class:'pr-card-tx'},h('b',null,'Photo to portrait'),h('span',null,'Your own face, painted complete in Afrocentric Retro-Pop style. Download it.'),h('span',{class:'pr-card-go'},'Make my portrait')));
 }
-return{open,card};
+/* Me page: every finished portrait and studio photo artwork the person has made, to look at again and download */
+function mine(){
+  if(!Auth.user){authSheet('signin','Sign in to see your pictures');return;}
+  sheet('My portraits and photo artworks',(body)=>{
+    body.append(spinner());
+    const show=(path)=>body.replaceChildren(h('div',{class:'pr-res'},h('img',{src:publicUrl('room-images',path),alt:'Your picture'})),
+      h('div',{class:'pr-acts'},h('button',{class:'btn primary pr-btn',onclick:e=>guard(e.currentTarget,()=>download(path))},'Download'),h('button',{class:'btn pr-btn',onclick:()=>list()},'Back')));
+    const list=async()=>{
+      let a=[],b=[];
+      try{const [x,y]=await Promise.all([
+        sb.from('portrait_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60),
+        sb.from('photo_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60)]);
+        a=(x&&x.data)||[];b=(y&&y.data)||[];}
+      catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
+      const grid=rows=>h('div',{class:'pr-grid'},rows.map(r=>h('button',{class:'pr-th big',onclick:()=>show(r.image_path),'aria-label':'Open picture'},h('img',{src:publicUrl('room-images',r.image_path),alt:'',loading:'lazy'}))));
+      if(!a.length&&!b.length){body.replaceChildren(empty('Nothing here yet','Portraits and photo artworks you make show up here.',h('button',{class:'btn primary',onclick:()=>{open();}},'Make a portrait')));return;}
+      body.replaceChildren(...[a.length?h('div',{class:'f-label',style:{margin:'0 0 8px'}},'Portraits'):null,a.length?grid(a):null,
+        b.length?h('div',{class:'f-label',style:{margin:'16px 0 8px'}},'Photo artworks'):null,b.length?grid(b):null].filter(Boolean));
+    };
+    list();
+  });
+}
+return{open,card,mine};
 })();

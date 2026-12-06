@@ -79,12 +79,33 @@ function toast(msg,kind){
 }
 function dialog({title,body,actions}){
   return new Promise(res=>{
-    const close=v=>{ov.classList.add('out');setTimeout(()=>ov.remove(),200);res(v);};
+    /* closes at once (no fade timer) and only once, so a double tap or a slow phone can never leave a box on the screen */
+    let shut=false;const close=v=>{if(shut)return;shut=true;ov.remove();res(v);};
     const ov=h('div',{class:'dlg-ov',onclick:e=>{if(e.target===ov)close(null);}},
       h('div',{class:'dlg',role:'dialog','aria-modal':'true'},
         title&&h('h3',null,title),body&&(typeof body==='string'?h('p',null,body):body),
         h('div',{class:'dlg-acts'},(actions||[{label:'OK',value:true,primary:true}]).map(a=>h('button',{class:'btn '+(a.primary?'primary':a.danger?'danger':''),onclick:()=>close(a.value)},a.label)))));
     hostEl().appendChild(ov);
+  });
+}
+/* closes every open dialog box (used when a paid job starts so no old box stays behind) */
+function closeDialogs(){document.querySelectorAll('.dlg-ov').forEach(e=>e.remove());}
+/* asks the person to pick a picture, then shows it so they can be sure it is the right one. Resolves to the File, or null if they cancel.
+   opts: {title, text, ok} - text is shown under the picture (for example the fee); ok is the label of the confirm button. */
+function pickPhoto(opts){opts=opts||{};
+  return new Promise(res=>{
+    let done=false;const fin=v=>{if(done)return;done=true;res(v);};
+    const ask=async()=>{
+      const f=await pickFile('image/*');
+      if(!f){fin(null);return;}
+      if(!/^image\//.test(f.type)){toast('That is not a picture.','err');fin(null);return;}
+      const u=URL.createObjectURL(f);
+      const v=await dialog({title:opts.title||'Use this photo?',body:h('div',{class:'pk-box'},h('img',{class:'pk-img',src:u,alt:'The photo you chose'}),opts.text?h('p',{class:'pk-t'},opts.text):null),
+        actions:[{label:'Choose another',value:'again'},{label:opts.ok||'Use this photo',value:'ok',primary:true}]});
+      URL.revokeObjectURL(u);
+      if(v==='ok')fin(f);else if(v==='again')setTimeout(ask,50);else fin(null);
+    };
+    ask();
   });
 }
 const confirmBox=(title,body,ok,danger)=>dialog({title,body,actions:[{label:'Cancel',value:false},{label:ok||'Confirm',value:true,primary:!danger,danger}]}).then(v=>!!v);
