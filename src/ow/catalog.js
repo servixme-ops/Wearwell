@@ -10,7 +10,7 @@ OW.THEMES={
   forest:{name:'Forest',wall:'#9bc4a8',floor:'#8b6b4a',trim:'#f4efe2',ceil:'#e9f2e8',rug:['#2f6b4f','#f1e2c4','#d9a441']}
 };
 OW.CATS=[['bedroom','Bedroom'],['living','Living'],['gaming','Gaming'],['decor','Decoration'],['wall','Wall decoration']];
-OW.INTERACT_HINT={speaker:'Visitors tap the speaker to play music together',tv:'Add a YouTube or Vimeo link, it plays for visitors',laptop:'Link to a website or project',record_player:'Link a song or album (Spotify, YouTube, SoundCloud, Apple Music) and visitors can listen',book_stack:'Book title, author and a reading link',poster:'Artist, song, player or team + link',music:'Artist or song + a music link',sports:'Player or team + a link',movie:'Movie or show + a trailer link',album:'Song or album + music link',noticeboard:'Pinned notes (one per line)',frame:'Tap shows the full photo',collage:'Add up to 6 photos to the board'};
+OW.INTERACT_HINT={speaker:'Visitors tap the speaker to play music together',tv:'Add a YouTube or Vimeo link, it plays for visitors',laptop:'Link to a website or project',record_player:'Link a song or album (Spotify, YouTube, SoundCloud, Apple Music) and visitors can listen',book_stack:'Book title, author and a reading link',poster:'Artist, song, player or team + link',music:'Artist or song + a music link',sports:'Player or team + a link',movie:'Movie or show + a trailer link',fashion:'Designer or brand + a link to the shop or page',album:'Song or album + music link',noticeboard:'Pinned notes (one per line)',frame:'Tap shows the full photo',collage:'Add up to 6 photos to the board'};
 OW.FPH={speaker:{t:'Playlist or vibe',d:'What visitors will hear',l:'SoundCloud, YouTube, Spotify or Audiomack link'},tv:{t:'What is on?',d:'About this video',l:'YouTube or Vimeo link'},laptop:{t:'Project or site name',d:'What visitors will find',l:'https://…'},record_player:{t:'Song or album',d:'Artist, why it matters to you',l:'Spotify, Apple Music, YouTube or SoundCloud link'},book_stack:{t:'Book title',d:'Author and what you thought',l:'Link to read or buy'}};
 OW.FRAMES={none:'None',black:'Black',white:'White',wood:'Wood',gold:'Gold',polaroid:'Polaroid'};
 OW.WALLS=['back','left','right','front'];
@@ -95,10 +95,11 @@ OW.furn=id=>OW.FURN.find(f=>f.id===id);
 const D=(id,cat,name,w,h,o)=>Object.assign({id,cat,name,w,h,deco:true},o||{});
 OW.DECOR=[
 D('frame','wall','Picture frame',.6,.8,{img:1,frame:'wood'}),
-D('poster','wall','Poster',.6,.9,{img:1,frame:'none',hint:'poster'}),
+D('poster','wall','Poster',.6,.9,{img:1,frame:'none',hint:'poster',ph:{t:'Title',d:'What it is about',l:'Optional link'}}),
 D('music_poster','wall','Music poster',.6,.9,{img:1,frame:'none',hint:'music',ph:{t:'Artist or song',d:'Why you love it',l:'Spotify, Apple Music, YouTube or SoundCloud link'}}),
 D('sports_poster','wall','Football / sports poster',.6,.9,{img:1,frame:'none',hint:'sports',ph:{t:'Player or team',d:'Club, position, favourite moment…',l:'Link to their page or highlights'}}),
 D('movie_poster','wall','Movie / TV poster',.6,.9,{img:1,frame:'none',hint:'movie',ph:{t:'Movie or show',d:'What it is about, why you love it',l:'Trailer or streaming link'}}),
+D('fashion_poster','wall','Fashion poster',.6,.9,{img:1,frame:'none',hint:'fashion',ph:{t:'Designer, brand or look',d:'What you love about it',l:'Link to the shop, page or lookbook'}}),
 D('photo_frame','wall','Photo frame',.28,.34,{img:1,frame:'white'}),
 D('artwork','wall','Artwork',.9,.7,{img:1,frame:'black'}),
 D('album','wall','Album cover',.4,.4,{img:1,frame:'black',hint:'album'}),
