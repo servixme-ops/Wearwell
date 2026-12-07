@@ -499,6 +499,14 @@ async function editorView(){
     close();R.addDecor(def.id);
   }
   /* only paintings made in Gist & Paint can hang on a wall */
+  /* posters: upload any picture from the phone and hang it as a poster (or swap the picture on one already hung) */
+  async function posterUpload(swapId,type){
+    const f=await pickPhoto({title:'Use this image as a poster?',text:'It will be shown on your wall to everyone who visits your room.',ok:'Use it'});if(!f)return;
+    await guard(null,async()=>{toast('Uploading\u2026');const up=await Store.uploadPicture(f);const asp=(up.width/up.height)||.7,hh=+Math.sqrt(.54/asp).toFixed(3),w=+(hh*asp).toFixed(3);
+      if(swapId)R.update(swapId,{image_path:up.path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined})});
+      else R.addDecor(type||'poster',{image_path:up.path,width:w,height:hh,props:{art:true}});
+      toast('Poster added. Drag it where you want it.','ok');});
+  }
   function paintingPicker(swapId){
     sheet(swapId?'Choose another painting':'Hang a painting',async(body,close)=>{
       body.append(spinner());
@@ -528,6 +536,7 @@ async function editorView(){
       body.append(h('p',{class:'tag',style:{margin:'0 0 8px'}},'Choose a wall to look at, then hang your paintings. Drag them around the wall.'),
         h('div',{class:'chips',style:{marginBottom:'14px'}},...[['back','Back wall'],['left','Left wall'],['right','Right wall'],['front','Front wall']].map(([k,l])=>h('button',{class:'chip',onclick:()=>{R.focusWall(k);}},l))),
         h('button',{class:'btn coral block',onclick:()=>{close();paintingPicker();}},icon('frame'),'Hang one of my paintings'),
+        h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();posterUpload();}},icon('image'),'Upload a poster or image'),
         h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();catalogue('wall',true);}},'Add a decoration (clock, lights, curtains…)'),
         h('div',{class:'f-label',style:{margin:'18px 0 8px'}},'Tidy the wall you are facing'),
         (()=>{const gap=h('input',{type:'range',min:'3',max:'40',value:'12',style:{width:'100%',accentColor:'var(--violet)'}});const lab=h('span',{class:'f-hint'},'Spacing: 12 cm');gap.oninput=()=>{lab.textContent='Spacing: '+gap.value+' cm';};
@@ -558,7 +567,7 @@ async function editorView(){
     const sc=h('input',{type:'range',min:'40',max:'220',step:'1',value:String(Math.round((it.scale||1)*100))});sc.addEventListener('input',()=>R.update(it.id,{scale:sc.value/100}));
     const rows=h('div',{class:'rows'},h('label',null,'Rotate'),rs,h('label',null,'Size'),sc);
     const acts=h('div',{class:'acts'});
-    if(it.kind==='decor'&&def.img){acts.append(h('button',{class:'btn',onclick:()=>paintingPicker(it.id)},icon('image'),'Choose another painting'));
+    if(it.kind==='decor'&&def.img){acts.append(h('button',{class:'btn',onclick:()=>paintingPicker(it.id)},icon('image'),'Choose another painting'));acts.append(h('button',{class:'btn',onclick:()=>posterUpload(it.id)},icon('image'),'Upload another image'));
       if(it.image_path){const ad=Object.assign({z:1,x:0,y:0},it.props&&it.props.adj);let raf=0;const ap=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>R.update(it.id,{props:Object.assign({},it.props,{adj:Object.assign({},ad)})}));};
         const sl=(l,k,mn,mx,st)=>{const i=h('input',{type:'range',min:mn,max:mx,step:st,value:String(ad[k])});i.addEventListener('input',()=>{ad[k]=+i.value;ap();});return[h('label',null,l),i];};
         const box=h('div',{class:'rows',style:{display:'none'}},...sl('Zoom','z','1','3','.05'),...sl('Left / right','x','-1','1','.05'),...sl('Up / down','y','-1','1','.05'),h('button',{class:'btn',onclick:()=>{ad.z=1;ad.x=0;ad.y=0;ap();box.querySelectorAll('input').forEach((i,n)=>i.value=[1,0,0][n]);}},'Reset'));
