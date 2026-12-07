@@ -850,7 +850,7 @@ window.addEventListener('hashchange',route);
   const ld=document.getElementById('ldlogo');if(ld)ld.append(logoEl(84));
   {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OWAD-/.test(rf))history.replaceState(null,'',location.pathname+location.search+'#/ads');}
   /* coming back from Paystack: land on the session that was paid for (or Me for the monthly plan), not the homepage */
-  {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OW(P[SM]|WL)-/.test(rf)){let r=null;try{r=JSON.parse(sessionStorage.getItem(/^OWWL-/.test(rf)?'ow_pa_ret':'ow_plan_ret')||'null');}catch(e){}history.replaceState(null,'',location.pathname+location.search+(r&&r.space?'#/space/'+r.space:'#/me'));}}
+  {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OW(P[SM]|WL)-/.test(rf)){let r=null;try{r=JSON.parse(sessionStorage.getItem(/^OWWL-/.test(rf)?'ow_pa_ret':'ow_plan_ret')||'null');}catch(e){}let back=null;try{back=localStorage.getItem('ow_last');}catch(e){}if(!(back&&/^#\/\S+/.test(back)))back=r&&r.space?'#/space/'+r.space:'#/me';history.replaceState(null,'',location.pathname+location.search+back);}}
   /* opened fresh (no page in the address): go back to where the person was */
   if(!location.hash||/^#\/?$/.test(location.hash)){try{const l=localStorage.getItem('ow_last');if(l&&/^#\/\S+/.test(l)&&!new URLSearchParams(location.search).get('room'))history.replaceState(null,'',location.pathname+location.search+l);}catch(e){}}
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
