@@ -1,7 +1,7 @@
 /* ---------- OpenWalls Admin: standalone dashboard. Every action is enforced by Supabase RLS / admin-only functions. ---------- */
 const app=document.getElementById('app');
 const ADM_TABS=[['overview','Overview'],['members','Members'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['arena','Art Arena'],['house','OpenWalls Gallery'],['plans','Gist & Paint plans']];
-let tab='overview',counts={};
+let tab='overview',counts={};try{const t0=localStorage.getItem('ow_adm_tab');if(t0&&ADM_TABS.some(x=>x[0]===t0))tab=t0;}catch(e){}
 function loginView(msg){
   const em=h('input',{type:'email',placeholder:'Email',autocomplete:'email'}),pw=h('input',{type:'password',placeholder:'Password',autocomplete:'current-password'}),err=h('p',{class:'err-t'},msg||'');
   const go=h('button',{class:'btn primary block',onclick:async()=>{err.textContent='';go.disabled=true;const r=await Auth.signIn(em.value.trim(),pw.value);go.disabled=false;if(r.error){err.textContent=errMsg(r.error);return;}start();}},'Sign in');
@@ -15,6 +15,7 @@ async function start(){
 }
 async function loadCounts(){counts={};}
 function shell(){
+  try{localStorage.setItem('ow_adm_tab',tab);}catch(e){}
   const nav=h('nav',null,h('h2',null,'OpenWalls'),...ADM_TABS.map(t=>h('button',{'data-t':t[0],class:tab===t[0]?'on':'',onclick:()=>{tab=t[0];shell();}},t[1],counts[t[0]]?h('span',{class:'cnt'},counts[t[0]]):null)),h('span',{class:'sp'}),h('a',{class:'btn ghost',href:'./'},'Open OpenWalls'),h('button',{onclick:async()=>{await Auth.signOut();loginView();}},'Sign out'));
   /* a bar above every page with a way back to the Overview, outside the page itself so a page can never remove it */
   const bar=tab==='overview'?null:h('div',{class:'adm-bar'},h('button',{class:'btn adm-back',onclick:()=>{tab='overview';shell();}},'\u2190 Overview'),h('span',{class:'muted'},(ADM_TABS.find(t=>t[0]===tab)||[])[1]||''));
