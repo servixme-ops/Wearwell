@@ -207,13 +207,16 @@ async function discoverView(){
   qi.addEventListener('input',()=>{qv=qi.value;clearTimeout(qt);qt=setTimeout(searchRun,300);});
   const ok=r=>!cat||(r.categories||[]).includes(cat);
   const tcard=r=>{return h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));};
+  /* interests: tap one to show only rooms about it */
+  const drawChips=()=>chips.replaceChildren(...[null,...CATS].map(c=>h('button',{class:'chip'+((c||null)===cat?' on':''),onclick:()=>{cat=c;paint();}},c||'All')));
   const paint=()=>{
+    drawChips();
     const f=feat.filter(ok),t=trend.filter(ok),rows=feed.filter(ok);
-    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(codeRow,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
+    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(codeRow,chips,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
         const fresh=[...rows].sort((a,b)=>new Date(b.created_at||b.updated_at)-new Date(a.created_at||a.updated_at));
     sec.replaceChildren(...[
       codeRow,
-      [h('h2',{class:'sec'},'Rooms'),h('p',{class:'sec-sub'},'Walk into someone\u2019s room and look around.')],
+      [h('h2',{class:'sec'},'Rooms'),h('p',{class:'sec-sub'},'Walk into someone\u2019s room and look around.'),chips],
       f.length?[h('h2',{class:'sec'},'Featured rooms'),h('div',{class:'trend'},f.map(tcard))]:null,
       t.length?[h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
       rows.length?[h('h2',{class:'sec'},'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null].flat().filter(Boolean));
