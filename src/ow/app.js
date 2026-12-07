@@ -410,11 +410,11 @@ function roomSettings(room,done){
 /* ---------- starter room: an improved Lagos living room ---------- */
 function starterRoom(){
   const S=OW.SIZES.large,kx=S.w/6,kz=S.d/5.4;
-  const room={name:'Open room',size:'large',width:S.w,depth:S.d,height:S.h,theme:{key:'lagos'},categories:[],visibility:'public'};
+  const room={name:'Open room',size:'large',width:S.w,depth:S.d,height:S.h,theme:{key:'lagos',hide:{window:true}},categories:[],visibility:'public'};
   const f=(type,x,z,rot,extra)=>Object.assign({id:uuid(),kind:'furniture',type,x:x*kx,y:0,z:z*kz,rot:rot||0,scale:1,color:null,z_index:0,props:{}},extra||{});
   const d=(type,wall,x,y,extra)=>{const dd=OW.decor(type);return Object.assign({id:uuid(),kind:'decor',type,wall,x:x*(wall==='left'||wall==='right'?kz:kx),y,z:0,rot:0,scale:1,width:dd.w,height:dd.h,frame:dd.frame||null,color:null,z_index:0,props:{}},extra||{});};
   const items=[f('rug',0,-.5),f('sofa',0,-2.15),f('coffee_table',0,-.6),f('bookshelf',-2.8,-1.2,Math.PI/2),f('plant',2.5,-2.2),f('floor_lamp',-2.5,-2.3),f('tv_stand',2.75,-.4,-Math.PI/2),f('tv',2.75,-.4,-Math.PI/2),
-    d('curtains','back',1.08,1.5,{width:2.0,color:'#c4532d',z_index:1}),d('wall_clock','back',-1.15,2.3,{z_index:5}),d('neon','left',-.4,1.9,{title:'OPEN WALLS',z_index:6})];
+    d('wall_clock','back',-1.15,2.3,{z_index:5}),d('neon','left',-.4,1.9,{title:'OPEN WALLS',z_index:6})];
   return{room,items};
 }
 
