@@ -559,7 +559,8 @@ async function editorView(){
           h('label',{class:'fl-sw fl-own'+(cur&&!FC.some(x=>x[0]===cur.toLowerCase())?' on':'')},h('i',{style:{background:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}}),h('span',null,'Your colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(cur)?cur:'#ffffff',onchange:e=>{R.setFloor(e.target.value);paint();}})));
       };paint();
       nm.addEventListener('change',()=>{room.name=nm.value.trim()||'Open room';R.room.name=room.name;titleEl.textContent=room.name;R.changed();});
-      body.append(field('Room name',nm),h('div',{class:'f-label',style:{margin:'4px 0 8px'}},'Room size'),sizes,h('div',{class:'f-label',style:{margin:'12px 0 8px'}},'Style'),themes,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Floor colour'),floors,
+            const hideBox=h('div',null);const drawHide=()=>{const hd=(R.room.theme&&R.room.theme.hide)||{};hideBox.replaceChildren(h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Built-in window and door'),h('div',{class:'chips'},...[['window','Window'],['door','Door']].map(([k,l])=>h('button',{class:'chip'+(hd[k]?'':' on'),onclick:()=>{R.setHide(k,!hd[k]);drawHide();}},l+(hd[k]?': removed':': shown')))),h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Remove the built-in window or door, then add a Window, Curtains or Door from Wall and place them wherever you like.'));};drawHide();
+      body.append(field('Room name',nm),h('div',{class:'f-label',style:{margin:'4px 0 8px'}},'Room size'),sizes,h('div',{class:'f-label',style:{margin:'12px 0 8px'}},'Style'),themes,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Floor colour'),floors,hideBox,
         h('button',{class:'btn block',style:{marginTop:'14px'},onclick:()=>{close();roomSettings(Object.assign(room,{name:R.room.name||room.name,theme:R.room.theme}),()=>{R.room.categories=room.categories;R.room.theme=room.theme;R.buildShell();R.changed();});}},icon('sliders'),'Room name & card'));
     });
   }
