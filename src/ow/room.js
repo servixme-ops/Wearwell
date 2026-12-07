@@ -169,6 +169,7 @@ class OWRoom{
   refreshHelper(){const n=this.sel&&this.nodes.get(this.sel);if(n&&n.helper){n.helper.update();this.fitGlow(n);}}
   fitGlow(n){if(!n.glow)return;n.group.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(n.group),z=new THREE.Vector3();b.getSize(z);n.glow.scale.set(z.x+.05,z.y+.05,z.z+.05);b.getCenter(n.glow.position);}
   changed(){this.markDirty(true);this.cb.onChange&&this.cb.onChange();}
+  setHide(k,v){this.pushHist();const t=Object.assign({},this.room.theme),h=Object.assign({},t.hide);if(v)h[k]=true;else delete h[k];t.hide=h;this.room.theme=t;this.buildShell();this.changed();}
   setFloor(c){this.pushHist();const t=Object.assign({},this.room.theme);if(c)t.floor=c;else delete t.floor;this.room.theme=t;this.buildShell();this.changed();}
   setTheme(key){this.pushHist();this.room.theme=Object.assign({},this.room.theme,{key});this.buildShell();this.items.forEach(i=>{if(i.kind==='furniture'&&(i.type==='rug'||i.type==='rug_round'))this.remount(i);});this.changed();}
   setSize(key,dims){this.pushHist();const s=dims||OW.SIZES[key];this.room.size=key;this.room.width=s.w;this.room.depth=s.d;this.room.height=s.h;this.buildShell();
