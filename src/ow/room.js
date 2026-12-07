@@ -15,6 +15,10 @@ class OWRoom{
     this.shell=new THREE.Group();this.root=new THREE.Group();this.scene.add(this.shell,this.root);
     this.ray=new THREE.Raycaster();this.low=low;
     if(host){host.appendChild(canvas);this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.bind(canvas);}
+    /* when the phone takes the graphics back while the app is away and gives it again, rebuild the floor, walls and furniture so nothing stays blank */
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();});
+    canvas.addEventListener('webglcontextrestored',()=>{if(!this.alive)return;try{this.texCache.clear();this.buildShell();this.nodes.forEach(n=>this.disposeNode(n));this.nodes.clear();this.items.forEach(i=>this.mount(i));}catch(x){}this.shadowDirty=true;this.dirty=true;});
+    document.addEventListener('visibilitychange',this._vis=()=>{if(document.visibilityState==='visible'&&this.alive){this.shadowDirty=true;this.dirty=true;}});
     this.canvas=canvas;this.cam0={az:.42,el:.62,dist:9};this.cam1=Object.assign({},this.cam0);this.camT=null;
     this.lights();this.buildShell();this.resetCamera(true);this.resize();
     this.loop=this.loop.bind(this);requestAnimationFrame(this.loop);
@@ -234,10 +238,10 @@ class OWRoom{
   resize(){if(!this.host)return;const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.r.setSize(w,h,false);this.canvas.style.width=w+'px';this.canvas.style.height=h+'px';this.cam.aspect=w/h;this.cam.fov=w/h<.8?52:40;this.cam.updateProjectionMatrix();this.cam0.dist=this.fitDist();if(!this.wTarget&&(!this.userZ||this.dist>this.cam0.dist))this.setCam(this.az,this.el,this.cam0.dist);this.applyView();}
   loop(){
     if(!this.alive)return;requestAnimationFrame(this.loop);if(this.paused)return;const now=performance.now();if(this.fpsCap&&now-(this.tl||0)<this.fpsCap-3)return;this.tl=now;const dt=Math.min(.05,(now-(this.t0||now))/1000);this.t0=now;if(this.walkTick)this.walkTick(dt);
-    if(this.camT&&!this.walkOn){const c=this.camT;c.t=Math.min(1,c.t+.06);const k=c.t*c.t*(3-2*c.t);this.setCam(this.az+(c.az-this.az)*(k>.99?1:.16),this.el+(c.el-this.el)*.16,this.dist+(c.dist-this.dist)*.16);if(Math.abs(c.az-this.az)<.004&&Math.abs(c.el-this.el)<.004&&Math.abs(c.dist-this.dist)<.02){this.setCam(c.az,c.el,c.dist);this.camT=null;}}
+    if(this.camT&&(!this.walkOn||this.wTarget)){const c=this.camT;c.t=Math.min(1,c.t+.06);const k=c.t*c.t*(3-2*c.t);this.setCam(this.az+(c.az-this.az)*(k>.99?1:.16),this.el+(c.el-this.el)*.16,this.dist+(c.dist-this.dist)*.16);if(Math.abs(c.az-this.az)<.004&&Math.abs(c.el-this.el)<.004&&Math.abs(c.dist-this.dist)<.02){this.setCam(c.az,c.el,c.dist);this.camT=null;}}
     if(this.dirty){this.dirty=false;if(this.shadowDirty){this.r.shadowMap.needsUpdate=true;this.shadowDirty=false;}this.r.render(this.scene,this.cam);}
   }
-  destroy(){this.alive=false;if(this.ro)this.ro.disconnect();this.clearItems();this.shell.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.r.dispose();try{this.r.forceContextLoss();}catch(e){}this.canvas.remove();}
+  destroy(){this.alive=false;if(this._vis)document.removeEventListener('visibilitychange',this._vis);if(this.ro)this.ro.disconnect();this.clearItems();this.shell.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.r.dispose();try{this.r.forceContextLoss();}catch(e){}this.canvas.remove();}
 }
 /* one shared little renderer draws the catalogue thumbnails, only for the items you scroll to */
 OWRoom._thumbs={};
