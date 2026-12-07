@@ -145,6 +145,7 @@ const OWAds=(()=>{
         return h('div',{class:'ad-up'},b,st);};
       const pls=h('div',{class:'ad-pls'});
       const drawPl=async()=>{const c0=await cfg(),av=c0.placements||{};pls.replaceChildren(...Object.keys(PL).map(k=>{const off=av[k]===false,on=S.placements.includes(k)&&!off;return h('button',{type:'button',class:'ad-pl'+(on?' on':''),disabled:off?'':null,onclick:()=>{S.placements=on?S.placements.filter(x=>x!==k):[...S.placements,k];drawPl();}},h('b',null,PL[k][0]),h('span',null,off?'Not available right now':PL[k][1]));}));};
+      const kw=I('kw',{placeholder:'e.g. fashion, football, music'});kw.value=(S.keywords||[]).join(', ');kw.oninput=()=>{S.keywords=kw.value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x.length>1).slice(0,8);};
       const sd=h('input',{type:'date',value:S.start_date,disabled:paid?'':null}),ed=h('input',{type:'date',value:S.end_date,disabled:paid?'':null});
       sd.onchange=()=>{S.start_date=sd.value;prev();};ed.onchange=()=>{S.end_date=ed.value;prev();};
       const save=h('button',{class:'btn coral block',style:{marginTop:'14px'}},edit?'Save changes':'Save campaign');
@@ -163,6 +164,7 @@ const OWAds=(()=>{
         field('Button text',I('cta',{maxlength:'20'})),
         field('Destination link',I('url',{type:'url',placeholder:'https://yourwebsite.com'})),
         h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Where should it appear?'),pls,
+        field('Interests (comma separated)',kw,'Used to match searches such as football or fashion.'),
         h('div',{class:'ad-row'},field('Starts',sd),field('Ends',ed)),
         cost,pv,save);
       drawPl();prev();
