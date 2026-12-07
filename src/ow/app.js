@@ -536,7 +536,8 @@ async function editorView(){
       body.append(h('p',{class:'tag',style:{margin:'0 0 8px'}},'Choose a wall to look at, then hang your paintings. Drag them around the wall.'),
         h('div',{class:'chips',style:{marginBottom:'14px'}},...[['back','Back wall'],['left','Left wall'],['right','Right wall'],['front','Front wall']].map(([k,l])=>h('button',{class:'chip',onclick:()=>{R.focusWall(k);}},l))),
         h('button',{class:'btn coral block',onclick:()=>{close();paintingPicker();}},icon('frame'),'Hang one of my paintings'),
-        h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();posterUpload();}},icon('image'),'Upload a poster or image'),
+        h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Posters (upload your own image)'),
+        h('div',{class:'chips',style:{marginBottom:'6px'}},...[['poster','Poster'],['music_poster','Music'],['sports_poster','Sports'],['movie_poster','Movie / TV'],['fashion_poster','Fashion']].map(([k,l])=>h('button',{class:'chip',onclick:()=>{close();posterUpload(null,k);}},l))),
         h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();catalogue('wall',true);}},'Add a decoration (clock, lights, curtains…)'),
         h('div',{class:'f-label',style:{margin:'18px 0 8px'}},'Tidy the wall you are facing'),
         (()=>{const gap=h('input',{type:'range',min:'3',max:'40',value:'12',style:{width:'100%',accentColor:'var(--violet)'}});const lab=h('span',{class:'f-hint'},'Spacing: 12 cm');gap.oninput=()=>{lab.textContent='Spacing: '+gap.value+' cm';};
@@ -577,7 +578,7 @@ async function editorView(){
     if(it.type==='collage'){acts.append(h('button',{class:'btn',onclick:async()=>{const have=((it.props&&it.props.images)||[]).length;if(have>=6){toast('The board holds 6 photos');return;}const fs=await pickFiles('image/jpeg,image/png,image/webp',6-have);if(!fs||!fs.length)return;await guard(null,async()=>{toast('Uploading…');const out=[...((it.props&&it.props.images)||[])];for(const f of fs.slice(0,6-have)){const up=await Store.uploadPicture(f);out.push(up.path);}R.update(it.id,{props:Object.assign({},it.props,{images:out})});});}},icon('image'),'Add photos'),((it.props&&it.props.images)||[]).length?h('button',{class:'btn',onclick:()=>R.update(it.id,{props:Object.assign({},it.props,{images:[]})})},'Clear photos'):null);}
     const ib=(ic,label,fn,cls)=>h('button',{class:'icon-btn'+(cls?' '+cls:''),'aria-label':label,title:label,onclick:fn},icon(ic));
     const hdr=h('div',{class:'ph'},h('b',null,def.name),
-      ib('move','Move with arrows',()=>moveMode(it,def)),ib('copy','Duplicate',()=>R.duplicate(it.id)),(it.kind==='decor'&&def.img)?null:ib('link',it.kind==='decor'?'Text and link':'Details and link',()=>detailsSheet(it,def)),
+      ib('move','Move with arrows',()=>moveMode(it,def)),ib('copy','Duplicate',()=>R.duplicate(it.id)),(it.kind==='decor'&&def.img&&!def.ph)?null:ib('link',it.kind==='decor'?'Text and link':'Details and link',()=>detailsSheet(it,def)),
       ib('trash','Remove',async()=>{if(await confirmBox('Remove this?','It will be taken out of your room.','Remove',true)){R.remove(it.id);}},'danger'),
       ib('close','Close',()=>R.select(null)));
     panel=h('div',{class:'panel compact'},hdr,rows,acts.children.length?acts:null);
