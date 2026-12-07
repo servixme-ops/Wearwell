@@ -5,7 +5,11 @@
 <script>/* the main address is https://openwalls.app: the old GitHub Pages and workers.dev addresses forward there */if(/github\.io$|workers\.dev$|^www\.openwalls\.app$/.test(location.hostname)){location.replace('https://openwalls.app/'+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OpenWalls · Discover what's on everyone's walls</title>
-<meta name="description" content="OpenWalls: build your own 3D room, fill the walls with your artwork, and explore everyone else's.">
+<meta name="description" content="OpenWalls: build your own 3D room, hang your art on the walls, paint with friends, turn photos into portraits and enter live painting tournaments in the Art Arena.">
+<link rel="canonical" href="https://openwalls.app/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="OpenWalls"><meta property="og:title" content="OpenWalls: 3D rooms, painting and the Art Arena"><meta property="og:description" content="Build your own 3D room, hang your art, paint with friends and enter live painting tournaments."><meta property="og:url" content="https://openwalls.app/"><meta property="og:image" content="https://openwalls.app/icons/icon-512.png">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="OpenWalls: 3D rooms, painting and the Art Arena"><meta name="twitter:description" content="Build your own 3D room, hang your art, paint with friends and enter live painting tournaments.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"OpenWalls","url":"https://openwalls.app/"},{"@type":"Organization","name":"OpenWalls","url":"https://openwalls.app/","logo":"https://openwalls.app/icons/icon-512.png"},{"@type":"WebApplication","name":"OpenWalls","url":"https://openwalls.app/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","description":"Build a 3D room, hang your art, paint with friends and enter live painting tournaments."}]}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#6c4bff">
 <script>try{var t=localStorage.getItem('ow_theme')==='light'?'light':'dark';document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').setAttribute('content','#0b0f1d');}catch(e){document.documentElement.dataset.theme='dark';}</script>
@@ -21,6 +25,7 @@
 <link rel="stylesheet" href="openwalls.css">
 </head>
 <body>
+<nav style="position:absolute;left:-9999px" aria-label="About OpenWalls"><h1>OpenWalls</h1><p>Build your own 3D room, hang your art on the walls, paint with friends and enter live painting tournaments.</p><a href="/art-arena/">Art Arena: Live online painting tournaments</a> <a href="/photo-to-portrait/">Photo to portrait: Turn a photo into a painted portrait</a> <a href="/photo-to-artwork/">Photo to artwork: Turn a photo into a painting you paint yourself</a> <a href="/3d-rooms/">3D rooms: Your own 3D room for your art</a> <a href="/paint-together/">Gist & Paint: Paint together with friends online</a> </nav>
 <div id="app"><main id="view"></main><nav id="nav" class="hide" aria-label="Main"></nav><div id="toasts"></div></div>
 <div id="loading"><div><span id="ldlogo"></span><br>OPENWALLS</div></div>
 <script>
