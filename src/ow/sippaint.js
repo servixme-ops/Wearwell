@@ -1151,7 +1151,7 @@ function attach(R,ctx){
   function openPaint(){
     if(ov)return;
     if(!st.map.has(me)){toast('Only the host and people invited to paint have an easel. You are watching. Ask the host to invite you to paint.');return;}
-    let tool='b',color=COLS[1][1],size=14,drawing=null,cur=null,sendBuf=[],lastSend=0,miniOn=true,Z=1,PX=0,PY=0,gA=false,gLock=false,g0=null,strokeT=0;const ptrs=new Map();
+    mark('canvas');let tool='b',color=COLS[1][1],size=14,drawing=null,cur=null,sendBuf=[],lastSend=0,miniOn=true,Z=1,PX=0,PY=0,gA=false,gLock=false,g0=null,strokeT=0;const ptrs=new Map();
     const frame=h('div',{class:'pt-frame'});const cv=mine.cv;cv.className='pt-cv';let guideOn=true,numOn=true;const gcv=h('canvas',{class:'pt-guide',width:CW,height:CH});const stack=h('div',{class:'pt-stack'},cv,gcv);frame.append(stack);
     function drawGuide(){const g=gcv.getContext('2d');g.clearRect(0,0,CW,CH);gcv.style.display=(guideOn||numOn)&&sp.ref?'':'none';if(sp.ref){if(guideOn)g.drawImage(guideCanvas(sp.ref,drawGuide),0,0);if(numOn)g.drawImage(numberCanvas(sp.ref,drawGuide),0,0);}}
     const banner=h('div',{class:'pt-ban'});
@@ -1243,7 +1243,7 @@ function attach(R,ctx){
     function stepZ(d){const nz=d>0?(ZS.find(q=>q>Z+.01)||4):([...ZS].reverse().find(q=>q<Z-.01)||1);PX=PX*nz/Z;PY=PY*nz/Z;Z=nz;if(Z===1){PX=PY=0;}applyZ();}
     function fit(){const w=frame.clientWidth,hh=frame.clientHeight;if(!w||!hh)return;const s=Math.min(w/CW,hh/CH);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';applyZ();}
     const ro=window.ResizeObserver?new ResizeObserver(fit):null;
-    function close(){if(!ov)return;flush();try{ac.abort();}catch(x){}document.removeEventListener('keydown',key);ro&&ro.disconnect();stack.remove();cv.remove();cv.removeAttribute('style');ov.remove();ov=null;R.setPaused&&R.setPaused(false);redraw();saveNow();sendSync();}
+    function close(){if(!ov)return;mark(null);flush();try{ac.abort();}catch(x){}document.removeEventListener('keydown',key);ro&&ro.disconnect();stack.remove();cv.remove();cv.removeAttribute('style');ov.remove();ov=null;R.setPaused&&R.setPaused(false);redraw();saveNow();sendSync();}
     ov=h('div',{class:'pt-ov'},
       h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('b',null,'My canvas'),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),h('button',{class:'pt-ref',onclick:showRef},'Reference'))),zp,
       banner,frame,mini,
@@ -1268,10 +1268,19 @@ function attach(R,ctx){
   }
   paWatch.add(autoPhotoRef);setTimeout(autoPhotoRef,2500);
 
+  /* remember whether the canvas or the studio panel was open, so coming back to the app puts you right there */
+  const PSK='ow_ps_view';
+  const mark=v=>{try{if(v)localStorage.setItem(PSK,JSON.stringify({id:spaceId,v,t:Date.now()}));else{const o=JSON.parse(localStorage.getItem(PSK)||'null');if(o&&o.id===spaceId)localStorage.removeItem(PSK);}}catch(e){}};
+  try{const o=JSON.parse(localStorage.getItem(PSK)||'null');
+    if(o&&o.id===spaceId&&Date.now()-o.t<12*3600*1000){let n=0;const again=()=>{if(dead||ov||++n>8)return;
+        try{if(o.v==='canvas'){if(st.map.has(me))openPaint();else setTimeout(again,1200);}
+        else if(o.v==='studio'){if(ctx.isHost())studio();else setTimeout(again,1200);}}catch(e){setTimeout(again,1200);}};
+      setTimeout(again,1800);}}catch(e){}
   /* coming from the Discover photo sample: open the studio controls so Photo to artwork is one tap away */
   try{const g=+sessionStorage.getItem('ow_pa_go')||0;if(g){sessionStorage.removeItem('ow_pa_go');if(Date.now()-g<180000)setTimeout(()=>{try{if(ctx.isHost())studio();}catch(e){}},1600);}}catch(e){}
   /* ---- host studio panel ---- */
   function studio(){
+    mark('studio');
     sheet('Studio controls',(body,close)=>{
       const draw=()=>{body.replaceChildren();build();};
       const build=()=>{
@@ -1311,7 +1320,7 @@ function attach(R,ctx){
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Neon sign colour'),neonRow,
         h('div',{class:'pt-hc',style:{marginTop:'14px'}},h('button',{class:'btn small',onclick:()=>{close();galleryModal();}},'Show all paintings')));
     };build();
-    });
+    },{onClose:()=>mark(null)});
   }
   function galleryModal(){sheet('Gallery',async(body)=>{body.append(spinner());await saveNow();const gv=await galleryView(spaceId,sp.title);const t0=gv.querySelector('h3');t0&&t0.remove();body.replaceChildren(gv);});}
 

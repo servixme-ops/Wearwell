@@ -817,6 +817,8 @@ function parkPill(){
   const t=setInterval(()=>{if(!App.parked||!App.parked.alive()){clearInterval(t);if(App.parked&&!App.parked.alive())killParked();else pill.remove();}},2000);
 }
 function route(){
+  /* remember the last page, so reopening the app returns to it */
+  try{if(location.hash&&!/^#\/?(login|signin|reset|auth)/.test(location.hash))localStorage.setItem('ow_last',location.hash);}catch(e){}
   document.querySelectorAll('.sheet-ov,.dlg-ov,.sp-tip').forEach(e=>e.remove());const hs=decodeURIComponent(location.hash.replace(/^#\/?/,''));
   if(App.parked&&(!Auth.user||!App.parked.alive()))killParked();
   const K=App.keep;
@@ -849,6 +851,8 @@ window.addEventListener('hashchange',route);
   {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OWAD-/.test(rf))history.replaceState(null,'',location.pathname+location.search+'#/ads');}
   /* coming back from Paystack: land on the session that was paid for (or Me for the monthly plan), not the homepage */
   {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OW(P[SM]|WL)-/.test(rf)){let r=null;try{r=JSON.parse(sessionStorage.getItem(/^OWWL-/.test(rf)?'ow_pa_ret':'ow_plan_ret')||'null');}catch(e){}history.replaceState(null,'',location.pathname+location.search+(r&&r.space?'#/space/'+r.space:'#/me'));}}
+  /* opened fresh (no page in the address): go back to where the person was */
+  if(!location.hash||/^#\/?$/.test(location.hash)){try{const l=localStorage.getItem('ow_last');if(l&&/^#\/\S+/.test(l)&&!new URLSearchParams(location.search).get('room'))history.replaceState(null,'',location.pathname+location.search+l);}catch(e){}}
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|space\/)/.test(App.route))route();});
   Auth.on(ev=>{if(ev==='signout')setAppBadge(0);});
