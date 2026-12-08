@@ -34,7 +34,7 @@ class OWRoom{
     if(sel&&this.get(sel))this.select(sel);else this.cb.onSelect&&this.cb.onSelect(null);this.cb.onHistory&&this.cb.onHistory();this.changed();}
   /* furnish the whole room from a ready-made interest room (one undo brings the old room back) */
   applyTemplate(key){const b=OW.templateBuild(key);if(!b)return false;this.pushHist();this.lastPush=0;
-    const keep=Object.assign({},this.room.theme);const th=Object.assign({},b.room.theme);['desc','preview','pv','pvv','featured'].forEach(k=>{if(keep[k]!==undefined)th[k]=keep[k];});
+    const keep=Object.assign({},this.room.theme);const th=Object.assign({},b.room.theme);['desc','preview','pv','pvv','featured','avatar','intro'].forEach(k=>{if(keep[k]!==undefined)th[k]=keep[k];});
     this.restore(JSON.stringify({r:{size:b.room.size,width:b.room.width,depth:b.room.depth,height:b.room.height,theme:th,categories:b.room.categories},i:b.items}));
     this.items.forEach(i=>{if(i.kind==='furniture')this.settle(i);});this.resetCamera(true);this.changed();return true;}
   duplicate(id){const it=this.get(id);if(!it)return;this.pushHist();const c=JSON.parse(JSON.stringify(it));c.id=uuid();
