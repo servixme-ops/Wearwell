@@ -1058,3 +1058,13 @@ html[data-theme=dark] .plaque{background:#171d36}
 .rc-u{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc-v{margin-left:auto;opacity:.75;white-space:nowrap}
 
 .cat .cat-tag{display:block;font:600 10.5px var(--body,inherit);opacity:.6;margin-top:1px}
+
+.rc-shot.ph{position:relative;overflow:hidden}.rc-shot.ph .live-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:fadein .35s}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+/* dark theme: text and icons in the room editor panels and sheets */
+html[data-theme=dark] .panel,html[data-theme=dark] .panel .ph b,html[data-theme=dark] .panel .icon-btn,html[data-theme=dark] .panel label,html[data-theme=dark] .panel .chip,html[data-theme=dark] .panel .btn,html[data-theme=dark] .panel .f-label{color:var(--ink)}
+html[data-theme=dark] .panel .icon-btn.danger{color:#ff6b62}
+html[data-theme=dark] .panel .btn{background:#222a4d;border-color:rgba(255,255,255,.12)}
+html[data-theme=dark] .panel .chip{background:#222a4d}html[data-theme=dark] .panel .chip.on{background:var(--violet,#6c4bff);color:#fff}
+html[data-theme=dark] .sheet,html[data-theme=dark] .sheet h2,html[data-theme=dark] .sheet h3,html[data-theme=dark] .sheet .f-label,html[data-theme=dark] .sheet .f-hint,html[data-theme=dark] .sheet label,html[data-theme=dark] .cat,html[data-theme=dark] .cat .cat-tag{color:var(--ink)}
+html[data-theme=dark] .sheet .f-hint,html[data-theme=dark] .sheet .tag{color:var(--ink2)}

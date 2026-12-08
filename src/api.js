@@ -126,7 +126,7 @@ const friendlyError=e=>{
 
 /* ---------- Images ---------- */
 const IMG_TYPES=['image/jpeg','image/png','image/webp'];
-async function prepareImage(file,{max=1600,quality=.85,allowGif=false,maxMB=CFG.limits.imageMB,gifMB=CFG.limits.gifMB}={}){
+async function prepareImage(file,{max=1600,quality=.85,keepAlpha=false,allowGif=false,maxMB=CFG.limits.imageMB,gifMB=CFG.limits.gifMB}={}){
   if(!file)throw new Error('No file selected.');
   const isGif=file.type==='image/gif';
   if(!IMG_TYPES.includes(file.type)&&!(allowGif&&isGif))throw new Error(allowGif?'Use a JPG, PNG, WebP or GIF image.':'Use a JPG, PNG or WebP image.');
@@ -136,7 +136,14 @@ async function prepareImage(file,{max=1600,quality=.85,allowGif=false,maxMB=CFG.
   const r=Math.min(1,max/Math.max(bmp.width,bmp.height));
   const w=Math.max(1,Math.round(bmp.width*r)),hh=Math.max(1,Math.round(bmp.height*r));
   const c=document.createElement('canvas');c.width=w;c.height=hh;
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,hh);g.drawImage(bmp,0,0,w,hh);
+  const g=c.getContext('2d');
+  if(keepAlpha&&file.type!=='image/jpeg'){
+    g.drawImage(bmp,0,0,w,hh);let clear=false;
+    try{const d=g.getImageData(0,0,w,hh).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){clear=true;break;}}catch(e){}
+    if(clear){const png=await new Promise(res=>c.toBlob(res,'image/png'));if(png&&png.size<3.8*1048576)return{blob:png,type:'image/png',ext:'png',width:w,height:hh,alpha:true};}
+    g.clearRect(0,0,w,hh);
+  }
+  g.fillStyle='#fff';g.fillRect(0,0,w,hh);g.drawImage(bmp,0,0,w,hh);
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',quality));
   if(!blob)throw new Error('Could not process that image.');
   return{blob,type:'image/jpeg',ext:'jpg',width:w,height:hh};

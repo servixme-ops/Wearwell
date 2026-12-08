@@ -135,8 +135,9 @@ OW.buildDecor=(item,def,theme)=>{
     const bd=fr==='none'?0:fr==='polaroid'?.03:.035,dep=.03;
     if(fr==='polaroid'){bx(g,w+.06,h+.06+.08,dep,'#fbfaf6',0,-.04,dep/2);}
     else if(bd){const c=frameCol[fr]||frameCol.wood;bx(g,w+bd*2,bd,dep,c,0,h/2+bd/2,dep/2,{r:.5,m:fr==='gold'?.6:0});bx(g,w+bd*2,bd,dep,c,0,-h/2-bd/2,dep/2);bx(g,bd,h,dep,c,-w/2-bd/2,0,dep/2);bx(g,bd,h,dep,c,w/2+bd/2,0,dep/2);}
-    bx(g,w,h,.008,'#fff',0,0,.004,{cast:false});
-    pic=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:'#ffffff'}));pic.position.z=.0095;g.add(pic);
+    const al=!!(item.props&&item.props.alpha);
+    if(!al)bx(g,w,h,.008,'#fff',0,0,.004,{cast:false});
+    pic=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial(al?{color:'#ffffff',transparent:true,alphaTest:.02,side:T.DoubleSide}:{color:'#ffffff'}));pic.position.z=.0095;g.add(pic);
   }else if(id==='wall_shelf'){bx(g,w,.035,.2*s,'#8a5a34',0,-.1*s+.0,.1*s);bx(g,.03,.1,.16,'#6e4f35',-w/2+.08,-.07*s,.08);bx(g,.03,.1,.16,'#6e4f35',w/2-.08,-.07*s,.08);
     ['#b8322a','#14284b','#d9a441'].forEach((c,i)=>bx(g,.035,.16*s,.12,c,-w/2+.18+i*.04,.0+.075*s+.0,.1*s));sp(g,.05*s,'#2f8a4f',w/2-.2,.07*s,.1*s,1,1,1);cy(g,.04*s,.03*s,.07*s,'#c4532d',w/2-.2,.035*s-.0,.1*s);}
   else if(id==='wall_light'){cy(g,.07*s,.07*s,.02,'#222',0,0,.01).rotation.x=Math.PI/2;bx(g,.04*s,.04*s,.1*s,'#444',0,0,.06*s);const sh=cy(g,.04*s,.1*s,.14*s,'#f6e7c8',0,.0,.13*s,{mat:new T.MeshStandardMaterial({color:'#ffe9b8',emissive:'#ffcf7a',emissiveIntensity:.9})});sh.rotation.x=Math.PI/2;}
