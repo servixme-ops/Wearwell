@@ -104,10 +104,16 @@ function rxBtn(r){
   return b;}
 const vfy=()=>h('span',{class:'vfy',title:'Verified by OpenWalls','aria-label':'Verified'},'\u2713');
 function roomPiece(r,i){
-  const shot=OWPrev.node(r,'pshot',roomLabel(r)+' by @'+r.username);
-  return h('div',{class:'piece'},r.house?h('span',{class:'star'},'\u2713 Verified \u00b7 Pinned'):(r.featured?h('span',{class:'star'},'★ Featured'):null),h('button',{class:'pframe','aria-label':'Visit '+roomLabel(r)+' by @'+r.username,onclick:()=>go('#/@'+r.username)},shot),
-    h('div',{class:'plaque'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',{class:'who'},h('b',null,'@'+r.username,r.house?vfy():null)),h('button',{class:'visit',onclick:()=>go('#/@'+r.username)},'Visit')),
-    r.visits?h('div',{class:'vis'},r.visits+(r.visits===1?' visit':' visits')):null);
+  const tag=(r.categories||[])[0],desc=(r.theme&&typeof r.theme.desc==='string')?r.theme.desc.trim():'';
+  const visit=()=>go('#/@'+r.username);
+  return h('div',{class:'rcard'},
+    h('button',{class:'rc-img','aria-label':'Visit '+roomLabel(r)+' by @'+r.username,onclick:visit},OWPrev.node(r,'rc-shot',roomLabel(r)+' by @'+r.username)),
+    r.house?h('span',{class:'star'},'\u2713 Verified'):(r.featured?h('span',{class:'star'},'\u2605 Featured'):null),
+    h('div',{class:'rc-info',onclick:visit},
+      tag?h('span',{class:'rc-tag'},tag):null,
+      h('b',{class:'rc-t'},roomLabel(r)),
+      desc?h('span',{class:'rc-d'},desc):null,
+      h('div',{class:'rc-who'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('span',{class:'rc-u'},'@'+r.username,r.house?vfy():null),h('span',{class:'rc-v'},r.visits?r.visits+(r.visits===1?' visit':' visits'):''))));
 }
 const WALL_SEED=Math.random().toString(36).slice(2,8);
 async function adsView(){const v=setView(false);drawNav('me');App.teardown=()=>OWAds.stop();return OWAds.dashboard(v);}
@@ -402,8 +408,10 @@ function roomSettings(room,done){
     let vis=room.visibility==='private'?'private':'public';const vw=h('div',{class:'seg'});
     const pv=()=>vw.replaceChildren(...[['public','Public','Anyone can visit and see it on Discover'],['private','Private','Only you and people with your room code or link can enter. Hidden from Discover and the Wall']].map(([k,l,n])=>h('button',{class:k===vis?'on':'',onclick:()=>{vis=k;pv();}},h('b',null,l),h('span',null,n))));pv();
     const hide=Object.assign({},room.theme&&room.theme.hide);
-    const save=h('button',{class:'btn primary block',style:{marginTop:'14px'},onclick:()=>guard(save,async()=>{room.name=nm.value.trim()||'Open room';room.visibility=vis;room.theme=Object.assign({},room.theme,{hide});if(feat.length)room.theme.featured=feat;else delete room.theme.featured;await Store.saveRoom(room);toast('Saved','ok');close();done&&done();})},'Save');
-    body.append(field('Room name',nm),h('div',{class:'field'},h('span',{class:'f-label'},'Who can visit'),vw),h('div',{class:'field'},h('span',{class:'f-label'},'Paintings on your room card (up to 2)'),fw,h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'These show on your card in Discover and on the Wall. Tap a painting to remove it.')),room.id?inviteField(room):null,save);
+    const ds=h('textarea',{maxlength:'120',rows:'2',placeholder:'A line about your room, shown on your card',value:''});ds.value=(room.theme&&room.theme.desc)||'';
+    let pickCat=(room.categories||[])[0]||null;const cw=h('div',{class:'chips'});const pcat=()=>cw.replaceChildren(...CATS.map(c=>h('button',{type:'button',class:'chip'+(c===pickCat?' on':''),onclick:()=>{pickCat=pickCat===c?null:c;pcat();}},c)));pcat();
+    const save=h('button',{class:'btn primary block',style:{marginTop:'14px'},onclick:()=>guard(save,async()=>{room.name=nm.value.trim()||'Open room';room.visibility=vis;room.categories=pickCat?[pickCat]:[];room.theme=Object.assign({},room.theme,{hide});{const dd=ds.value.trim().slice(0,120);if(dd)room.theme.desc=dd;else delete room.theme.desc;}if(feat.length)room.theme.featured=feat;else delete room.theme.featured;await Store.saveRoom(room);toast('Saved','ok');close();done&&done();})},'Save');
+    body.append(field('Room name',nm),field('Description',ds,'Shown on your room card in Discover and on the Wall.'),h('div',{class:'field'},h('span',{class:'f-label'},'Interest'),cw,h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Pick the one interest your room is about. People can filter rooms by it.')),h('div',{class:'field'},h('span',{class:'f-label'},'Who can visit'),vw),h('div',{class:'field'},h('span',{class:'f-label'},'Paintings on your room card (up to 2)'),fw,h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'These show on your card in Discover and on the Wall. Tap a painting to remove it.')),room.id?inviteField(room):null,save);
   });
 }
 
@@ -465,7 +473,7 @@ async function editorView(){
       if(!rm.id){const r=await Store.createRoom(rm,items);Object.assign(rm,r);if(R&&R.room)R.room.id=rm.id;room.id=rm.id;}
       else{const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
       savedIds=new Set(items.map(i=>i.id));
-      if(false){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,480,360);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now()});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
+      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:2});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
       say('Saved');return true;
     }catch(e){console.error(e);say('Could not save');if(ui)toast(friendlyError(e),'err');return false;}
   }
@@ -528,7 +536,7 @@ async function editorView(){
         if(!only)tabsEl.replaceChildren(...OW.CATS.map(([k,l])=>h('button',{class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;paint();}},l)));
         const noPic=d=>!(d.img||d.id==='collage'||d.id==='noticeboard');const list=[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>only?d.deco&&d.cat==='wall'||d.cat==='decor'&&d.deco:d.cat===cat||(d.deco&&d.cat===cat));
         const lst=only?list:[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>d.cat===cat);
-        grid.replaceChildren(...lst.map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name);
+        grid.replaceChildren(...lst.map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name,d.tag?h('span',{class:'cat-tag'},d.tag):null);
           setTimeout(()=>{try{im.src=OWRoom.thumb(d.id);}catch(e){}},20);return b;}));
       };
       paint();body.append(only?null:tabsEl,grid);
@@ -559,8 +567,9 @@ async function editorView(){
           h('label',{class:'fl-sw fl-own'+(cur&&!FC.some(x=>x[0]===cur.toLowerCase())?' on':'')},h('i',{style:{background:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}}),h('span',null,'Your colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(cur)?cur:'#ffffff',onchange:e=>{R.setFloor(e.target.value);paint();}})));
       };paint();
       nm.addEventListener('change',()=>{room.name=nm.value.trim()||'Open room';R.room.name=room.name;titleEl.textContent=room.name;R.changed();});
-            const hideBox=h('div',null);const drawHide=()=>{const hd=(R.room.theme&&R.room.theme.hide)||{};hideBox.replaceChildren(h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Built-in window and door'),h('div',{class:'chips'},...[['window','Window'],['door','Door']].map(([k,l])=>h('button',{class:'chip'+(hd[k]?'':' on'),onclick:()=>{R.setHide(k,!hd[k]);drawHide();}},l+(hd[k]?': removed':': shown')))),h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Remove the built-in window or door, then add a Window, Curtains or Door from Wall and place them wherever you like.'));};drawHide();
-      body.append(field('Room name',nm),h('div',{class:'f-label',style:{margin:'4px 0 8px'}},'Room size'),sizes,h('div',{class:'f-label',style:{margin:'12px 0 8px'}},'Style'),themes,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Floor colour'),floors,hideBox,
+            const tplBox=h('div',null,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Furnish for an interest'),h('div',{class:'chips'},...OW.TEMPLATES.map(t=>h('button',{class:'chip',onclick:async()=>{if(!(await confirmBox('Furnish as '+t.name+'?','This replaces the furniture and decorations in your room with a ready-made '+t.tag+' room. You can undo it right after.','Furnish')))return;close();if(R.applyTemplate(t.key)){room.categories=[t.tag];toast(t.name+' is ready. Tap Undo to go back.','ok');}}},t.tag))),h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'One tap furnishes your whole room with matching items. Then move, add or remove anything you like.'));
+      const hideBox=h('div',null);const drawHide=()=>{const hd=(R.room.theme&&R.room.theme.hide)||{};hideBox.replaceChildren(h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Built-in window and door'),h('div',{class:'chips'},...[['window','Window'],['door','Door']].map(([k,l])=>h('button',{class:'chip'+(hd[k]?'':' on'),onclick:()=>{R.setHide(k,!hd[k]);drawHide();}},l+(hd[k]?': removed':': shown')))),h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Remove the built-in window or door, then add a Window, Curtains or Door from Wall and place them wherever you like.'));};drawHide();
+      body.append(field('Room name',nm),h('div',{class:'f-label',style:{margin:'4px 0 8px'}},'Room size'),sizes,h('div',{class:'f-label',style:{margin:'12px 0 8px'}},'Style'),themes,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Floor colour'),floors,tplBox,hideBox,
         h('button',{class:'btn block',style:{marginTop:'14px'},onclick:()=>{close();roomSettings(Object.assign(room,{name:R.room.name||room.name,theme:R.room.theme}),()=>{R.room.categories=room.categories;R.room.theme=room.theme;R.buildShell();R.changed();});}},icon('sliders'),'Room name & card'));
     });
   }

@@ -9,7 +9,7 @@ OW.THEMES={
   sunset:{name:'Sunset',wall:'#f4a28c',floor:'#a8704f',trim:'#fff1e6',ceil:'#fde3d3',rug:['#ff5a3c','#ffd23f','#6c4bff']},
   forest:{name:'Forest',wall:'#9bc4a8',floor:'#8b6b4a',trim:'#f4efe2',ceil:'#e9f2e8',rug:['#2f6b4f','#f1e2c4','#d9a441']}
 };
-OW.CATS=[['bedroom','Bedroom'],['living','Living'],['gaming','Gaming'],['decor','Decoration'],['wall','Wall decoration']];
+OW.CATS=[['bedroom','Bedroom'],['living','Living'],['gaming','Gaming'],['decor','Decoration'],['interest','Interests'],['wall','Wall decoration']];
 OW.INTERACT_HINT={speaker:'Visitors tap the speaker to play music together',tv:'Add a YouTube or Vimeo link, it plays for visitors',laptop:'Link to a website or project',record_player:'Link a song or album (Spotify, YouTube, SoundCloud, Apple Music) and visitors can listen',book_stack:'Book title, author and a reading link',poster:'Artist, song, player or team + link',music:'Artist or song + a music link',sports:'Player or team + a link',movie:'Movie or show + a trailer link',fashion:'Designer or brand + a link to the shop or page',album:'Song or album + music link',noticeboard:'Pinned notes (one per line)',frame:'Tap shows the full photo',collage:'Add up to 6 photos to the board'};
 OW.FPH={speaker:{t:'Playlist or vibe',d:'What visitors will hear',l:'SoundCloud, YouTube, Spotify or Audiomack link'},tv:{t:'What is on?',d:'About this video',l:'YouTube or Vimeo link'},laptop:{t:'Project or site name',d:'What visitors will find',l:'https://…'},record_player:{t:'Song or album',d:'Artist, why it matters to you',l:'Spotify, Apple Music, YouTube or SoundCloud link'},book_stack:{t:'Book title',d:'Author and what you thought',l:'Link to read or buy'}};
 OW.FRAMES={none:'None',black:'Black',white:'White',wood:'Wood',gold:'Gold',polaroid:'Polaroid'};
@@ -25,6 +25,7 @@ function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height
 function tex(c,rep){const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
 OW.canvas=canvas;OW.tex=tex;
 function glow(c){return new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.1,roughness:.5});}
+OW.G={bx,cy,sp,glow,mat,tex,canvas};
 function screenTex(a,b){const c=canvas(64,40),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,64,40);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,0,64,40);return tex(c);}
 function rugTex(cols,round){const c=canvas(256,256),g=c.getContext('2d');g.fillStyle=cols[0];g.fillRect(0,0,256,256);g.strokeStyle=cols[1];g.lineWidth=6;g.strokeRect(14,14,228,228);g.fillStyle=cols[2];
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=32+i*64,y=32+j*64;g.beginPath();g.moveTo(x,y-26);g.lineTo(x+26,y);g.lineTo(x,y+26);g.lineTo(x-26,y);g.closePath();g.globalAlpha=(i+j)%2?1:.55;g.fill();g.fillStyle=cols[1];g.globalAlpha=1;g.fillRect(x-4,y-4,8,8);g.fillStyle=cols[2];}
