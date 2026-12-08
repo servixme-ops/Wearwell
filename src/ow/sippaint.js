@@ -989,6 +989,7 @@ function attach(R,ctx){
     const L0=st.lay,px_=Math.max(1.75,L0.maxX+.6);
     [-px_,px_].forEach((x,side)=>{
       const g=new T.Group();g.position.set(x,0,SZ-1.1-(L0.rows-1)*S.RS);G.add(g);plantGs.push(g);
+      if(typeof OW!=='undefined'&&OW.REAL&&OW.REAL.spaceKind){OW.REAL.spaceKind(plantKind,g);g.traverse(o=>{if(o.isMesh){o.castShadow=false;}});return;}
       const pot=new T.Mesh(new T.BoxGeometry(.34,.34,.34),mat(0xf1eef9,.5));pot.position.y=.17;g.add(pot);
       const gr=mat(0x2f9e5b,.8),dg=mat(0x1f7a44,.8);
       if(plantKind==='tulip'){
