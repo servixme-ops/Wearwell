@@ -166,7 +166,11 @@ class OWRoom{
     this.items.push(it);this.mount(it);this.clampD(it);this.place(it);this.changed();this.select(it.id);return it;}
   facing(){const a=((this.az%(2*Math.PI))+2*Math.PI)%(2*Math.PI);let best='back',bd=9;for(const k of OW.WALLS){let t=WALL_AZ[k];t=((t%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const d=Math.min(Math.abs(a-t),2*Math.PI-Math.abs(a-t));if(d<bd){bd=d;best=k;}}return best;}
   get(id){return this.items.find(i=>i.id===id);}
-  update(id,patch){const it=this.get(id);if(!it)return;this.pushHist();Object.assign(it,patch);
+  update(id,patch){const it=this.get(id);if(!it)return;
+    const ks=Object.keys(patch);
+    if(ks.length===1&&ks[0]==='props'&&patch.props&&it.kind==='decor'){const o=it.props||{};const same=Object.keys(Object.assign({},o,patch.props)).every(k=>k==='adj'||JSON.stringify(o[k])===JSON.stringify(patch.props[k]));
+      if(same){this.lastPush=Date.now();Object.assign(it,patch);const n=this.nodes.get(id);if(n&&n.pic&&it.image_path){this.setPic(n,publicUrl('room-images',it.image_path),it.props&&it.props.adj,true);}this.changed();return;}}
+    this.pushHist();Object.assign(it,patch);
     if(patch.image_path!==undefined||patch.frame!==undefined||patch.width!==undefined||patch.height!==undefined||patch.scale!==undefined&&it.kind==='decor'||patch.color!==undefined||patch.title!==undefined&&it.type==='neon'||patch.description!==undefined&&it.type==='noticeboard'||patch.props!==undefined){this.remount(it);}
     if(it.kind==='furniture'){if(patch.scale!==undefined||patch.rot!==undefined)this.remount(it);this.settle(it);this.riders(it);}else{this.clampD(it);this.place(it);}
     this.refreshHelper();this.changed();}
@@ -200,7 +204,7 @@ class OWRoom{
     else{const ty=H0;c.position.set(Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,Math.cos(this.az)*ce*this.dist);c.lookAt(0,ty,0);}if(this.caps){const wf=this.wf();this.caps.forEach(({m,k})=>{const f=wf[k];m.visible=f.n[0]*(c.position.x-f.o[0])+f.n[2]*(c.position.z-f.o[2])>0;});}this.markDirty();}
   setInset(px){this.inset=px||0;this.applyView();}
   applyView(){if(!this.host)return;const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;if(this.inset)this.cam.setViewOffset(w,h,0,this.inset,w,h);else this.cam.clearViewOffset();this.cam.updateProjectionMatrix();this.markDirty();}
-  resetCamera(now){this.userZ=false;if(this.wTarget&&this.walkOn&&this.me&&!this.stage){const y=this.me.yaw+Math.PI;this.userZ=true;this.camT={az:y,el:.8,dist:this.fitDist(),t:0};this.markDirty(true);return;}this.camT={az:this.cam0.az,el:this.cam0.el,dist:this.cam0.dist,t:0};if(now)this.setCam(this.cam0.az,this.cam0.el,this.cam0.dist),this.camT=null;}
+  resetCamera(now){this.userZ=false;if(this.wTarget&&this.walkOn&&this.me&&!this.stage){const y=this.me.yaw+Math.PI;this.userZ=true;this.camT={az:y,el:.46,dist:this.fitDist(),t:0};this.markDirty(true);return;}this.camT={az:this.cam0.az,el:this.cam0.el,dist:this.cam0.dist,t:0};if(now)this.setCam(this.cam0.az,this.cam0.el,this.cam0.dist),this.camT=null;}
   focusWall(k){let a=WALL_AZ[k];const cur=this.az,tau=Math.PI*2;a+=Math.round((cur-a)/tau)*tau;this.camT={az:a,el:.5,dist:this.cam0.dist*.8,t:0};}
   /* ----- input ----- */
   bind(cv){

@@ -402,16 +402,13 @@ function featPicker(current,done){
 function roomSettings(room,done){
   sheet('Room settings',(body,close)=>{
     const nm=h('input',{type:'text',maxlength:'60',value:room.name||''});
-    /* up to 4 paintings shown on the room card */
-    let feat=((room.theme&&room.theme.featured)||[]).filter(x=>typeof x==='string').slice(0,2);const fw=h('div',{class:'ft-slots'});
-    const pf=()=>{fw.replaceChildren(...[0,1].map(n=>feat[n]?h('button',{class:'ft-slot on','aria-label':'Remove painting '+(n+1),onclick:()=>{feat.splice(n,1);pf();}},h('img',{src:publicUrl('room-images',feat[n]),alt:''}),h('i',null,'\u00d7')):h('button',{class:'ft-slot','aria-label':'Add a painting',onclick:()=>featPicker(feat,x=>{feat=x;pf();})},'+')));};pf();
     let vis=room.visibility==='private'?'private':'public';const vw=h('div',{class:'seg'});
     const pv=()=>vw.replaceChildren(...[['public','Public','Anyone can visit and see it on Discover'],['private','Private','Only you and people with your room code or link can enter. Hidden from Discover and the Wall']].map(([k,l,n])=>h('button',{class:k===vis?'on':'',onclick:()=>{vis=k;pv();}},h('b',null,l),h('span',null,n))));pv();
     const hide=Object.assign({},room.theme&&room.theme.hide);
     const ds=h('textarea',{maxlength:'120',rows:'2',placeholder:'A line about your room, shown on your card',value:''});ds.value=(room.theme&&room.theme.desc)||'';
     let pickCat=(room.categories||[])[0]||null;const cw=h('div',{class:'chips'});const pcat=()=>cw.replaceChildren(...CATS.map(c=>h('button',{type:'button',class:'chip'+(c===pickCat?' on':''),onclick:()=>{pickCat=pickCat===c?null:c;pcat();}},c)));pcat();
-    const save=h('button',{class:'btn primary block',style:{marginTop:'14px'},onclick:()=>guard(save,async()=>{room.name=nm.value.trim()||'Open room';room.visibility=vis;room.categories=pickCat?[pickCat]:[];room.theme=Object.assign({},room.theme,{hide});{const dd=ds.value.trim().slice(0,120);if(dd)room.theme.desc=dd;else delete room.theme.desc;}if(feat.length)room.theme.featured=feat;else delete room.theme.featured;await Store.saveRoom(room);toast('Saved','ok');close();done&&done();})},'Save');
-    body.append(field('Room name',nm),field('Description',ds,'Shown on your room card in Discover and on the Wall.'),h('div',{class:'field'},h('span',{class:'f-label'},'Interest'),cw,h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Pick the one interest your room is about. People can filter rooms by it.')),h('div',{class:'field'},h('span',{class:'f-label'},'Who can visit'),vw),h('div',{class:'field'},h('span',{class:'f-label'},'Paintings on your room card (up to 2)'),fw,h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'These show on your card in Discover and on the Wall. Tap a painting to remove it.')),room.id?inviteField(room):null,save);
+    const save=h('button',{class:'btn primary block',style:{marginTop:'14px'},onclick:()=>guard(save,async()=>{room.name=nm.value.trim()||'Open room';room.visibility=vis;room.categories=pickCat?[pickCat]:[];room.theme=Object.assign({},room.theme,{hide});{const dd=ds.value.trim().slice(0,120);if(dd)room.theme.desc=dd;else delete room.theme.desc;}delete room.theme.featured;await Store.saveRoom(room);toast('Saved','ok');close();done&&done();})},'Save');
+    body.append(field('Room name',nm),field('Description',ds,'Shown on your room card in Discover and on the Wall.'),h('div',{class:'field'},h('span',{class:'f-label'},'Interest'),cw,h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Pick the one interest your room is about. People can filter rooms by it.')),h('div',{class:'field'},h('span',{class:'f-label'},'Who can visit'),vw),room.id?inviteField(room):null,save);
   });
 }
 
@@ -513,9 +510,9 @@ async function editorView(){
   /* posters: upload any picture from the phone and hang it as a poster (or swap the picture on one already hung) */
   async function posterUpload(swapId,type){
     const f=await pickPhoto({title:'Use this image as a poster?',text:'It will be shown on your wall to everyone who visits your room.',ok:'Use it'});if(!f)return;
-    await guard(null,async()=>{toast('Uploading\u2026');const up=await Store.uploadPicture(f);const asp=(up.width/up.height)||.7,hh=+Math.sqrt(.54/asp).toFixed(3),w=+(hh*asp).toFixed(3);
-      if(swapId)R.update(swapId,{image_path:up.path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined})});
-      else R.addDecor(type||'poster',{image_path:up.path,width:w,height:hh,props:{art:true}});
+    await guard(null,async()=>{toast('Uploading\u2026');const up=await Store.uploadPicture(f,{alpha:true});const asp=(up.width/up.height)||.7,hh=+Math.sqrt(.54/asp).toFixed(3),w=+(hh*asp).toFixed(3);
+      if(swapId)R.update(swapId,{image_path:up.path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined,alpha:up.alpha||undefined})});
+      else R.addDecor(type||'poster',{image_path:up.path,width:w,height:hh,props:up.alpha?{art:true,alpha:true}:{art:true}});
       toast('Poster added. Drag it where you want it.','ok');});
   }
   function paintingPicker(swapId){

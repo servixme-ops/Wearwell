@@ -85,13 +85,39 @@ const OWPrev=(()=>{
   }
   /* the picture for a room card: saved image if there is one, else a lazily drawn plan of the real room */
   function node(r,cls,alt){
-    /* up to 2 paintings the owner picked for the card; otherwise the saved room picture; otherwise the plain card with the room name */
-    const feat=((r.theme&&Array.isArray(r.theme.featured))?r.theme.featured:[]).filter(x=>typeof x==='string'&&x).slice(0,2);
-    if(feat.length&&typeof publicUrl==='function')return h('div',{class:cls+' ph feat n'+feat.length,role:'img','aria-label':alt||r.name||''},feat.map(x=>h('span',{class:'ft'},h('img',{src:publicUrl('room-images',x),alt:'',loading:'lazy',decoding:'async'}))));
     const url=Store.previewUrl(r.theme,r.updated_at);
     if(url)return h('img',{class:cls,src:url,alt:alt||r.name||'',width:'360',height:'450',loading:'lazy',decoding:'async'});
     const th=OW.THEMES[r.theme&&r.theme.key]||OW.THEMES.lagos;
-    return h('div',{class:cls+' ph',role:'img','aria-label':alt||r.name||'',style:{background:'linear-gradient(180deg,'+th.wall+' 0 62%,'+((r.theme&&/^#[0-9a-f]{6}$/i.test(r.theme.floor||''))?r.theme.floor:th.floor)+' 62% 100%)'}});
+    const box=h('div',{class:cls+' ph',role:'img','aria-label':alt||r.name||'',style:{background:'linear-gradient(180deg,'+th.wall+' 0 62%,'+((r.theme&&/^#[0-9a-f]{6}$/i.test(r.theme.floor||''))?r.theme.floor:th.floor)+' 62% 100%)'}});live(box,r);return box;
+  }
+  /* a room with no saved picture still shows its real walls: draw the close-up here, one room at a time, only when the card is on screen, and remember it */
+  const liveCache=new Map(),liveWait=new Map(),liveQ=[];let liveBusy=false,liveIO=null;
+  const setLive=(box,url)=>{const im=h('img',{src:url,alt:'',class:'live-img',decoding:'async'});im.onload=()=>{box.classList.add('has-live');box.append(im);};};
+  async function pumpLive(){
+    if(liveBusy||!liveQ.length)return;liveBusy=true;
+    const j=liveQ.shift();
+    try{
+      if(!j.box.isConnected){liveBusy=false;return pumpLive();}
+      if(liveCache.has(j.key))setLive(j.box,liveCache.get(j.key));
+      else{
+        const its=await items(j.r.id);
+        if(its.length){
+          await new Promise(res=>('requestIdleCallback' in window?requestIdleCallback(res,{timeout:1500}):setTimeout(res,60)));
+          const sz=OW.SIZES[j.r.size]||OW.SIZES.medium;
+          const room={size:j.r.size||'medium',width:+j.r.width||sz.w,depth:+j.r.depth||sz.d,height:+j.r.height||sz.h,theme:j.r.theme||{}};
+          const url=await OWRoom.preview(room,its,360,450);liveCache.set(j.key,url);setLive(j.box,url);
+        }
+      }
+    }catch(e){console.warn('live preview',e);}
+    liveBusy=false;setTimeout(pumpLive,40);
+  }
+  function live(box,r){
+    if(!r||!r.id||typeof OWRoom==='undefined')return;
+    const key=r.id+'|'+(r.updated_at||'');
+    const go=()=>{liveQ.push({box,r,key});pumpLive();};
+    if(!('IntersectionObserver' in window)){go();return;}
+    if(!liveIO)liveIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;liveIO.unobserve(e.target);const f=liveWait.get(e.target);if(f){liveWait.delete(e.target);f();}}),{rootMargin:'200px'});
+    liveWait.set(box,go);liveIO.observe(box);
   }
   /* own room: make the 3D snapshot once, quietly, when it is missing */
   let ownDone=false;
