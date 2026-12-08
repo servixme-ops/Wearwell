@@ -51,7 +51,7 @@ class OWRoom{
     rows.forEach((r,ri)=>{const tw=r.reduce((a,i)=>a+dim(i).w,0)+gap*(r.length-1);let x=-tw/2;y-=rh[ri]/2;r.forEach((i,k)=>{const d=dim(i);i.x=x+d.w/2;i.y=y;i.rot=0;x+=d.w+gap;this.clampD(i);this.place(i);});y-=rh[ri]/2+gap;});
     this.refreshHelper();this.changed();return list.length;}
   get W(){return this.room.width}get D(){return this.room.depth}get H(){return this.room.height}
-  get th(){const t=Object.assign({},OW.THEMES.lagos,OW.THEMES[this.room.theme&&this.room.theme.key]||{}),f=this.room.theme&&this.room.theme.floor;if(typeof f==='string'&&/^#[0-9a-f]{6}$/i.test(f))t.floor=f;return t}
+  get th(){const t=Object.assign({},OW.THEMES.lagos,OW.THEMES[this.room.theme&&this.room.theme.key]||{}),f=this.room.theme&&this.room.theme.floor;if(typeof f==='string'&&/^#[0-9a-f]{6}$/i.test(f))t.floor=f;const w=this.room.theme&&this.room.theme.wall;if(typeof w==='string'&&/^#[0-9a-f]{6}$/i.test(w))t.wall=w;return t}
   /* ----- lights ----- */
   lights(){
     this.hemi=new THREE.HemisphereLight(0xfff1de,0x7a5a46,.85);this.sun=new THREE.DirectionalLight(0xfff0d6,.75);
@@ -74,8 +74,16 @@ class OWRoom{
     const wf=WALLF(W,D);this.picks=[];OW.WALLS.forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshBasicMaterial({visible:false}));
       p.position.set(f.o[0]+f.n[0]*.002,H/2,f.o[2]+f.n[2]*.002);p.rotation.y=Math.atan2(f.n[0],f.n[2]);p.userData.wall=k;g.add(p);this.picks.push(p);});
     /* floor */
-    const ft=OW.canvas(256,256),c=ft.getContext('2d');c.fillStyle=th.floor;c.fillRect(0,0,256,256);for(let i=0;i<8;i++){c.fillStyle=i%2?'rgba(0,0,0,.07)':'rgba(255,255,255,.07)';c.fillRect(0,i*32,256,32);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,i*32,256,1.5);c.fillRect(((i*97)%256),i*32,1.5,32);}
-    const fmap=OW.tex(ft,[W/1.6,D/1.6]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.7}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
+    /* glossy marble-style tiles in any colour (same look as the OpenWalls gallery floor) */
+    const ft=OW.canvas(512,512),c=ft.getContext('2d');c.fillStyle=th.floor;c.fillRect(0,0,512,512);
+    let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    for(let ty=0;ty<2;ty++)for(let tx=0;tx<2;tx++){const x0=tx*256,y0=ty*256;c.save();c.beginPath();c.rect(x0,y0,256,256);c.clip();
+      c.fillStyle=rn()<.5?'rgba(255,255,255,'+(.03+rn()*.07)+')':'rgba(0,0,0,'+(.03+rn()*.07)+')';c.fillRect(x0,y0,256,256);
+      for(let i=0;i<7;i++){let x=x0+rn()*256,y=y0+rn()*256,an=rn()*6.28;c.strokeStyle=rn()<.6?'rgba(255,255,255,'+(.08+rn()*.2)+')':'rgba(0,0,0,'+(.06+rn()*.14)+')';c.lineWidth=.6+rn()*2;c.beginPath();c.moveTo(x,y);for(let k=0;k<10;k++){an+=(rn()-.5)*1.1;x+=Math.cos(an)*(8+rn()*16);y+=Math.sin(an)*(8+rn()*16);c.lineTo(x,y);}c.stroke();}
+      c.restore();}
+    c.fillStyle='rgba(0,0,0,.34)';for(let i=0;i<=2;i++){c.fillRect(i*256-1.5,0,3,512);c.fillRect(0,i*256-1.5,512,3);}
+    c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
+    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
     const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.003;g.add(slab);
     const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:th.ceil,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.y=H;g.add(ceil);
     /* thickness caps on the wall tops and baseboards */
@@ -186,6 +194,7 @@ class OWRoom{
   changed(){this.markDirty(true);this.cb.onChange&&this.cb.onChange();}
   setHide(k,v){this.pushHist();const t=Object.assign({},this.room.theme),h=Object.assign({},t.hide);if(v)h[k]=true;else delete h[k];t.hide=h;this.room.theme=t;this.buildShell();this.changed();}
   setFloor(c){this.pushHist();const t=Object.assign({},this.room.theme);if(c)t.floor=c;else delete t.floor;this.room.theme=t;this.buildShell();this.changed();}
+  setWall(c){this.pushHist();const t=Object.assign({},this.room.theme);if(c)t.wall=c;else delete t.wall;this.room.theme=t;this.buildShell();this.changed();}
   setTheme(key){this.pushHist();this.room.theme=Object.assign({},this.room.theme,{key});this.buildShell();this.items.forEach(i=>{if(i.kind==='furniture'&&(i.type==='rug'||i.type==='rug_round'))this.remount(i);});this.changed();}
   setSize(key,dims){this.pushHist();const s=dims||OW.SIZES[key];this.room.size=key;this.room.width=s.w;this.room.depth=s.d;this.room.height=s.h;this.buildShell();
     this.items.forEach(i=>{if(i.kind==='furniture')this.settle(i);else{this.clampD(i);this.place(i);}});this.refreshHelper();this.resetCamera();this.changed();}
