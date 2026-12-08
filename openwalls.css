@@ -1073,3 +1073,6 @@ html[data-theme=dark] .sheet .f-hint,html[data-theme=dark] .sheet .tag{color:var
 .tpl-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px 14px;border-radius:16px;background:#fff;border:2px solid transparent;font:600 12px/1.25 var(--body,inherit);color:var(--ink,#1d1a2b);box-shadow:0 1px 0 rgba(29,26,43,.08),inset 0 0 0 1.5px rgba(29,26,43,.1)}
 .tpl-card b{font:800 15px/1.2 var(--display,inherit)}.tpl-card span{color:var(--ink2,#6d6a80)}.tpl-card:active{border-color:var(--coral,#ff5a3c)}
 html[data-theme=dark] .tpl-card{background:#171d36;color:var(--ink)}
+
+.chip-art{border-color:#ff7ab8;color:#ff7ab8}.chip-art.on{background:#ff7ab8;color:#1d1a2b}.tpl-art{grid-column:1/-1;border-color:#ff7ab8 !important}
+.tpl-card.tpl-art{width:100%}
