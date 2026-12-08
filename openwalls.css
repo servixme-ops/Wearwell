@@ -1074,5 +1074,4 @@ html[data-theme=dark] .sheet .f-hint,html[data-theme=dark] .sheet .tag{color:var
 .tpl-card b{font:800 15px/1.2 var(--display,inherit)}.tpl-card span{color:var(--ink2,#6d6a80)}.tpl-card:active{border-color:var(--coral,#ff5a3c)}
 html[data-theme=dark] .tpl-card{background:#171d36;color:var(--ink)}
 
-.chip-art{border-color:#ff7ab8;color:#ff7ab8}.chip-art.on{background:#ff7ab8;color:#1d1a2b}.tpl-art{grid-column:1/-1;border-color:#ff7ab8 !important}
-.tpl-card.tpl-art{width:100%}
+.chip-art{border-color:#ff7ab8;color:#ff7ab8}.chip-art.on{background:#ff7ab8;color:#1d1a2b}

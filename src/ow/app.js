@@ -211,23 +211,21 @@ async function discoverView(){
     const [sp,tp]=await Promise.all([Promise.resolve(null),FL.forum!==true?null:OWForum.search(q)]);if(my!==qn)return;
     sr.replaceChildren(...[sp,tp,h('h2',{class:'sec'},hit.length?'Results for \u201c'+qv.trim()+'\u201d':(tp?'No rooms match \u201c':'No rooms match \u201c')+qv.trim()+'\u201d'),hit.length?h('div',{class:'ex-grid',style:{background:'none'}},hit.map(roomPiece)):h('p',{class:'f-hint',style:{padding:'0 18px'}},'Try another word, or pick an interest above.')].filter(Boolean));};
   qi.addEventListener('input',()=>{qv=qi.value;clearTimeout(qt);qt=setTimeout(searchRun,300);});
-  const isArt=r=>(r.categories||[]).includes('Art');
-  const ok=r=>cat?(r.categories||[]).includes(cat):!isArt(r);
+  const ok=r=>!cat||(r.categories||[]).includes(cat);
   const tcard=r=>{return h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));};
   /* interests: tap one to show only rooms about it */
-  const drawChips=()=>chips.replaceChildren(...[null,...CATS.filter(c=>c!=='Art'),'Art'].map(c=>h('button',{class:'chip'+(c==='Art'?' chip-art':'')+((c||null)===cat?' on':''),onclick:()=>{cat=c;paint();}},c||'All')));
+  const drawChips=()=>chips.replaceChildren(...[null,...CATS].map(c=>h('button',{class:'chip'+((c||null)===cat?' on':''),onclick:()=>{cat=c;paint();}},c||'All')));
   const paint=()=>{
     drawChips();
-    const f=feat.filter(ok),t=trend.filter(ok),rows=feed.filter(ok),artRooms=feed.filter(isArt);
-    if(!f.length&&!t.length&&!rows.length&&!artRooms.length){sec.replaceChildren(codeRow,chips,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
+    const f=feat.filter(ok),t=trend.filter(ok),rows=feed.filter(ok);
+    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(codeRow,chips,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
         const fresh=[...rows].sort((a,b)=>new Date(b.created_at||b.updated_at)-new Date(a.created_at||a.updated_at));
     sec.replaceChildren(...[
       codeRow,
       [h('h2',{class:'sec'},'Rooms'),h('p',{class:'sec-sub'},'Walk into someone\u2019s room and look around.'),chips],
       f.length?[h('h2',{class:'sec'},'Featured rooms'),h('div',{class:'trend'},f.map(tcard))]:null,
       t.length?[h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
-      rows.length?[h('h2',{class:'sec'},cat==='Art'?'Art rooms':'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null,
-      !cat&&artRooms.length?[h('h2',{class:'sec'},'Art rooms'),h('p',{class:'sec-sub'},'Galleries, posters and paintings from artists.'),h('div',{class:'ex-grid',style:{background:'none'}},artRooms.map(roomPiece))]:null].flat().filter(Boolean));
+      rows.length?[h('h2',{class:'sec'},'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null].flat().filter(Boolean));
   };
   sec.replaceChildren(codeRow,spinner());OWAds.banner(adHost,null);
   try{[feed,trend,feat]=await Promise.all([Store.feed(50,0,WALL_SEED),Store.trending(10).catch(()=>[]),Store.featured().catch(()=>[])]);paint();drawCreators();}catch(e){sec.replaceChildren(empty('Could not load rooms',friendlyError(e)));}
@@ -468,16 +466,16 @@ async function editorView(){
       sheet('What is your room about?',(body,close)=>{
         body.append(h('p',{class:'f-hint',style:{margin:'0 0 12px'}},'Pick an interest and we will furnish your room for it. You can change anything afterwards, or skip this and build it your own way.'));
         const pick=t=>{mark();close();if(R.applyTemplate(t.key)){room.categories=[t.tag];R.room.categories=[t.tag];toast(t.name+' is ready. Add, move or remove anything.','ok');}};
-        const grid=h('div',{class:'tpl-grid'},...OW.TEMPLATES.filter(t=>t.key!=='art').map(t=>h('button',{class:'tpl-card',onclick:()=>pick(t)},h('b',null,t.tag),h('span',null,t.name))));
+        const grid=h('div',{class:'tpl-grid'},...OW.TEMPLATES.map(t=>t.key==='art'?null:h('button',{class:'tpl-card',onclick:()=>pick(t)},h('b',null,t.tag),h('span',null,t.name))).filter(Boolean));
         const artT=OW.TEMPLATES.find(t=>t.key==='art');
         const artCard=h('button',{class:'tpl-card tpl-art',onclick:()=>{mark();close();R.applyTemplate('art');room.categories=['Art'];R.room.categories=['Art'];
           sheet('Make your art wall',(b2,c2)=>{b2.append(h('p',{class:'f-hint',style:{margin:'0 0 12px'}},'Your art room is ready. Put your own work on the wall:'),
             h('button',{class:'btn block',onclick:()=>{c2();posterUpload();}},icon('image'),'Upload a poster'),
             h('button',{class:'btn ghost block',style:{marginTop:'8px'},onclick:()=>{c2();(async()=>{try{await save();}catch(e){}go('#/discover');setTimeout(()=>{const b=document.querySelector('.dt.solo');if(b)b.click();},900);})();}},icon('brush'),'Paint one in Solo painting'),
             h('p',{class:'f-hint',style:{margin:'12px 0 0'}},'Tip: add a Speaker from Music items to play music in your room, and a TV from Technology to show videos.'),
-            h('button',{class:'btn ghost block',style:{marginTop:'6px'},onclick:c2},'Not now'));});}},h('b',null,'Art'),h('span',null,'Upload a poster or paint one in Solo painting'));
-        body.append(h('div',{class:'f-label',style:{margin:'0 0 8px'}},'Interests'));
-        body.append(grid,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Art'),artCard,h('button',{class:'btn block',style:{marginTop:'12px'},onclick:()=>{mark();close();R.changed&&R.changed();}},'Skip, I will build my own'));
+            h('button',{class:'btn ghost block',style:{marginTop:'6px'},onclick:c2},'Not now'));});}},h('b',null,'Art'),h('span',null,'Poster or Solo painting'));
+        
+        grid.append(artCard);body.append(grid,h('button',{class:'btn block',style:{marginTop:'12px'},onclick:()=>{mark();close();R.changed&&R.changed();}},'Skip, I will build my own'));
       });},900);}catch(e){console.warn(e);}
   try{const raw=localStorage.getItem('ow_pending_deco');if(raw){localStorage.removeItem('ow_pending_deco');const pd=JSON.parse(raw);
     if(pd&&pd.path&&Date.now()-pd.at<10*60*1000){const asp=pd.asp||.8,hh=+Math.sqrt(.63/asp).toFixed(3),w=+(hh*asp).toFixed(3);
