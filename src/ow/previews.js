@@ -89,20 +89,21 @@ const OWPrev=(()=>{
     const feat=((r.theme&&Array.isArray(r.theme.featured))?r.theme.featured:[]).filter(x=>typeof x==='string'&&x).slice(0,2);
     if(feat.length&&typeof publicUrl==='function')return h('div',{class:cls+' ph feat n'+feat.length,role:'img','aria-label':alt||r.name||''},feat.map(x=>h('span',{class:'ft'},h('img',{src:publicUrl('room-images',x),alt:'',loading:'lazy',decoding:'async'}))));
     const url=Store.previewUrl(r.theme,r.updated_at);
-    if(url)return h('img',{class:cls,src:url,alt:alt||r.name||'',width:'480',height:'360',loading:'lazy',decoding:'async'});
-    return h('div',{class:cls+' ph'},(typeof roomLabel==='function'?roomLabel(r):(r.name||'Room')));
+    if(url)return h('img',{class:cls,src:url,alt:alt||r.name||'',width:'360',height:'450',loading:'lazy',decoding:'async'});
+    const th=OW.THEMES[r.theme&&r.theme.key]||OW.THEMES.lagos;
+    return h('div',{class:cls+' ph',role:'img','aria-label':alt||r.name||'',style:{background:'linear-gradient(180deg,'+th.wall+' 0 62%,'+((r.theme&&/^#[0-9a-f]{6}$/i.test(r.theme.floor||''))?r.theme.floor:th.floor)+' 62% 100%)'}});
   }
   /* own room: make the 3D snapshot once, quietly, when it is missing */
   let ownDone=false;
   async function ensureMine(){
     if(ownDone||!Auth.user||typeof OWRoom==='undefined')return;ownDone=true;
     try{
-      const m=await Store.mine();if(!m||!m.room||(m.room.theme&&m.room.theme.preview))return;
+      const m=await Store.mine();if(!m||!m.room||(m.room.theme&&m.room.theme.preview&&m.room.theme.pvv===2))return;
       if(!m.items.length)return;
       await new Promise(res=>('requestIdleCallback' in window?requestIdleCallback(res,{timeout:6000}):setTimeout(res,2500)));
       if(/^#\/edit/.test(location.hash))return;
-      const url=await OWRoom.preview(m.room,m.items,480,360);const path=await Store.uploadPreview(url);
-      const theme=Object.assign({},m.room.theme,{preview:path,pv:Date.now()});
+      const url=await OWRoom.preview(m.room,m.items,360,450);const path=await Store.uploadPreview(url);
+      const theme=Object.assign({},m.room.theme,{preview:path,pv:Date.now(),pvv:2});
       const u=await sb.from('rooms').update({theme}).eq('id',m.room.id);if(u.error)throw u.error;
     }catch(e){console.warn('ensureMine preview',e);ownDone=false;}
   }

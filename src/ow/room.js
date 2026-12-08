@@ -32,6 +32,11 @@ class OWRoom{
   restore(js){const o=JSON.parse(js);const sel=this.sel;const shellChanged=['size','width','depth','height'].some(k=>this.room[k]!==o.r[k])||JSON.stringify(this.room.theme)!==JSON.stringify(o.r.theme);
     this.select(null,true);this.nodes.forEach(n=>this.disposeNode(n));this.nodes.clear();Object.assign(this.room,o.r);if(shellChanged)this.buildShell();this.items=o.i;this.items.forEach(i=>this.mount(i));this.lastPush=0;
     if(sel&&this.get(sel))this.select(sel);else this.cb.onSelect&&this.cb.onSelect(null);this.cb.onHistory&&this.cb.onHistory();this.changed();}
+  /* furnish the whole room from a ready-made interest room (one undo brings the old room back) */
+  applyTemplate(key){const b=OW.templateBuild(key);if(!b)return false;this.pushHist();this.lastPush=0;
+    const keep=Object.assign({},this.room.theme);const th=Object.assign({},b.room.theme);['desc','preview','pv','pvv','featured'].forEach(k=>{if(keep[k]!==undefined)th[k]=keep[k];});
+    this.restore(JSON.stringify({r:{size:b.room.size,width:b.room.width,depth:b.room.depth,height:b.room.height,theme:th,categories:b.room.categories},i:b.items}));
+    this.items.forEach(i=>{if(i.kind==='furniture')this.settle(i);});this.resetCamera(true);this.changed();return true;}
   duplicate(id){const it=this.get(id);if(!it)return;this.pushHist();const c=JSON.parse(JSON.stringify(it));c.id=uuid();
     if(c.kind==='furniture'){c.x+=.45;c.z+=.45;this.items.push(c);this.mount(c);this.settle(c);}
     else{c.x+=.18;c.y-=.18;c.z_index=this.items.reduce((a,i)=>Math.max(a,i.z_index||0),0)+1;this.items.push(c);this.mount(c);this.clampD(c);this.place(c);}
@@ -105,6 +110,14 @@ class OWRoom{
   disposeNode(n){this.root.remove(n.group);n.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});if(n.helper){this.scene.remove(n.helper);n.helper.geometry.dispose();}if(n.glow){this.scene.remove(n.glow);n.glow.geometry.dispose();n.glow.material.dispose();}}
   whenLoaded(ms){return new Promise(res=>{const t0=Date.now(),f=()=>{if(!this.loading||Date.now()-t0>(ms||3000))res();else setTimeout(f,60);};f();});}
   snapshot(w,h,q){this.r.setSize(w,h,false);this.cam.aspect=w/h;this.cam.updateProjectionMatrix();this.cam.position.set(0,0,0);this.setCam(.38,.55,this.cam0.dist*.95);this.r.shadowMap.needsUpdate=true;this.r.render(this.scene,this.cam);return this.canvas.toDataURL('image/jpeg',q||.8);}
+  /* a close-up portrait shot of the room for its card: the back wall and the furniture standing in front of it */
+  snapshotCard(w,h,q){
+    const r=this.r,c=this.cam;r.setSize(w,h,false);c.aspect=w/h;c.fov=40;c.updateProjectionMatrix();this.setCam(0,.2,12);
+    const xs=this.items.filter(i=>i.kind!=='decor'&&i.type!=='rug'&&i.type!=='rug_round'&&(+i.z||0)<-1.4&&Math.abs(+i.x||0)<3).map(i=>+i.x||0);
+    let fx=xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;fx=Math.max(-this.W/4,Math.min(this.W/4,fx));
+    const fy=this.H*.37,fz=-this.D/2+1.9,d=this.H*1.28/2/Math.tan(20*Math.PI/180);
+    c.position.set(fx+.3,fy+.45,fz+d);c.lookAt(fx,fy,fz);
+    r.shadowMap.needsUpdate=true;r.render(this.scene,c);return this.canvas.toDataURL('image/jpeg',q||.82);}
   /* ----- items ----- */
   mount(it){
     const def=OW.def(it.type);if(!def){return;}let node;
@@ -264,5 +277,5 @@ OWRoom.thumb=function(id){
 OWRoom.preview=async function(room,items,w,h){
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px;height:'+h+'px';document.body.appendChild(host);
   const r=new OWRoom(host,{edit:false,preserve:true});r.load(room,items);await r.whenLoaded(4000);
-  const url=r.snapshot(w,h,.82);r.destroy();host.remove();return url;
+  const url=r.snapshotCard(w,h,.82);r.destroy();host.remove();return url;
 };
