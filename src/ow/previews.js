@@ -97,7 +97,7 @@ const OWPrev=(()=>{
     if(liveBusy||!liveQ.length)return;liveBusy=true;
     const j=liveQ.shift();
     try{
-      if(!j.box.isConnected){liveBusy=false;return pumpLive();}
+      
       if(liveCache.has(j.key))setLive(j.box,liveCache.get(j.key));
       else{
         const its=await items(j.r.id);
@@ -105,19 +105,21 @@ const OWPrev=(()=>{
           await new Promise(res=>('requestIdleCallback' in window?requestIdleCallback(res,{timeout:1500}):setTimeout(res,60)));
           const sz=OW.SIZES[j.r.size]||OW.SIZES.medium;
           const room={size:j.r.size||'medium',width:+j.r.width||sz.w,depth:+j.r.depth||sz.d,height:+j.r.height||sz.h,theme:j.r.theme||{}};
-          const url=await OWRoom.preview(room,its,360,450);liveCache.set(j.key,url);setLive(j.box,url);
+          const url=await OWRoom.preview(room,its,360,450);liveCache.set(j.key,url);idbSet(j.key,url);setLive(j.box,url);
         }
       }
     }catch(e){console.warn('live preview',e);}
     liveBusy=false;setTimeout(pumpLive,40);
   }
+  /* previews are kept on this phone, so a card is drawn once and is instant from then on */
+  let idbP=null;const idb=()=>idbP||(idbP=new Promise(res=>{try{const q=indexedDB.open('ow-cards',1);q.onupgradeneeded=()=>q.result.createObjectStore('c');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);}catch(e){res(null);}}));
+  const idbGet=async k=>{const d=await idb();if(!d)return null;return new Promise(res=>{try{const q=d.transaction('c').objectStore('c').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}catch(e){res(null);}});};
+  const idbSet=async(k,v)=>{const d=await idb();if(!d)return;try{d.transaction('c','readwrite').objectStore('c').put(v,k);}catch(e){}};
   function live(box,r){
     if(!r||!r.id||typeof OWRoom==='undefined')return;
     const key=r.id+'|'+(r.updated_at||'');
-    const go=()=>{liveQ.push({box,r,key});pumpLive();};
-    if(!('IntersectionObserver' in window)){go();return;}
-    if(!liveIO)liveIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;liveIO.unobserve(e.target);const f=liveWait.get(e.target);if(f){liveWait.delete(e.target);f();}}),{rootMargin:'200px'});
-    liveWait.set(box,go);liveIO.observe(box);
+    if(liveCache.has(key)){setLive(box,liveCache.get(key));return;}
+    idbGet(key).then(u=>{if(u){liveCache.set(key,u);setLive(box,u);}else{liveQ.push({box,r,key});pumpLive();}});
   }
   /* own room: make the 3D snapshot once, quietly, when it is missing */
   let ownDone=false;
