@@ -418,7 +418,7 @@ function starterRoom(){
   const room={name:'Open room',size:'large',width:S.w,depth:S.d,height:S.h,theme:{key:'lagos',hide:{window:true}},categories:[],visibility:'public'};
   const f=(type,x,z,rot,extra)=>Object.assign({id:uuid(),kind:'furniture',type,x:x*kx,y:0,z:z*kz,rot:rot||0,scale:1,color:null,z_index:0,props:{}},extra||{});
   const d=(type,wall,x,y,extra)=>{const dd=OW.decor(type);return Object.assign({id:uuid(),kind:'decor',type,wall,x:x*(wall==='left'||wall==='right'?kz:kx),y,z:0,rot:0,scale:1,width:dd.w,height:dd.h,frame:dd.frame||null,color:null,z_index:0,props:{}},extra||{});};
-  const items=[f('rug',0,-.5),f('sofa',0,-2.15),f('coffee_table',0,-.6),f('bookshelf',-2.8,-1.2,Math.PI/2),f('plant',2.5,-2.2),f('floor_lamp',-2.5,-2.3),f('tv_stand',2.75,-.4,-Math.PI/2),f('tv',2.75,-.4,-Math.PI/2),
+  const items=[f('rug_persian',0,-.5),f('sofa',0,-2.15),f('coffee_table',0,-.6),f('bookshelf',-2.8,-1.2,Math.PI/2),f('plant',2.5,-2.2),f('floor_lamp',-2.5,-2.3),f('tv_stand',2.75,-.4,-Math.PI/2),f('tv',2.75,-.4,-Math.PI/2),
     d('wall_clock','back',-1.15,2.3,{z_index:5}),d('neon','left',-.4,1.9,{title:'OPEN WALLS',z_index:6})];
   return{room,items};
 }
@@ -460,6 +460,14 @@ async function editorView(){
   const R=new OWRoom(host,{edit:true,onHistory:()=>{try{hist();}catch(e){}},onSelect:it=>showPanel(it),onChange:()=>{dirty=true;statusEl.textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(()=>save(),2200);}});
   window.__room=R;
   R.load(room,data.items);
+  /* brand-new accounts only: offer the interest rooms the first time they open their room (they can cancel and build their own) */
+  try{const uid=Auth.user.id,seen=localStorage.getItem('ow_intro_'+uid)||(room.theme&&room.theme.intro),isNew=Auth.user.created_at&&Auth.user.created_at>='2026-12-08';
+    if(isNew&&!seen&&(fresh||data.items.length<=14))setTimeout(()=>{const mark=()=>{try{localStorage.setItem('ow_intro_'+uid,'1');}catch(e){}R.room.theme=Object.assign({},R.room.theme,{intro:1});};
+      sheet('What is your room about?',(body,close)=>{
+        body.append(h('p',{class:'f-hint',style:{margin:'0 0 12px'}},'Pick an interest and we will furnish your room for it. You can change anything afterwards, or skip this and build it your own way.'));
+        const grid=h('div',{class:'tpl-grid'},...OW.TEMPLATES.map(t=>h('button',{class:'tpl-card',onclick:()=>{mark();close();if(R.applyTemplate(t.key)){room.categories=[t.tag];R.room.categories=[t.tag];toast(t.name+' is ready. Add, move or remove anything.','ok');}}},h('b',null,t.tag),h('span',null,t.name))));
+        body.append(grid,h('button',{class:'btn block',style:{marginTop:'12px'},onclick:()=>{mark();close();R.changed&&R.changed();}},'Skip, I will build my own'));
+      });},900);}catch(e){console.warn(e);}
   try{const raw=localStorage.getItem('ow_pending_deco');if(raw){localStorage.removeItem('ow_pending_deco');const pd=JSON.parse(raw);
     if(pd&&pd.path&&Date.now()-pd.at<10*60*1000){const asp=pd.asp||.8,hh=+Math.sqrt(.63/asp).toFixed(3),w=+(hh*asp).toFixed(3);
       setTimeout(()=>{try{R.addDecor('artwork',{image_path:pd.path,width:w,height:hh,props:{art:true}});toast('Artwork added to your wall');}catch(e){toast('Could not add the artwork','err');}},700);}}}catch(e){}
@@ -470,7 +478,7 @@ async function editorView(){
       if(!rm.id){const r=await Store.createRoom(rm,items);Object.assign(rm,r);if(R&&R.room)R.room.id=rm.id;room.id=rm.id;}
       else{const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
       savedIds=new Set(items.map(i=>i.id));
-      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:2});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
+      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:3});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
       say('Saved');return true;
     }catch(e){console.error(e);say('Could not save');if(ui)toast(friendlyError(e),'err');return false;}
   }

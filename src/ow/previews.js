@@ -126,12 +126,12 @@ const OWPrev=(()=>{
   async function ensureMine(){
     if(ownDone||!Auth.user||typeof OWRoom==='undefined')return;ownDone=true;
     try{
-      const m=await Store.mine();if(!m||!m.room||(m.room.theme&&m.room.theme.preview&&m.room.theme.pvv===2))return;
+      const m=await Store.mine();if(!m||!m.room||(m.room.theme&&m.room.theme.preview&&m.room.theme.pvv===3))return;
       if(!m.items.length)return;
       await new Promise(res=>('requestIdleCallback' in window?requestIdleCallback(res,{timeout:6000}):setTimeout(res,2500)));
       if(/^#\/edit/.test(location.hash))return;
       const url=await OWRoom.preview(m.room,m.items,360,450);const path=await Store.uploadPreview(url);
-      const theme=Object.assign({},m.room.theme,{preview:path,pv:Date.now(),pvv:2});
+      const theme=Object.assign({},m.room.theme,{preview:path,pv:Date.now(),pvv:3});
       const u=await sb.from('rooms').update({theme}).eq('id',m.room.id);if(u.error)throw u.error;
     }catch(e){console.warn('ensureMine preview',e);ownDone=false;}
   }
