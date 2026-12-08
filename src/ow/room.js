@@ -95,8 +95,6 @@ class OWRoom{
     for(const[y,hh]of[[1.55,.7],[.6,.7]]){const p=new THREE.Mesh(new THREE.BoxGeometry(.02,hh,.62),M('#7a4a28',.7));p.position.set(-W/2+.06,y,dz);g.add(p);}}
     /* pendant light */
     const lightOff=hid.light&&(!hid.until||Date.now()<hid.until);
-    if(!lightOff){const cord=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.6,6),M('#222'));cord.position.set(0,H-.3,0);g.add(cord);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),new THREE.MeshStandardMaterial({color:'#fff2cc',emissive:'#ffd98a',emissiveIntensity:1.2}));bulb.position.set(0,H-.62,0);g.add(bulb);}
     this.pend.intensity=lightOff?.12:.55;this.pend.position.set(0,H-.7,0);
     this.sun.position.set(W*.55,H*2.4,D*.55);this.sun.target.position.set(0,0,0);const sc2=this.sun.shadow.camera,R=Math.max(W,D)*.8;sc2.left=-R;sc2.right=R;sc2.top=R;sc2.bottom=-R;sc2.near=1;sc2.far=40;sc2.updateProjectionMatrix();
     this.cam0.dist=this.fitDist();this.markDirty(true);
@@ -156,13 +154,13 @@ class OWRoom{
   collides(it,x,z){const d=OW.furn(it.type);if(d.surface||d.floor)return false;const t={...it,x,z},a=this.fp(t);
     return this.items.some(o=>{if(o===it||o.kind!=='furniture')return false;const od=OW.furn(o.type);if(!od||od.surface||od.floor)return false;const b=this.fp(o);return Math.abs(x-o.x)<a.hw+b.hw-.01&&Math.abs(z-o.z)<a.hd+b.hd-.01;});}
   supportY(it,x,z){const d=OW.furn(it.type);if(!d.surface)return 0;let y=0;this.items.forEach(o=>{if(o===it||o.kind!=='furniture')return;const od=OW.furn(o.type);if(!od||!od.top)return;const b=this.fp(o);if(Math.abs(x-o.x)<=b.hw&&Math.abs(z-o.z)<=b.hd)y=Math.max(y,od.top*(o.scale||1));});return y;}
-  settle(it){this.clampF(it);it.y=this.supportY(it,it.x,it.z);this.place(it);}
+  settle(it){this.clampF(it);const d=OW.furn(it.type);it.y=d&&d.ceil?Math.max(0,this.H-d.h*(it.scale||1)):this.supportY(it,it.x,it.z);this.place(it);}
   /* free spot for a new piece */
   freeSpot(it){const d=OW.furn(it.type);const tries=[[0,0],[1.4,0],[-1.4,0],[0,1.3],[0,-1.3],[1.8,1.3],[-1.8,1.3],[1.8,-1.3],[-1.8,-1.3],[2.6,0],[-2.6,0]];
     for(const[a,b]of tries){it.x=a;it.z=b;this.clampF(it);if(d.surface){const y=this.supportY(it,it.x,it.z);if(y>0)return;}else if(!this.collides(it,it.x,it.z))return;}}
   addFurniture(type,props){this.pushHist();const d=OW.furn(type);const it=Object.assign({id:uuid(),kind:'furniture',type,x:0,y:0,z:0,rot:0,scale:1,color:d.col||null,z_index:0,props:{}},props||{});this.items.push(it);this.mount(it);this.freeSpot(it);this.settle(it);this.changed();this.select(it.id);return it;}
   addDecor(type,props){this.pushHist();const d=OW.decor(type);const isDoor=type==='door';const k=this.facing();const top=this.items.reduce((a,i)=>Math.max(a,i.z_index||0),0)+1;
-    const it=Object.assign({id:uuid(),kind:'decor',type,wall:k,x:0,y:d.id==='curtains'?this.H/2-.1:isDoor?d.h/2+.05:Math.min(1.5,this.H*.55),z:0,rot:0,scale:1,width:d.w,height:d.h,frame:d.frame||null,color:d.id==='neon'?'#ff3d81':null,z_index:top,props:{}},props||{});
+    const it=Object.assign({id:uuid(),kind:'decor',type,wall:k,x:0,y:d.id==='curtains'?this.H/2-.1:isDoor?d.h/2+.05:Math.min(1.5,this.H*.55),z:0,rot:0,scale:1,width:d.w,height:d.h,frame:d.frame||null,color:d.id==='neon'?'#ff3d81':/^led_/.test(d.id)?'#6c4bff':null,z_index:top,props:{}},props||{});
     this.items.push(it);this.mount(it);this.clampD(it);this.place(it);this.changed();this.select(it.id);return it;}
   facing(){const a=((this.az%(2*Math.PI))+2*Math.PI)%(2*Math.PI);let best='back',bd=9;for(const k of OW.WALLS){let t=WALL_AZ[k];t=((t%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const d=Math.min(Math.abs(a-t),2*Math.PI-Math.abs(a-t));if(d<bd){bd=d;best=k;}}return best;}
   get(id){return this.items.find(i=>i.id===id);}
