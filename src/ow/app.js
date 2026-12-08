@@ -117,9 +117,31 @@ function roomPiece(r,i){
 }
 const WALL_SEED=Math.random().toString(36).slice(2,8);
 async function adsView(){const v=setView(false);drawNav('me');App.teardown=()=>OWAds.stop();return OWAds.dashboard(v);}
+/* creators: just their pictures, in a row at the top of the wall. A glowing ring means they are live. */
+function creatorsStrip(){
+  const box=h('div',{class:'wc-wrap'});let alive=true,act=[],fol=null,sug=[];
+  const dp=(r,a)=>h('button',{class:'wc'+(a?' live':''),'aria-label':'@'+r.username+(a?' is live':''),onclick:()=>go(a&&a.kind==='space'?'#/space/'+a.target:'#/@'+r.username)},h('span',{class:'wc-ring'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name||r.username},'md')));
+  const draw=()=>{
+    if(fol===null){box.replaceChildren();return;}
+    if(fol.length){const m={};act.forEach(a=>{m[a.username]=a;});
+      box.replaceChildren(h('div',{class:'wc-strip'},fol.map(u=>dp(u,m[u.username]))));return;}
+    const mine=Auth.user?Auth.user.id:null;
+    box.replaceChildren(h('div',{class:'wc-sug'},h('b',null,'Follow creators'),h('span',null,'Follow people to see them here, with a ring when they go live.'),
+      h('div',{class:'wc-strip'},sug.map(r=>{const bt=h('button',{class:'wc-f'},'Follow');bt.onclick=e=>{e.stopPropagation();if(!Auth.user){authSheet('signin','Sign in to follow '+r.username);return;}guard(bt,async()=>{await Store.follow(r.owner_id||r.user_id||r.id,true);bt.textContent='Following';bt.disabled=true;});};
+        return h('div',{class:'wc-s'},h('button',{class:'wc',onclick:()=>go('#/@'+r.username),'aria-label':'@'+r.username},h('span',{class:'wc-ring'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name||r.username},'md'))),h('i',null,'@'+r.username),bt);}))));
+  };
+  const loadAct=async()=>{try{const r=await sb.rpc('ow_active_now');act=Array.isArray(r.data)?r.data:[];}catch(e){act=[];}if(alive)draw();};
+  const init=async()=>{
+    if(Auth.user){try{fol=await Store.followList(Auth.user.id,'following');}catch(e){fol=[];}}else fol=[];
+    if(!fol.length){try{const f=await Store.feed(30,0,WALL_SEED),seen={};sug=(f||[]).sort((x,y)=>y.visits-x.visits).filter(r=>r.username&&!seen[r.username]&&(seen[r.username]=1)&&(!Auth.user||r.owner_id!==Auth.user.id)).slice(0,10);}catch(e){}}
+    draw();loadAct();};
+  init();
+  const iv=setInterval(()=>{if(!box.isConnected){clearInterval(iv);alive=false;return;}if(!document.hidden&&fol&&fol.length)loadAct();},30000);
+  return box;
+}
 async function wallView(){
   const v=setView(false);drawNav('wall');
-  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),h('p',{class:'tag'},'Discover what\u2019s on everyone\u2019s walls.')),h('div',{class:'ex-body'},grid,more));
+  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),h('button',{class:'wall-search','aria-label':'Search and explore',onclick:()=>go('#/explore')},icon('search'))),creatorsStrip(),h('p',{class:'tag'},'Discover what\u2019s on everyone\u2019s walls.')),h('div',{class:'ex-body'},grid,more));
   v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0,nextAd=null;const PAGE=16;
   more.append(spinner());
   const load=async()=>{if(busy||done)return;busy=true;
@@ -173,44 +195,11 @@ function photoArtCard(onStart){
     h('button',{class:'pa-cta',onclick:onStart},'Make my photo into artwork'));
 }
 
-async function discoverView(){
-  const v=setView(false);drawNav('discover');let feed=[],trend=[],feat=[],cat=null;
-  const chips=h('div',{class:'scrollx'}),sec=h('div');
-  const arenaHost=h('div',{class:'arena-host'}),adHost=h('div',{class:'ad-host'}),sr=h('div'),qi=h('input',{type:'search',class:'ds-search',placeholder:'Search rooms and creators','aria-label':'Search',maxlength:'60'});let qv='',qt=null,qn=0;
-  let act=[];const crBox=h('div',{class:'cr-box'});
-  const KIND={space:'LIVE',movie:'WATCHING',music:'LISTENING'};
-  const doing=a=>a.kind==='movie'?'Watching a movie':a.kind==='music'?'Playing music':(a.cat==='sipandpaint'?'Painting':'In a live space');
-  const drawCreators=()=>{
-    const seenU={},rows=[];
-    act.forEach(a=>{if(!seenU[a.username]){seenU[a.username]=1;rows.push({username:a.username,display_name:a.display_name,avatar_url:a.avatar_url,a});}});
-    [...feed].sort((x,y)=>y.visits-x.visits).forEach(r=>{if(!seenU[r.username]&&rows.length<30){seenU[r.username]=1;rows.push(r);}});
-    if(!rows.length){crBox.replaceChildren();return;}
-    crBox.replaceChildren(h('h2',{class:'sec'},'Creators'),h('p',{class:'sec-sub'},act.length?'A glowing ring means they are live right now. Tap to join.':'Rings light up when a creator goes live, watches a video or plays music.'),
-      h('div',{class:'creators'},rows.map(r=>{const a=r.a,u={avatar_url:r.avatar_url,display_name:r.display_name,username:r.username};
-        return h('button',{class:'creator'+(a?' live':''),title:a?(a.label||''):'','aria-label':'@'+r.username+(a?', '+KIND[a.kind].toLowerCase()+' now: '+a.label:''),onclick:()=>go(a&&a.kind==='space'?'#/space/'+a.target:'#/@'+r.username)},
-          h('span',{class:'ring'},avatarEl(u)),a?h('span',{class:'now '+a.kind},KIND[a.kind]):null,h('span',{class:'cn'},'@'+r.username),a?h('span',{class:'cdo '+a.kind},doing(a)):null);}))); };
-  const loadAct=async()=>{try{const r=await sb.rpc('ow_active_now');act=Array.isArray(r.data)?r.data:[];}catch(e){act=[];}drawCreators();};
-  loadAct();const actT=setInterval(()=>{if(document.hidden||!crBox.isConnected)return;loadAct();},30000);
+async function exploreView(){
+  const v=setView(false);drawNav('wall');let feed=[],trend=[],feat=[],cat=null;
   const FL=await appFlags();
-  const ps=FL.sip_paint===false?null:Spaces.paintSection();
-  const tapPS=sel=>()=>{const b=ps&&ps.querySelector(sel);if(b)b.click();};
-  const tile=(cls,ic,t,sub,on)=>h('button',{class:'dt '+cls,onclick:on},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub)));
-  const tiles=h('div',{class:'dt-grid'},ps?tile('paint','palette','Gist & Paint','Host or join',tapPS('.ent2.paint .ent2-go')):null,ps?tile('solo','brush','Solo painting','Your own pace',tapPS('.ent2.solo .ent2-go')):null,FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms',()=>go('#/spaces')):null,tile('battle','people','Room vs Room','Vote for a room',()=>go('#/battles')),FL.forum===true?tile('forum','topics','Forum','Topics and chats',()=>go('#/forum')):null);
-  /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
-  const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
-  /* search results come out right under the search box; the rest of the page hides while searching. The sponsored banner sits in the middle, between the picture cards and Creators. */
-  const mainBox=h('div',{class:'dsc-main'},arenaHost,tiles,OWPortrait.card(),ps?photoArtCard(startPhotoArt):null,adHost,crBox,h('div',{class:'dsc-ps'},ps));
+  const chips=h('div',{class:'scrollx'}),sec=h('div',{class:'xp-sec'}),sr=h('div'),qi=h('input',{type:'search',class:'xp-input',placeholder:'Search rooms and creators','aria-label':'Search',maxlength:'60',autocomplete:'off'});let qv='',qt=null,qn=0;
   const codeRow=joinCodeRow();
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Walls, paintings and creators.'),qi,sr,mainBox,sec));
-  try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
-  App.teardown=()=>{OWAds.stop();clearInterval(actT);};
-  const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;
-    if(q.length<2){sr.replaceChildren();sec.style.display='';mainBox.style.display='';return;}
-    sec.style.display='none';mainBox.style.display='none';
-    const pool=[...feat,...trend,...feed],seenR={},hit=pool.filter(r=>!seenR[r.id||r.username+r.name]&&(seenR[r.id||r.username+r.name]=1)&&([r.name,r.username,r.display_name].join(' ').toLowerCase().includes(q)));
-    const [sp,tp]=await Promise.all([Promise.resolve(null),FL.forum!==true?null:OWForum.search(q)]);if(my!==qn)return;
-    sr.replaceChildren(...[sp,tp,h('h2',{class:'sec'},hit.length?'Results for \u201c'+qv.trim()+'\u201d':(tp?'No rooms match \u201c':'No rooms match \u201c')+qv.trim()+'\u201d'),hit.length?h('div',{class:'ex-grid',style:{background:'none'}},hit.map(roomPiece)):h('p',{class:'f-hint',style:{padding:'0 18px'}},'Try another word, or pick an interest above.')].filter(Boolean));};
-  qi.addEventListener('input',()=>{qv=qi.value;clearTimeout(qt);qt=setTimeout(searchRun,300);});
   const ok=r=>!cat||(r.categories||[]).includes(cat);
   const tcard=r=>{return h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));};
   /* interests: tap one to show only rooms about it */
@@ -227,8 +216,43 @@ async function discoverView(){
       t.length?[h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
       rows.length?[h('h2',{class:'sec'},'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null].flat().filter(Boolean));
   };
-  sec.replaceChildren(codeRow,spinner());OWAds.banner(adHost,null);
-  try{[feed,trend,feat]=await Promise.all([Store.feed(50,0,WALL_SEED),Store.trending(10).catch(()=>[]),Store.featured().catch(()=>[])]);paint();drawCreators();}catch(e){sec.replaceChildren(empty('Could not load rooms',friendlyError(e)));}
+  v.append(h('div',{class:'xp-head'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/wall')},icon('back')),h('div',{class:'xp-field'},icon('search'),qi)),sr,sec);
+  const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;
+    if(q.length<2){sr.replaceChildren();sec.style.display='';return;}
+    sec.style.display='none';
+    const pool=[...feat,...trend,...feed],seenR={},hit=pool.filter(r=>!seenR[r.id||r.username+r.name]&&(seenR[r.id||r.username+r.name]=1)&&([r.name,r.username,r.display_name].join(' ').toLowerCase().includes(q)));
+    const [sp,tp]=await Promise.all([Promise.resolve(null),FL.forum!==true?null:OWForum.search(q)]);if(my!==qn)return;
+    sr.replaceChildren(...[sp,tp,h('h2',{class:'sec'},hit.length?'Results for \u201c'+qv.trim()+'\u201d':(tp?'No rooms match \u201c':'No rooms match \u201c')+qv.trim()+'\u201d'),hit.length?h('div',{class:'ex-grid',style:{background:'none'}},hit.map(roomPiece)):h('p',{class:'f-hint',style:{padding:'0 18px'}},'Try another word, or pick an interest above.')].filter(Boolean));};
+  qi.addEventListener('input',()=>{qv=qi.value;clearTimeout(qt);qt=setTimeout(searchRun,300);});
+  setTimeout(()=>{try{qi.focus({preventScroll:true});}catch(e){}},250);
+  sec.replaceChildren(spinner());
+  try{[feed,trend,feat]=await Promise.all([Store.feed(50,0,WALL_SEED),Store.trending(10).catch(()=>[]),Store.featured().catch(()=>[])]);paint();}catch(e){sec.replaceChildren(empty('Could not load rooms',friendlyError(e)));}
+}
+async function discoverView(){
+  const v=setView(false);drawNav('discover');
+  const arenaHost=h('div',{class:'arena-host'}),adHost=h('div',{class:'ad-host'}),trendHost=h('div',{class:'dsc-trend'});
+  const FL=await appFlags();
+  const so=FL.sip_paint===false?null:Spaces.soloBlock();
+  const tapSolo=()=>{const b=so&&so.querySelector('.ent2-go');if(b)b.click();};
+  const tile=(cls,ic,t,sub,act,on)=>h('div',{class:'dt '+cls,onclick:on,role:'button',tabindex:'0'},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub)),h('button',{class:'dt-go',onclick:e=>{e.stopPropagation();on();}},act));
+  const tiles=h('div',{class:'dt-grid'},
+    so?tile('paint','palette','Gist & Paint','Paint one picture with friends, then hang it on your wall','Take action',()=>go('#/gist')):null,
+    so?tile('solo','brush','Solo painting','Paint on your own and continue any time','Take action',tapSolo):null,
+    FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms with speakers and listeners','Take action',()=>go('#/spaces')):null,
+    tile('battle','people','Room vs Room','Two rooms side by side, the audience votes','Take action',()=>go('#/battles')),
+    FL.forum===true?tile('forum','topics','Forum','Topics and chats','Take action',()=>go('#/forum')):null);
+  const startPhotoArt=()=>{if(!so)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapSolo();};
+  const mainBox=h('div',{class:'dsc-main'},adHost,trendHost,arenaHost,tiles,OWPortrait.card(),so?photoArtCard(startPhotoArt):null,h('div',{class:'dsc-ps'},so));
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Join a session, paint, or watch rooms compete.'),mainBox));
+  try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
+  Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'ex-grid',style:{background:'none'}},tr.map(roomPiece)));}).catch(()=>{});
+  App.teardown=()=>{OWAds.stop();};
+  OWAds.banner(adHost,null);
+}
+async function gistView(){
+  const v=setView(false);drawNav('discover');const FL=await appFlags();
+  const ps=FL.sip_paint===false?null:Spaces.paintSection({solo:false});
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Gist & Paint')),themeButton('dsc-ic')),h('p',{class:'tag'},'Host a session or join one to paint with friends.'),h('div',{class:'dsc-main'},ps||empty('Gist & Paint is paused','Please check back soon.'))));
 }
 /* ---------- ME ---------- */
 function interestSheet(room,done){
@@ -285,6 +309,7 @@ function settingsSheet(){
         h('button',{class:'btn ghost block',onclick:c},'Keep my account'));
     });
     body.append(h('div',{class:'list'},
+      (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),
       h('button',{onclick:()=>msg('suggestion','Suggestion','What would make OpenWalls better?')},icon('sliders'),h('span',{class:'grow'},'Suggestions')),
       h('button',{onclick:()=>msg('complaint','Complaint','Tell us what went wrong')},icon('lock'),h('span',{class:'grow'},'Complaint')),
       h('button',{onclick:()=>{close();OWPlans.mySheet();}},icon('star'),h('span',{class:'grow'},'My Gist & Paint Plan')),
@@ -310,10 +335,8 @@ async function meView(){
       updRow(),
       h('button',{onclick:()=>OWPlans.walletSheet()},icon('star'),h('span',{class:'grow'},'My wallet')),
       h('button',{onclick:()=>OWPaint.myArtworks()},icon('cam'),h('span',{class:'grow'},'My artworks')),
-      h('button',{onclick:()=>OWPortrait.mine()},icon('frame'),h('span',{class:'grow'},'My portraits and photo artworks')),
       h('button',{onclick:()=>go('#/ads')},icon('megaphone'),h('span',{class:'grow'},'Advertise on OpenWalls')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
-      (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
       h('button',{onclick:()=>{location.href='privacy.html';}},icon('lock'),h('span',{class:'grow'},'Privacy Policy')),
       h('button',{onclick:()=>{location.href='terms.html';}},icon('frame'),h('span',{class:'grow'},'Terms of Service')),
@@ -877,7 +900,8 @@ function route(){
   if(hs==='arena-history')return OWArenaGallery.history();
   if(hs==='arena'||hs.startsWith('arena/'))return OWArena.view(hs.slice(6));
   if(hs==='plans')return OWPlans.pricingPage();
-  if(hs==='paint'){history.replaceState(null,'','#/discover');return discoverView();}
+  if(hs==='paint'||hs==='gist')return gistView();
+  if(hs==='explore')return exploreView();
   if(hs==='battles')return OWBattle.list();
   if(hs.startsWith('battle/'))return OWBattle.view(hs.slice(7));
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));

@@ -547,7 +547,7 @@ function soloBlock(){
   wrap.append(h('div',{class:'ent2 solo gp-banner'},h('span',{class:'ent2-ic'},icon('brush')),h('span',{class:'ent2-tx'},h('b',null,'Solo painting'),h('span',null,'Paint on your own and continue any time')),h('button',{class:'ent2-go',onclick:start},'Start')),list);
   load();return wrap;
 }
-function paintSection(){
+function paintSection(o){o=o||{};
   const list=h('div',{class:'sp-list'},spinner()),inviteBox=h('div',{class:'gp-inv'});
   const liveH=h('h3',{class:'gp-h'},'Live now'),schCnt=h('span',{class:'gp-cnt calm'},'0'),schLink=h('button',{class:'sc-link',onclick:()=>go('#/scheduled')},icon('bell'),h('span',null,'Scheduled sessions'),schCnt,h('i',{class:'sc-arr'},'\u203a'));
   const el=h('div',{class:'gp-sec'},
@@ -558,7 +558,7 @@ function paintSection(){
         let sid=null;try{sid=await rpc('space_join_by_code',{p_code:c});}catch(e){toast(friendlyError(e),'err');return;}
         if(!sid){toast('That code did not match a live private session','err');return;}go('#/space/'+sid);});
       jb.onclick=run;inp.addEventListener('keydown',e=>{if(e.key==='Enter')run();});return h('div',{class:'code-row'},inp,jb);})(),
-    inviteBox,liveH,list,schLink,soloBlock());
+    inviteBox,liveH,list,schLink,o.solo===false?null:soloBlock());
   const pc=r=>{const hs=r.host&&typeof r.host==='object'?r.host:null,n=(r.speakers||0)+(r.listeners||0);
     return h('button',{class:'pn-card',onclick:()=>go('#/space/'+r.id)},
       h('div',{class:'pn-art'},h('span',{class:'pn-live'},h('i'),'LIVE'),h('span',{class:'pn-ic'},icon('palette')),h('span',{class:'pn-n'},icon('people'),String(n||1)+' in the room'),r.started_at?h('span',{class:'pn-left'},'\u23f1 '+leftTxt(r.started_at,r.minutes)):null),
@@ -586,5 +586,5 @@ function paintSection(){
 /* the old Gist & Paint page is gone: send people to Discover */
 function paintPage(){history.replaceState(null,'','#/discover');return null;}
 function paintHub(){go('#/discover');}
-return{discover,room,createSheet,paintHub,paintPage,paintSection,scheduledPage,Voice:Audio,fn};
+return{discover,room,createSheet,paintHub,paintPage,paintSection,soloBlock,scheduledPage,Voice:Audio,fn};
 })();
