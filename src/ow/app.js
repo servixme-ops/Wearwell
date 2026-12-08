@@ -195,7 +195,7 @@ async function discoverView(){
   const ps=FL.sip_paint===false?null:Spaces.paintSection();
   const tapPS=sel=>()=>{const b=ps&&ps.querySelector(sel);if(b)b.click();};
   const tile=(cls,ic,t,sub,on)=>h('button',{class:'dt '+cls,onclick:on},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub)));
-  const tiles=h('div',{class:'dt-grid'},ps?tile('paint','palette','Gist & Paint','Host or join',tapPS('.ent2.paint .ent2-go')):null,ps?tile('solo','brush','Solo painting','Your own pace',tapPS('.ent2.solo .ent2-go')):null,FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms',()=>go('#/spaces')):null,FL.forum===true?tile('forum','topics','Forum','Topics and chats',()=>go('#/forum')):null);
+  const tiles=h('div',{class:'dt-grid'},ps?tile('paint','palette','Gist & Paint','Host or join',tapPS('.ent2.paint .ent2-go')):null,ps?tile('solo','brush','Solo painting','Your own pace',tapPS('.ent2.solo .ent2-go')):null,FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms',()=>go('#/spaces')):null,tile('battle','people','Room vs Room','Vote for a room',()=>go('#/battles')),FL.forum===true?tile('forum','topics','Forum','Topics and chats',()=>go('#/forum')):null);
   /* tapping the sample opens a new solo painting and takes you straight to Photo to artwork inside it */
   const startPhotoArt=()=>{if(!ps)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapPS('.ent2.solo .ent2-go')();};
   /* search results come out right under the search box; the rest of the page hides while searching. The sponsored banner sits in the middle, between the picture cards and Creators. */
@@ -878,6 +878,8 @@ function route(){
   if(hs==='arena'||hs.startsWith('arena/'))return OWArena.view(hs.slice(6));
   if(hs==='plans')return OWPlans.pricingPage();
   if(hs==='paint'){history.replaceState(null,'','#/discover');return discoverView();}
+  if(hs==='battles')return OWBattle.list();
+  if(hs.startsWith('battle/'))return OWBattle.view(hs.slice(7));
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
   if(hs==='forum'||hs.startsWith('forum/')||hs.startsWith('topic/')){appFlags().then(F=>{if(F.forum!==true){history.replaceState(null,'','#/discover');return discoverView();}return hs==='forum'?OWForum.boardView(null):hs.startsWith('forum/')?OWForum.boardView(hs.slice(6)):OWForum.topicView(hs.slice(6));});return;}
   if(hs==='forum')return OWForum.boardView(null);
