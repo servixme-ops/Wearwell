@@ -254,12 +254,12 @@ async function soloView(){
   const v=setView(false);drawNav('discover');const FL=await appFlags();
   const so=FL.sip_paint===false?null:Spaces.soloBlock();
   if(so&&sessionStorage.getItem('ow_pa_go')){setTimeout(()=>{const b=so.querySelector('.ent2-go');if(b)b.click();},300);}
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Solo painting')),themeButton('dsc-ic')),h('p',{class:'tag'},'Just you and a canvas. Your painting is saved as you go.'),h('div',{class:'dsc-main solo-pg'},so||empty('Solo painting is paused','Please check back soon.'))));
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/discover')},icon('back')),h('div',{class:'brand'},h('b',null,'Solo painting'))),themeButton('dsc-ic')),h('p',{class:'tag'},'Just you and a canvas. Your painting is saved as you go.'),h('div',{class:'dsc-main solo-pg'},so||empty('Solo painting is paused','Please check back soon.'))));
 }
 async function gistView(){
   const v=setView(false);drawNav('discover');const FL=await appFlags();
   const ps=FL.sip_paint===false?null:Spaces.paintSection({solo:false});
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Gist & Paint')),themeButton('dsc-ic')),h('p',{class:'tag'},'Host a session or join one to paint with friends.'),h('div',{class:'dsc-main'},ps||empty('Gist & Paint is paused','Please check back soon.'))));
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/discover')},icon('back')),h('div',{class:'brand'},h('b',null,'Gist & Paint'))),themeButton('dsc-ic')),h('p',{class:'tag'},'Host a session or join one to paint with friends.'),h('div',{class:'dsc-main'},ps||empty('Gist & Paint is paused','Please check back soon.'))));
 }
 /* ---------- ME ---------- */
 function interestSheet(room,done){
