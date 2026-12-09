@@ -120,9 +120,9 @@ class OWRoom{
   snapshotCard(w,h,q){
     const r=this.r,c=this.cam;r.setSize(w,h,false);c.aspect=w/h;c.fov=40;c.updateProjectionMatrix();this.setCam(0,.2,12);
     const xs=this.items.filter(i=>i.kind!=='decor'&&i.type!=='rug'&&i.type!=='rug_round'&&(+i.z||0)<-1.4&&Math.abs(+i.x||0)<3).map(i=>+i.x||0);
-    let fx=xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;fx=Math.max(-this.W/4,Math.min(this.W/4,fx));
+    let fx=0;
     const fy=this.H*.37,fz=-this.D/2+1.9,d=this.H*1.28/2/Math.tan(20*Math.PI/180);
-    c.position.set(fx+.3,fy+.45,fz+d);c.lookAt(fx,fy,fz);
+    c.position.set(fx,fy+.45,fz+d);c.lookAt(fx,fy,fz);
     r.shadowMap.needsUpdate=true;r.render(this.scene,c);return this.canvas.toDataURL('image/jpeg',q||.82);}
   /* ----- items ----- */
   mount(it){
