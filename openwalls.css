@@ -1120,3 +1120,9 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .rcard.ad-piece .rc-img .rc-shot.ph{display:grid;place-items:center;padding:14px;text-align:center;background:linear-gradient(135deg,#ffd9b8,#cbbcff);color:#1d1a2b;font:800 18px var(--disp)}
 .rc-v.ad-go{font-weight:800;color:inherit;opacity:.9}.rcard.ad-piece .ad-logo{width:28px;height:28px;border-radius:50%}
 .dt.battle{background:linear-gradient(150deg,#0ea5a4,#2563eb);color:#fff}.dt.battle .dt-ic{background:rgba(255,255,255,.22);color:#fff}.dt.battle b,.dt.battle .dt-tx>span:not(.dt-go){color:#fff}
+
+.bt-wait{display:grid;gap:2px;width:100%}.bt-wait b{font:800 15px var(--disp);color:#fff}.bt-wait span{font-size:12.5px;line-height:1.4;opacity:.8}
+.bt-acts{display:flex;gap:8px;flex-wrap:wrap;width:100%}.bt-acts .btn{flex:1;min-width:0;white-space:nowrap}
+.ent2-go{color:#1d1a2b}
+.pad .ar{background:#fff;color:#1d1a2b}.pad .ar:active{background:var(--coral);color:#fff}
+.room .empty-state h4{color:#1d1a2b}.room .empty-state p{color:#5a5670}
