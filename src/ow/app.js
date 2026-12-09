@@ -637,10 +637,6 @@ async function editorView(){
         acts.append(h('button',{class:'btn',onclick:()=>{box.style.display=box.style.display==='none'?'':'none';}},'Adjust picture'),box);}
       const fr=h('div',{class:'chips'});const pf=()=>fr.replaceChildren(...Object.entries(OW.FRAMES).map(([k,l])=>h('button',{class:'chip'+((it.frame||'none')===k?' on':''),onclick:()=>{R.update(it.id,{frame:k});pf();}},l)));pf();acts.append(fr);}
     if(it.type==='neon'||it.type==='curtains'||/^led_/.test(it.type)||it.kind==='furniture'&&def.col){const cols=['#ff3d81','#3ddc97','#ffd23f','#6c4bff','#ff5a3c','#2d7bff','#c4532d','#2f6b4f','#d9a441','#e8d5b9','#1c1f2e','#f4f1ea'];const sw=h('div',{class:'swatches'});const pc=()=>sw.replaceChildren(...cols.map(c=>h('button',{class:'sw'+((it.color||def.col)===c?' on':''),style:{background:c},'aria-label':'Colour '+c,onclick:()=>{R.update(it.id,{color:c});pc();}})));pc();acts.append(sw);}
-    if(it.type==='jersey_stand'){const tx=h('input',{type:'text',maxlength:'12',placeholder:'Name on jersey',value:(it.props&&it.props.jtxt)||'',style:{width:'100%'}}),nm=h('input',{type:'text',inputmode:'numeric',maxlength:'3',placeholder:'Number',value:(it.props&&it.props.jnum)||'',style:{width:'100%'}});
-      const ap=()=>R.update(it.id,{props:Object.assign({},it.props,{jtxt:tx.value.trim(),jnum:nm.value.trim()})});tx.addEventListener('change',ap);nm.addEventListener('change',ap);
-      const ci=h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(it.color||'')?it.color:(def.col||'#2f9e44'),style:{width:'100%',height:'42px',border:'0',background:'none'}});ci.addEventListener('change',()=>R.update(it.id,{color:ci.value}));
-      acts.append(h('div',{class:'rows'},h('label',null,'Name on jersey'),tx,h('label',null,'Number'),nm,h('button',{class:'btn coral',onclick:ap},'Apply name and number'),h('label',null,'Jersey colour (any)'),ci));}
     if(it.type==='collage'){acts.append(h('button',{class:'btn',onclick:async()=>{const have=((it.props&&it.props.images)||[]).length;if(have>=6){toast('The board holds 6 photos');return;}const fs=await pickFiles('image/jpeg,image/png,image/webp',6-have);if(!fs||!fs.length)return;await guard(null,async()=>{toast('Uploading…');const out=[...((it.props&&it.props.images)||[])];for(const f of fs.slice(0,6-have)){const up=await Store.uploadPicture(f);out.push(up.path);}R.update(it.id,{props:Object.assign({},it.props,{images:out})});});}},icon('image'),'Add photos'),((it.props&&it.props.images)||[]).length?h('button',{class:'btn',onclick:()=>R.update(it.id,{props:Object.assign({},it.props,{images:[]})})},'Clear photos'):null);}
     const ib=(ic,label,fn,cls)=>h('button',{class:'icon-btn'+(cls?' '+cls:''),'aria-label':label,title:label,onclick:fn},icon(ic));
     const hdr=h('div',{class:'ph'},h('b',null,def.name),
@@ -675,6 +671,7 @@ async function editorView(){
   }
   function detailCfg(it,def){
     const t=it.type,C={link:false,tl:'Title',dl:'Description',tp:'Title',dp:'Tell visitors about it',lh:'',lp:'https://\u2026',sheet:'Details'};
+    if(t==='jersey_stand')return Object.assign(C,{jersey:true,desc:false,tl:'Name on jersey',tp:'Name on jersey',sheet:'Edit jersey'});
     if(t==='neon')return Object.assign(C,{tl:'Sign text',tp:'Text on the sign',desc:false,sheet:'Edit sign'});
     if(t==='noticeboard')return Object.assign(C,{tl:'Heading',tp:'Notice board',dl:'Notes',dp:'One note per line',sheet:'Edit notice board'});
     if(t==='speaker')return Object.assign(C,{link:true,tl:'Playlist or vibe',tp:'Playlist or vibe',dp:'What visitors will hear',lh:'Paste a YouTube, Spotify, SoundCloud or Audiomack link. It plays right inside the room.',lp:'Music link',sheet:'Speaker'});
@@ -682,16 +679,28 @@ async function editorView(){
     if(t==='record_player')return Object.assign(C,{link:true,tl:'Song or album',tp:'Song or album',dp:'Artist, and why it matters to you',lh:'Paste a Spotify, Apple Music, YouTube or SoundCloud link to play it.',lp:'Music link',sheet:'Record player'});
     if(t==='laptop')return Object.assign(C,{link:true,tl:'Project or site name',tp:'Project or site name',dp:'What visitors will find',lh:'Visitors who tap the laptop can open this link.',lp:'Your site or project link',sheet:'Laptop'});
     if(t==='book_stack')return Object.assign(C,{link:true,tl:'Book title',tp:'Book title',dp:'Author, and what you thought',lh:'Add a link to read or buy the book.',lp:'Link to read or buy',sheet:'Books'});
-    if(it.kind==='decor'&&def.img)return Object.assign(C,{link:true,tl:'Title of the picture',tp:'Title',dl:'About this picture',dp:'What it is about',lh:'Optional. Tapping the picture can open your shop, page or video.',lp:'Optional link',sheet:'Picture details'});
+    if(it.kind==='decor'&&def.img)return Object.assign(C,{link:true,tl:'Title of the picture',tp:'Title',dl:'About this picture',dp:'What it is about',lh:'Tapping the picture opens the link you add.',lp:'Optional link',sheet:'Picture details'});
     return Object.assign(C,{sheet:'Edit '+(def.name||'item').toLowerCase()});
   }
   function detailsSheet(it,def){
     const C=detailCfg(it,def);
+    if(C.jersey)return jerseySheet(it);
     sheet(C.sheet,(body,close)=>{
       const ti=h('input',{type:'text',maxlength:'80',value:it.title||'',placeholder:C.tp}),
         ds=h('textarea',{maxlength:'500',placeholder:C.dp}),li=h('input',{type:'url',maxlength:'500',value:it.link||'',placeholder:C.lp});ds.value=it.description||'';
       body.append(field(C.tl,ti),C.desc===false?null:field(C.dl,ds),C.link?field('Link',li,C.lh):null,
         h('button',{class:'btn primary block',onclick:()=>{let l=C.link?li.value.trim():(it.link||'');if(C.link&&l&&!safeUrl(l)){const s2=safeUrl('https://'+l);if(!s2){toast('That link does not look right','err');return;}l=s2;}R.update(it.id,{title:ti.value.trim()||null,description:C.desc===false?(it.description||null):(ds.value.trim()||null),link:l||null});close();}},'Save'));
+    });
+  }
+  function jerseySheet(it){
+    sheet('Edit jersey',(body,close)=>{
+      const pr=it.props||{};
+      const tx=h('input',{type:'text',maxlength:'12',placeholder:'OPENWALLS',value:pr.jtxt||''}),nm=h('input',{type:'text',inputmode:'numeric',maxlength:'3',placeholder:'10',value:pr.jnum||''});
+      const col=/^#[0-9a-f]{6}$/i.test(it.color||'')?it.color:'#2f9e44';let cur=col;
+      const ci=h('input',{type:'color',value:col,style:{width:'100%',height:'46px',border:'0',background:'none',padding:'0'}});ci.addEventListener('input',()=>{cur=ci.value;});
+      const cols=['#d62828','#2f9e44','#2d7bff','#ffd23f','#ff7a1a','#6c4bff','#ff3d81','#1c1f2e','#f4f1ea'],sw=h('div',{class:'swatches'},cols.map(c=>h('button',{class:'sw',style:{background:c},'aria-label':'Colour '+c,onclick:()=>{cur=c;ci.value=c;}})));
+      body.append(field('Name on jersey',tx),field('Number',nm),h('div',{class:'field'},h('label',null,'Jersey colour'),sw,ci),
+        h('button',{class:'btn primary block',onclick:()=>{R.update(it.id,{color:cur,props:Object.assign({},it.props,{jtxt:tx.value.trim(),jnum:nm.value.trim()})});close();}},'Save'));
     });
   }
   if(fresh)save();

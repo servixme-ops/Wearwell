@@ -53,7 +53,7 @@ async function view(id){
     }catch(e){audB.textContent='🎧 Audio';toast(e.message||'Could not join the audio.','err');}
   }
 
-  const Rs={a:null,b:null},loaded={a:null,b:null},rot={a:0,b:0},touched={a:false,b:false};paneA.addEventListener('pointerdown',()=>{touched.a=true;},true);paneB.addEventListener('pointerdown',()=>{touched.b=true;},true);let D=null,alive=true,iv=0,spin=0;
+  const Rs={a:null,b:null},loaded={a:null,b:null},rot={a:0,b:0},touched={a:false,b:false};paneA.addEventListener('pointerdown',()=>{touched.a=true;},true);paneB.addEventListener('pointerdown',()=>{touched.b=true;},true);let D=null,alive=true,iv=0,spin=0,MI=null;
   const lab=(who_,votes,sd)=>h('div',{class:'bt-lab'},avatarEl(who_||{username:'?'},'sm'),h('b',null,who_?who(who_):'Waiting for a challenger'),h('span',{class:'bt-v'},String(votes||0)+' votes'));
   async function mount(sd,p){
     if(!p||loaded[sd]===p.id)return;loaded[sd]=p.id;const pane=sd==='a'?paneA:paneB;
@@ -64,6 +64,15 @@ async function view(id){
       const R=new OWRoom(pane,{edit:false});R.load(d.room,d.items);Rs[sd]=R;
       try{R.setCam(sd==='a'?-.5:.5,.5,R.fitDist()*.85);}catch(e){}
     }catch(e){pane.replaceChildren(h('div',{class:'bt-empty'},friendlyError(e)));}
+  }
+  function inviteSheet(){
+    sheet('Invite a challenger',(body)=>{
+      const inp=h('input',{type:'text',placeholder:'Search by username',maxlength:'30',autocapitalize:'off',autocomplete:'off'}),res=h('div',{class:'list'}),sent=h('div',{class:'list',style:{marginTop:'12px'}});
+      const loadSent=async()=>{try{const rows=await rpc('battle_invites_of',{p_battle:id});const els=[];if(rows&&rows.length){els.push(h('p',{class:'f-hint'},'Invites sent'));rows.forEach(x=>els.push(h('div',{style:{display:'flex',justifyContent:'space-between',padding:'8px 4px'}},h('span',null,'@'+x.username),h('b',null,x.status==='accepted'?'Accepted':x.status==='declined'?'Declined':'Waiting'))));}sent.replaceChildren(...els);}catch(e){}};
+      let tm=0;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim().replace(/^@/,'');if(q.length<2){res.replaceChildren();return;}
+        try{const rows=await rpc('battle_find_user',{p_q:q});res.replaceChildren(...(rows&&rows.length?rows.map(u=>h('button',{onclick:e=>guard(e.currentTarget,async()=>{try{await rpc('battle_invite',{p_battle:id,p_username:u.username});toast('Invite sent to @'+u.username,'ok');inp.value='';res.replaceChildren();loadSent();}catch(er){toast(friendlyError(er),'err');}})},avatarEl(u,'sm'),h('span',{class:'grow'},'@'+u.username,u.display_name?' · '+u.display_name:''),h('b',null,'Invite'))):[h('p',{class:'f-hint',style:{padding:'8px 4px'}},'No one with an open room matches that username.')]));}catch(er){res.replaceChildren(h('p',{class:'f-hint'},friendlyError(er)));}},300);});
+      body.append(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Type a username. The person gets an invite and joins only after they accept.'),inp,res,sent);loadSent();setTimeout(()=>inp.focus(),200);
+    });
   }
   function extBtn(){const kobo=D.price_kobo||300000,naira='₦'+(kobo/100).toLocaleString();
     return h('button',{class:'btn light small bt-ext',onclick:e=>guard(e.currentTarget,async()=>{
@@ -81,7 +90,8 @@ async function view(id){
     bar.replaceChildren();
     if(D.status==='open'){
       if(D.i_host&&!D.extended)bar.append(extBtn());
-      if(D.i_host)bar.append(h('div',{class:'bt-wait'},h('b',null,'Waiting for a challenger'),h('span',null,'Send this link to another host. They open it and tap \u201cJoin with my room\u201d.')),h('div',{class:'bt-acts'},h('button',{class:'btn coral',onclick:()=>{const u=location.href,tx='Join my Room vs Room battle on OpenWalls: '+D.title;if(navigator.share)navigator.share({title:D.title,text:tx,url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(tx+' '+u);toast('Invite copied');}}},'Invite a challenger'),h('button',{class:'btn light',onclick:()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href);toast('Link copied');}},'Copy link'),h('button',{class:'btn',onclick:async()=>{try{await rpc('battle_end',{p_battle:id});}catch(e){}go('#/battles');}},'Cancel')));
+      if(D.i_host)bar.append(h('div',{class:'bt-wait'},h('b',null,'Waiting for a challenger'),h('span',null,'Invite a host by username. They must accept before their room joins.')),h('div',{class:'bt-acts'},h('button',{class:'btn coral',onclick:inviteSheet},'Invite a challenger'),h('button',{class:'btn',onclick:async()=>{try{await rpc('battle_end',{p_battle:id});}catch(e){}go('#/battles');}},'Cancel')));
+      else if(MI&&MI.status==='pending')bar.append(h('div',{class:'bt-wait'},h('b',null,'@'+MI.by+' invited you'),h('span',null,'Accept to join this battle with your open room.')),h('div',{class:'bt-acts'},h('button',{class:'btn coral',onclick:e=>guard(e.currentTarget,async()=>{try{await rpc('battle_invite_respond',{p_battle:id,p_accept:true});MI=null;refresh();}catch(er){toast(friendlyError(er),'err');}})},'Accept'),h('button',{class:'btn',onclick:e=>guard(e.currentTarget,async()=>{try{await rpc('battle_invite_respond',{p_battle:id,p_accept:false});MI=null;refresh();}catch(er){toast(friendlyError(er),'err');}})},'Decline')));
       else bar.append(h('button',{class:'btn coral block',onclick:e=>guard(e.currentTarget,async()=>{if(!needAuth('Sign in to join this battle'))return;try{await rpc('battle_join',{p_battle:id});refresh();}catch(er){toast(friendlyError(er),'err');}})},'Join with my room'));
     }else if(live){
       if(D.i_host&&!D.extended)bar.append(extBtn());
@@ -91,7 +101,7 @@ async function view(id){
       const w=va===vb?'It is a tie':'@'+(va>vb?D.a:D.b).username+' wins';bar.append(h('b',{class:'bt-win'},tot?w:'No votes were cast'),h('button',{class:'btn',onclick:()=>go('#/battles')},'More battles'));
     }
   }
-  async function refresh(){try{const d=await rpc('battle_get',{p_battle:id});if(!alive)return;if(!d){v.replaceChildren(empty('Battle not found','It may have ended.',h('button',{class:'btn',onclick:()=>go('#/battles')},'Back')));return;}D=d;paint();}catch(e){}}
+  async function refresh(){try{const d=await rpc('battle_get',{p_battle:id});if(!alive)return;try{if(Auth.user&&d&&d.status==='open'&&!d.i_host)MI=await rpc('battle_my_invite',{p_battle:id});}catch(e){}if(!d){v.replaceChildren(empty('Battle not found','It may have ended.',h('button',{class:'btn',onclick:()=>go('#/battles')},'Back')));return;}D=d;paint();}catch(e){}}
   await refresh();pollChat();
   const ct=setInterval(()=>{if(v.isConnected)pollChat();},3000);
   iv=setInterval(()=>{if(!v.isConnected){return;}refresh();if(D&&D.status==='live')clock.textContent=left(D.ends_at);},3000);
