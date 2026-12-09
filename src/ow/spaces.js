@@ -216,7 +216,7 @@ async function room(id){
     const want=onStage();
     if(!want&&audio.micOn){try{await audio.mic(false);}catch(e){}}
     if(want&&!audio.canPublish){if(lastRole!==role()){lastRole=role();await reconnect();}return;}
-    if(want&&!paintMode()&&!audio.micOn&&!micErr&&lastRole!=='mic-'+role()&&!(me()&&me().muted)){lastRole='mic-'+role();try{await audio.mic(true);}catch(e){micErr=e.message;if(e.message==='mic-denied'||e.message==='mic-missing')micSheet(e.message);}}
+    /* every space starts with the mic muted: you tap the mic yourself when you want to speak */
     if(me()&&me().muted&&audio.micOn){try{await audio.mic(false);}catch(e){}}
     paintBar();paintStage();
   }
