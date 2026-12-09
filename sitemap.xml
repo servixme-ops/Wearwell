@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://openwalls.app/</loc></url>
-<url><loc>https://openwalls.app/art-arena/</loc></url>
-<url><loc>https://openwalls.app/photo-to-portrait/</loc></url>
-<url><loc>https://openwalls.app/photo-to-artwork/</loc></url>
-<url><loc>https://openwalls.app/3d-rooms/</loc></url>
-<url><loc>https://openwalls.app/paint-together/</loc></url>
-<url><loc>https://openwalls.app/privacy.html</loc></url>
-<url><loc>https://openwalls.app/terms.html</loc></url>
+<url><loc>https://openwalls.app/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/art-arena/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/photo-to-portrait/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/photo-to-artwork/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/3d-rooms/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/paint-together/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/room-vs-room/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/football-room/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/fashion-room/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/music-room/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/anime-room/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/privacy.html</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://openwalls.app/terms.html</loc><lastmod>2026-12-09</lastmod></url>
 </urlset>
