@@ -91,9 +91,9 @@ function card(){
     h('div',{class:'pr-card-tx'},h('b',null,'Photo to portrait'),h('span',null,'Your own face, painted complete in Afrocentric Retro-Pop style. Download it.'),h('span',{class:'pr-card-go'},'Make my portrait')));
 }
 /* Me page: every finished portrait and studio photo artwork the person has made, to look at again and download */
-function mine(){
+function mine(which){
   if(!Auth.user){authSheet('signin','Sign in to see your pictures');return;}
-  sheet('My portraits and photo artworks',(body)=>{
+  sheet(which==='portraits'?'My portraits':which==='photo'?'Photo artworks':'My portraits and photo artworks',(body)=>{
     body.append(spinner());
     const remove=async(table,id,path)=>{
       if(!(await confirmBox('Delete this picture?','It will be deleted for good. If a painting session uses it as its reference picture, that picture goes too.','Delete',true)))return;
@@ -111,12 +111,12 @@ function mine(){
       try{const [x,y]=await Promise.all([
         sb.from('portrait_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60),
         sb.from('photo_artworks').select('id,image_path,created_at').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(60)]);
-        a=(x&&x.data)||[];b=(y&&y.data)||[];}
+        a=which==='photo'?[]:((x&&x.data)||[]);b=which==='portraits'?[]:((y&&y.data)||[]);}
       catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
       const grid=(rows,table)=>h('div',{class:'pr-grid'},rows.map(r=>h('button',{class:'pr-th big',onclick:()=>show(table,r),'aria-label':'Open picture'},h('img',{src:publicUrl('room-images',r.image_path),alt:'',loading:'lazy'}))));
-      if(!a.length&&!b.length){body.replaceChildren(empty('Nothing here yet','Portraits and photo artworks you make show up here.',h('button',{class:'btn primary',onclick:()=>{open();}},'Make a portrait')));return;}
-      body.replaceChildren(...[a.length?h('div',{class:'f-label',style:{margin:'0 0 8px'}},'Portraits'):null,a.length?grid(a,'portrait_artworks'):null,
-        b.length?h('div',{class:'f-label',style:{margin:'16px 0 8px'}},'Photo artworks'):null,b.length?grid(b,'photo_artworks'):null].filter(Boolean));
+      if(!a.length&&!b.length){body.replaceChildren(empty('Nothing here yet',which==='photo'?'Photo artworks you make show up here.':'Portraits you make show up here.',h('button',{class:'btn primary',onclick:()=>{open();}},'Make a portrait')));return;}
+      body.replaceChildren(...[a.length&&!which?h('div',{class:'f-label',style:{margin:'0 0 8px'}},'Portraits'):null,a.length?grid(a,'portrait_artworks'):null,
+        b.length&&!which?h('div',{class:'f-label',style:{margin:'16px 0 8px'}},'Photo artworks'):null,b.length?grid(b,'photo_artworks'):null].filter(Boolean));
     };
     list();
   });
