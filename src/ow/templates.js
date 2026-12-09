@@ -12,6 +12,8 @@ function build(def){
   const acc={midnight:'#7b4dff',forest:'#3ddc97',sunset:'#ff7a1a',studio:'#ff7ab8',lagos:'#ffd23f'}[def.theme]||'#7b4dff';
   items.push(f(def.theme==='midnight'?'chandelier_ring':'pendant_globe',0,0.2));
   [[3.7,-3.2],[-3.7,-3.2],[3.8,2.2],[-3.8,2.2]].some(([x,z])=>free(x,z,1.0)&&items.push(f(def.theme==='studio'||def.theme==='lagos'?'fiddle_fig':'monstera',x,z)));
+  const pt={football:'sports_poster',sports:'sports_poster',basketball:'sports_poster',music:'music_poster',fashion:'fashion_poster',movies:'movie_poster',film:'movie_poster'}[def.key]||'poster';
+  [-2.7,2.7].forEach(x=>{if(!items.some(i=>i.kind==='decor'&&(i.wall||'back')==='back'&&Math.abs(i.x-x)<.9))items.push(d(OW.decor(pt)?pt:'poster','back',x,1.55));});
   if(!items.some(i=>i.type==='led_strip'))items.push(d('led_strip','back',0,2.75,{color:acc,width:2.4}));
   return{room:{size:'large',width:S.w,depth:S.d,height:S.h,theme:Object.assign({key:def.theme,hide:{window:true}},def.floor?{floor:def.floor}:{}),categories:[def.tag]},items};
 }
