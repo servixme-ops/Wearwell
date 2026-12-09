@@ -51,7 +51,13 @@ async function refreshUnread(){const n=await Store.unread();setAppBadge(n);if(n>
 setInterval(()=>{if(Auth.user&&!document.hidden)refreshUnread();},20000);
 async function create(){
   if(!Auth.user){authSheet('signup','Create an account to build your room');return;}
-  go('#/edit');
+  sheet('Create',(body,close)=>{
+    const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
+    body.append(h('div',{class:'cr-list'},
+      row('house','Personal room','Build or edit your own room',()=>go('#/edit')),
+      row('people','Community room','Start a room around an interest',()=>OWCommunity.createFlow()),
+      row('topics','Discussion','Start a topic for an interest',()=>go('#/forum'))));
+  });
 }
 
 /* ---------- sign in / account ---------- */
@@ -261,22 +267,15 @@ async function exploreView(){
 const tcard=r=>h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));
 async function discoverView(){
   const v=setView(false);drawNav('discover');
-  const arenaHost=h('div',{class:'arena-host'}),adHost=h('div',{class:'ad-host'}),trendHost=h('div',{class:'dsc-trend'});
-  const FL=await appFlags();
-  const so=FL.sip_paint===false?null:Spaces.soloBlock();
-  const tapSolo=()=>{const b=so&&so.querySelector('.ent2-go');if(b)b.click();};
-  const tile=(cls,ic,t,sub,act,on)=>h('button',{class:'dt '+cls,onclick:on},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub),h('span',{class:'dt-go'},act)));
-  const tiles=h('div',{class:'dt-grid'},
-    so?tile('paint','palette','Gist & Paint','Host or join','Open Gist & Paint',()=>go('#/gist')):null,
-    so?tile('solo','brush','Solo painting','Your own pace','Open Solo painting',()=>go('#/solo')):null,
-    FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms','Open Live Spaces',()=>go('#/spaces')):null,
-    tile('battle','people','Room vs Room','Vote for a room','Open Room vs Room',()=>go('#/battles')),
-    FL.forum===true?tile('forum','topics','Forum','Topics and chats','Open Forum',()=>go('#/forum')):null);
-  const startPhotoArt=()=>{if(!so)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}go('#/solo');};
-  const mainBox=h('div',{class:'dsc-main'},adHost,arenaHost,tiles,OWPortrait.card(),so?photoArtCard(startPhotoArt):null,trendHost);
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Join a session, paint, or watch rooms compete.'),mainBox));
-  try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
-  Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},tr.map(tcard)));}).catch(()=>{});
+  const adHost=h('div',{class:'ad-host'}),arenaHost=h('div',{class:'arena-host'}),commHost=h('div',{class:'dsc-comm'}),mineHost=h('div',{class:'dsc-mine'}),trendHost=h('div',{class:'dsc-trend'});
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Rooms')),h('div',{style:{display:'flex',gap:'8px',alignItems:'center'}},h('button',{class:'rbtn dsc-ic','aria-label':'Search rooms',onclick:()=>go('#/explore')},icon('search')),themeButton('dsc-ic'))),
+    h('p',{class:'tag'},'Explore community rooms and personal rooms.'),h('div',{class:'dsc-main'},adHost,arenaHost,mineHost,commHost,trendHost)));
+  try{OWArena.card().then(c=>{if(c&&arenaHost.isConnected)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
+  if(Auth.user){
+    OWCommunity.strip().then(n=>{if(n&&commHost.isConnected)commHost.replaceChildren(n);}).catch(()=>{});
+    sb.rpc('community_list',{p_filter:'mine',p_limit:10}).then(r=>{const rows=r.data||[];if(!rows.length||!mineHost.isConnected)return;mineHost.replaceChildren(h('h2',{class:'sec'},'Your community rooms'),h('div',{class:'cm-strip'},rows.map(OWCommunity.card)));}).catch(()=>{});
+  }
+  Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Personal rooms'),h('div',{class:'trend'},tr.map(tcard)),h('button',{class:'btn block',style:{marginTop:'10px'},onclick:()=>go('#/explore')},'Explore all rooms'));}).catch(()=>{});
   App.teardown=()=>{OWAds.stop();};
   OWAds.banner(adHost,null);
 }
@@ -975,6 +974,8 @@ function route(){
   if(hs==='plans')return OWPlans.pricingPage();
   if(hs==='paint'||hs==='gist')return gistView();if(hs==='solo')return soloView();
   if(hs==='explore')return exploreView();
+  if(hs==='communities')return OWCommunity.browse();
+  if(hs.startsWith('c/'))return OWCommunity.view(hs.slice(2));
   if(hs==='battles')return OWBattle.list();
   if(hs.startsWith('battle/'))return OWBattle.view(hs.slice(7));
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
