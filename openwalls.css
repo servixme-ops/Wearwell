@@ -1116,4 +1116,5 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .wc-f{padding:5px 12px;border-radius:99px;background:var(--coral,#ff5a4f);color:#fff;font:800 12px var(--body)}.wc-f:disabled{opacity:.6}
 
 .cat{background:rgba(127,127,127,.16);box-shadow:none}.cat img{background:linear-gradient(160deg,#8a83a8,#6c6590)!important}
-.roomcard .pshot{aspect-ratio:4/5}
+/* me card matches trending card */
+.roomcard .pshot{aspect-ratio:4/3;object-fit:cover;border-radius:14px}
