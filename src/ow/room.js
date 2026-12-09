@@ -121,8 +121,9 @@ class OWRoom{
     const r=this.r,c=this.cam;r.setSize(w,h,false);c.aspect=w/h;c.fov=40;c.updateProjectionMatrix();this.setCam(0,.2,12);
     const xs=this.items.filter(i=>i.kind!=='decor'&&i.type!=='rug'&&i.type!=='rug_round'&&(+i.z||0)<-1.4&&Math.abs(+i.x||0)<3).map(i=>+i.x||0);
     let fx=0;
-    const fy=this.H*.37,fz=-this.D/2+1.9,d=this.H*1.5/2/Math.tan(20*Math.PI/180);
-    c.position.set(fx,fy+.45,fz+d);c.lookAt(fx,fy,fz);
+    if(this._house){c.fov=66;c.updateProjectionMatrix();c.position.set(0,1.6,this.D/2-.6);c.lookAt(0,1.0,-this.D/2+2.5);}
+    else{const fy=this.H*.37,fz=-this.D/2+1.9,d=this.H*1.5/2/Math.tan(20*Math.PI/180);
+    c.position.set(fx,fy+.45,fz+d);c.lookAt(fx,fy,fz);}
     r.shadowMap.needsUpdate=true;r.render(this.scene,c);return this.canvas.toDataURL('image/jpeg',q||.82);}
   /* ----- items ----- */
   mount(it){
