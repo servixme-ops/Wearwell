@@ -1059,7 +1059,7 @@ html[data-theme=dark] .plaque{background:#171d36}
 
 .cat .cat-tag{display:block;font:600 10.5px var(--body,inherit);opacity:.6;margin-top:1px}
 
-.rc-shot.ph{position:relative;overflow:hidden}.rc-shot.ph .live-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:fadein .35s}
+.rc-shot.ph,.pshot.ph{position:relative;overflow:hidden}.rc-shot.ph .live-img,.pshot.ph .live-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:fadein .35s}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 /* dark theme: text and icons in the room editor panels and sheets */
 html[data-theme=dark] .panel,html[data-theme=dark] .panel .ph b,html[data-theme=dark] .panel .icon-btn,html[data-theme=dark] .panel label,html[data-theme=dark] .panel .chip,html[data-theme=dark] .panel .btn,html[data-theme=dark] .panel .f-label{color:var(--ink)}
@@ -1116,5 +1116,3 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .wc-f{padding:5px 12px;border-radius:99px;background:var(--coral,#ff5a4f);color:#fff;font:800 12px var(--body)}.wc-f:disabled{opacity:.6}
 
 .cat{background:rgba(127,127,127,.16);box-shadow:none}.cat img{background:linear-gradient(160deg,#8a83a8,#6c6590)!important}
-/* me card matches trending card */
-.roomcard .pshot{aspect-ratio:4/3;object-fit:cover;border-radius:14px}
