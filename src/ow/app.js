@@ -11,6 +11,7 @@ Object.assign(IC,{
   inbox:'<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
   undo:'<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 010 12" transform="translate(0 -5)"/>',
   redo:'<path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 000 12" transform="translate(0 -5)"/>',
+  pencil:'<path d="M4 20l4-1 11-11a2.100 2.100 0 00-3-3L5 16z"/><path d="M14 7l3 3"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
   reset:'<path d="M4 12a8 8 0 108-8"/><path d="M4 4v5h5"/>',
   more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
@@ -642,7 +643,7 @@ async function editorView(){
     if(it.type==='collage'){acts.append(h('button',{class:'btn',onclick:async()=>{const have=((it.props&&it.props.images)||[]).length;if(have>=6){toast('The board holds 6 photos');return;}const fs=await pickFiles('image/jpeg,image/png,image/webp',6-have);if(!fs||!fs.length)return;await guard(null,async()=>{toast('Uploading…');const out=[...((it.props&&it.props.images)||[])];for(const f of fs.slice(0,6-have)){const up=await Store.uploadPicture(f);out.push(up.path);}R.update(it.id,{props:Object.assign({},it.props,{images:out})});});}},icon('image'),'Add photos'),((it.props&&it.props.images)||[]).length?h('button',{class:'btn',onclick:()=>R.update(it.id,{props:Object.assign({},it.props,{images:[]})})},'Clear photos'):null);}
     const ib=(ic,label,fn,cls)=>h('button',{class:'icon-btn'+(cls?' '+cls:''),'aria-label':label,title:label,onclick:fn},icon(ic));
     const hdr=h('div',{class:'ph'},h('b',null,def.name),
-      ib('move','Move with arrows',()=>moveMode(it,def)),ib('copy','Duplicate',()=>R.duplicate(it.id)),(it.kind==='decor'&&def.img&&!def.ph)?null:ib('link',it.kind==='decor'?'Text and link':'Details and link',()=>detailsSheet(it,def)),
+      ib('move','Move with arrows',()=>moveMode(it,def)),ib('copy','Duplicate',()=>R.duplicate(it.id)),(it.kind==='decor'&&def.img&&!def.ph)?null:ib(detailCfg(it,def).link?'link':'pencil',detailCfg(it,def).link?'Text and link':'Edit text',()=>detailsSheet(it,def)),
       ib('trash','Remove',async()=>{if(await confirmBox('Remove this?','It will be taken out of your room.','Remove',true)){R.remove(it.id);}},'danger'),
       ib('close','Close',()=>R.select(null)));
     panel=h('div',{class:'panel compact'},hdr,rows,acts.children.length?acts:null);
@@ -671,12 +672,25 @@ async function editorView(){
     panel.replaceChildren(h('div',{class:'mv'},pad,h('div',{class:'mv-side'},h('b',null,def.name),h('span',{class:'f-hint'},it.kind==='decor'?'Slide it along the wall, or up and down.':'Nudge it across the floor. Hold to keep moving.'),h('div',{class:'mv-btns'},cancel,done))));
     R.setInset((panel.offsetHeight+20)/2);
   }
+  function detailCfg(it,def){
+    const t=it.type,C={link:false,tl:'Title',dl:'Description',tp:'Title',dp:'Tell visitors about it',lh:'',lp:'https://\u2026',sheet:'Details'};
+    if(t==='neon')return Object.assign(C,{tl:'Sign text',tp:'Text on the sign',desc:false,sheet:'Edit sign'});
+    if(t==='noticeboard')return Object.assign(C,{tl:'Heading',tp:'Notice board',dl:'Notes',dp:'One note per line',sheet:'Edit notice board'});
+    if(t==='speaker')return Object.assign(C,{link:true,tl:'Playlist or vibe',tp:'Playlist or vibe',dp:'What visitors will hear',lh:'Paste a YouTube, Spotify, SoundCloud or Audiomack link. It plays right inside the room.',lp:'Music link',sheet:'Speaker'});
+    if(t==='tv')return Object.assign(C,{link:true,tl:'What is on?',tp:'What is on?',dp:'About this video',lh:'Paste a YouTube or Vimeo link. It plays on the screen for everyone in the room.',lp:'Video link',sheet:'TV'});
+    if(t==='record_player')return Object.assign(C,{link:true,tl:'Song or album',tp:'Song or album',dp:'Artist, and why it matters to you',lh:'Paste a Spotify, Apple Music, YouTube or SoundCloud link to play it.',lp:'Music link',sheet:'Record player'});
+    if(t==='laptop')return Object.assign(C,{link:true,tl:'Project or site name',tp:'Project or site name',dp:'What visitors will find',lh:'Visitors who tap the laptop can open this link.',lp:'Your site or project link',sheet:'Laptop'});
+    if(t==='book_stack')return Object.assign(C,{link:true,tl:'Book title',tp:'Book title',dp:'Author, and what you thought',lh:'Add a link to read or buy the book.',lp:'Link to read or buy',sheet:'Books'});
+    if(it.kind==='decor'&&def.img)return Object.assign(C,{link:true,tl:'Title of the picture',tp:'Title',dl:'About this picture',dp:'What it is about',lh:'Optional. Tapping the picture can open your shop, page or video.',lp:'Optional link',sheet:'Picture details'});
+    return Object.assign(C,{sheet:'Edit '+(def.name||'item').toLowerCase()});
+  }
   function detailsSheet(it,def){
-    sheet('Details',(body,close)=>{
-      const ph=def.ph||OW.FPH[it.type]||{},ti=h('input',{type:'text',maxlength:'80',value:it.title||'',placeholder:it.type==='neon'?'Text on the sign':ph.t||'Title'}),
-        ds=h('textarea',{maxlength:'500',placeholder:it.type==='noticeboard'?'One note per line':ph.d||'Tell visitors about it'}),li=h('input',{type:'url',maxlength:'500',value:it.link||'',placeholder:ph.l||'https://…'});ds.value=it.description||'';
-      body.append(field(it.type==='neon'?'Sign text':'Title',ti),field(it.type==='noticeboard'?'Notes':'Description',ds),it.type==='neon'?null:field('Link',li,'YouTube, Vimeo, Spotify, SoundCloud and Apple Music links play right inside the room. Any other link opens in the browser.'),
-        h('button',{class:'btn primary block',onclick:()=>{let l=li.value.trim();if(l&&!safeUrl(l)){const s=safeUrl('https://'+l);if(!s){toast('That link does not look right','err');return;}l=s;}R.update(it.id,{title:ti.value.trim()||null,description:ds.value.trim()||null,link:l||null});close();}},'Save'));
+    const C=detailCfg(it,def);
+    sheet(C.sheet,(body,close)=>{
+      const ti=h('input',{type:'text',maxlength:'80',value:it.title||'',placeholder:C.tp}),
+        ds=h('textarea',{maxlength:'500',placeholder:C.dp}),li=h('input',{type:'url',maxlength:'500',value:it.link||'',placeholder:C.lp});ds.value=it.description||'';
+      body.append(field(C.tl,ti),C.desc===false?null:field(C.dl,ds),C.link?field('Link',li,C.lh):null,
+        h('button',{class:'btn primary block',onclick:()=>{let l=C.link?li.value.trim():(it.link||'');if(C.link&&l&&!safeUrl(l)){const s2=safeUrl('https://'+l);if(!s2){toast('That link does not look right','err');return;}l=s2;}R.update(it.id,{title:ti.value.trim()||null,description:C.desc===false?(it.description||null):(ds.value.trim()||null),link:l||null});close();}},'Save'));
     });
   }
   if(fresh)save();
