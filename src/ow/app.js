@@ -238,17 +238,23 @@ async function discoverView(){
   const tile=(cls,ic,t,sub,act,on)=>h('button',{class:'dt '+cls,onclick:on},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub),h('span',{class:'dt-go'},act)));
   const tiles=h('div',{class:'dt-grid'},
     so?tile('paint','palette','Gist & Paint','Host or join','Open Gist & Paint',()=>go('#/gist')):null,
-    so?tile('solo','brush','Solo painting','Your own pace','Start painting',tapSolo):null,
+    so?tile('solo','brush','Solo painting','Your own pace','Open Solo painting',()=>go('#/solo')):null,
     FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms','Open Live Spaces',()=>go('#/spaces')):null,
     tile('battle','people','Room vs Room','Vote for a room','Open Room vs Room',()=>go('#/battles')),
     FL.forum===true?tile('forum','topics','Forum','Topics and chats','Open Forum',()=>go('#/forum')):null);
-  const startPhotoArt=()=>{if(!so)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapSolo();};
-  const mainBox=h('div',{class:'dsc-main'},adHost,trendHost,arenaHost,tiles,OWPortrait.card(),so?photoArtCard(startPhotoArt):null,h('div',{class:'dsc-ps'},so));
+  const startPhotoArt=()=>{if(!so)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}go('#/solo');};
+  const mainBox=h('div',{class:'dsc-main'},adHost,arenaHost,tiles,OWPortrait.card(),so?photoArtCard(startPhotoArt):null,trendHost);
   v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Join a session, paint, or watch rooms compete.'),mainBox));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},tr.map(tcard)));}).catch(()=>{});
   App.teardown=()=>{OWAds.stop();};
   OWAds.banner(adHost,null);
+}
+async function soloView(){
+  const v=setView(false);drawNav('discover');const FL=await appFlags();
+  const so=FL.sip_paint===false?null:Spaces.soloBlock();
+  if(so&&sessionStorage.getItem('ow_pa_go')){setTimeout(()=>{const b=so.querySelector('.ent2-go');if(b)b.click();},300);}
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Solo painting')),themeButton('dsc-ic')),h('p',{class:'tag'},'Just you and a canvas. Your painting is saved as you go.'),h('div',{class:'dsc-main solo-pg'},so||empty('Solo painting is paused','Please check back soon.'))));
 }
 async function gistView(){
   const v=setView(false);drawNav('discover');const FL=await appFlags();
@@ -509,9 +515,9 @@ async function editorView(){
     const say=t=>{if(ui)statusEl.textContent=t;};
     try{
       if(!rm.id){const r=await Store.createRoom(rm,items);Object.assign(rm,r);if(R&&R.room)R.room.id=rm.id;room.id=rm.id;}
-      else{const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
+      else{if(!withPreview&&rm.theme&&rm.theme.pvv)rm.theme=Object.assign({},rm.theme,{pvv:0});const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
       savedIds=new Set(items.map(i=>i.id));
-      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:3});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
+      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:4});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
       say('Saved');return true;
     }catch(e){console.error(e);say('Could not save');if(ui)toast(friendlyError(e),'err');return false;}
   }
@@ -901,7 +907,7 @@ function route(){
   if(hs==='arena-history')return OWArenaGallery.history();
   if(hs==='arena'||hs.startsWith('arena/'))return OWArena.view(hs.slice(6));
   if(hs==='plans')return OWPlans.pricingPage();
-  if(hs==='paint'||hs==='gist')return gistView();
+  if(hs==='paint'||hs==='gist')return gistView();if(hs==='solo')return soloView();
   if(hs==='explore')return exploreView();
   if(hs==='battles')return OWBattle.list();
   if(hs.startsWith('battle/'))return OWBattle.view(hs.slice(7));
