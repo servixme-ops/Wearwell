@@ -81,6 +81,7 @@ class OWRoom{
       c.fillStyle=rn()<.5?'rgba(255,255,255,'+(.03+rn()*.07)+')':'rgba(0,0,0,'+(.03+rn()*.07)+')';c.fillRect(x0,y0,256,256);
       for(let i=0;i<7;i++){let x=x0+rn()*256,y=y0+rn()*256,an=rn()*6.28;c.strokeStyle=rn()<.6?'rgba(255,255,255,'+(.08+rn()*.2)+')':'rgba(0,0,0,'+(.06+rn()*.14)+')';c.lineWidth=.6+rn()*2;c.beginPath();c.moveTo(x,y);for(let k=0;k<10;k++){an+=(rn()-.5)*1.1;x+=Math.cos(an)*(8+rn()*16);y+=Math.sin(an)*(8+rn()*16);c.lineTo(x,y);}c.stroke();}
       c.restore();}
+    {const m=/^#?([0-9a-f]{6})$/i.exec(th.floor||'');if(m){const n=parseInt(m[1],16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);if(lum>150){c.fillStyle='rgba(30,26,40,'+Math.min(.26,(lum-150)/400)+')';c.fillRect(0,0,512,512);}}}
     c.fillStyle='rgba(0,0,0,.34)';for(let i=0;i<=2;i++){c.fillRect(i*256-1.5,0,3,512);c.fillRect(0,i*256-1.5,512,3);}
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
     const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
