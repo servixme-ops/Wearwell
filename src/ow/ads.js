@@ -58,9 +58,9 @@ const OWAds=(()=>{
 
   /* ---- sponsored wall post: same framed, pinned, tilted piece as a room ---- */
   function wallPiece(ad){
-    const m=art(ad,'pshot'),fr=link(ad,'wall','pframe',[m,tag()]);
-    const el=h('div',{class:'piece ad-piece'},fr,h('div',{class:'plaque'},logo(ad),h('div',{class:'who'},h('b',null,ad.headline),h('span',{class:'s'},ad.body||ad.business)),h('span',{class:'visit'},((ad.cta||'Visit').split(' ')[0]).slice(0,9))));
-    el.querySelector('.plaque .visit').addEventListener('click',()=>{window.open(ad.url,'_blank','noopener,noreferrer');send(ad.id,'click','wall');});
+    const m=art(ad,'rc-shot'),fr=link(ad,'wall','rc-img',[m]);
+    const el=h('div',{class:'rcard ad-piece'},fr,h('span',{class:'star'},'Sponsored'),h('div',{class:'rc-info'},h('span',{class:'rc-tag'},'Sponsored'),h('b',{class:'rc-t'},ad.headline),ad.body?h('span',{class:'rc-d'},ad.body):null,h('div',{class:'rc-who'},logo(ad),h('span',{class:'rc-u'},ad.business),h('span',{class:'rc-v ad-go'},ad.cta||'Learn more'))));
+    el.querySelector('.rc-info').addEventListener('click',()=>{window.open(ad.url,'_blank','noopener,noreferrer');send(ad.id,'click','wall');});
     watch(el,ad,'wall',m.tagName==='VIDEO'?m:null);
     return el;
   }
