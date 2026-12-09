@@ -48,7 +48,7 @@ async function view(id){
       rm.on(L.RoomEvent.ActiveSpeakersChanged,s=>{speakers=new Set(s.map(x=>x.identity));audB.classList.toggle('talk',speakers.size>0&&!micOn);});
       await rm.connect(t.url,t.token);try{await rm.startAudio();}catch(e){}
       room_=rm;
-      if(t.role==='host'){micOn=true;try{await rm.localParticipant.setMicrophoneEnabled(true);}catch(e){micOn=false;toast('Allow the microphone to speak.','err');}audB.textContent=micOn?'🎙 Mic on':'🎙 Mic off';audB.classList.toggle('on',micOn);}
+      if(t.role==='host'){micOn=false;audB.textContent='🎙 Mic off \u00b7 tap to speak';audB.classList.remove('on');}
       else audB.textContent='🎧 Listening';
     }catch(e){audB.textContent='🎧 Audio';toast(e.message||'Could not join the audio.','err');}
   }
