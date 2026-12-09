@@ -69,6 +69,8 @@ async function create(){
       row('house','Personal room','Build or edit your own room',()=>go('#/edit')),
       row('people','Community room','Start a room around an interest',()=>OWCommunity.createFlow()),
       row('mic','Start an activity','Host something in one of your rooms',()=>startActivityPicker()),
+      row('list','Create a list','Top 10s, favourites, collections',()=>OWFeed.listForm()),
+      row('palette','Publish artwork','Share a painting or picture',()=>OWFeed.artForm()),
       row('topics','Discussion','Start a topic for an interest',()=>go('#/forum'))));
   });
 }
@@ -160,7 +162,7 @@ function creatorsStrip(){
   return box;
 }
 /* ---------- Discover feed: activities (real live and upcoming sessions) + topic chips ---------- */
-const FEED_CHIPS=[['for','For You'],['rooms','Rooms'],['act','Activities'],['Art','Art',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i]];
+const FEED_CHIPS=[['for','For You'],['rooms','Rooms'],['act','Activities'],['lists','Lists'],['Art','Art',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i]];
 async function loadActs(kinds){
   const out=[];
   for(const k of kinds){try{const r=await sb.rpc('activity_feed',{p_filter:k,p_limit:30});if(Array.isArray(r.data))out.push(...r.data);}catch(e){}}
@@ -168,19 +170,29 @@ async function loadActs(kinds){
 }
 async function wallView(){
   const v=setView(false);drawNav('wall');
-  let chip='for',gen=0;const chipsEl=h('div',{class:'fd-chips scrollx'}),nowBox=h('div',{class:'fd-now'});
+  let chip='for',gen=0,shown=0;const chipsEl=h('div',{class:'fd-chips scrollx'}),nowBox=h('div',{class:'fd-now'});
   const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),h('button',{class:'wall-search','aria-label':'Search and explore',onclick:()=>go('#/explore')},icon('search'))),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},nowBox,grid,more));
   v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0,nextAd=null;const PAGE=16;
   more.append(spinner());
+  let foff=0,roomsDone=false,feedDone=false;
+  const CFG=k=>k==='for'?{rooms:1,feed:'all'}:k==='rooms'?{rooms:1}:k==='lists'?{feed:'lists'}:k==='Art'?{rooms:1,feed:'art'}:{rooms:1,feed:'all',cat:k};
   const load=async()=>{if(busy||done)return;busy=true;const g0=gen;
-    try{const all=await Store.feed(PAGE,offset,WALL_SEED);if(g0!==gen)return;offset+=all.length;if(all.length<PAGE)done=true;const T=FEED_CHIPS.find(c=>c[0]===chip),rows=T&&T[2]?all.filter(r=>(r.categories||[]).some(c=>T[2].test(c))):all;const cf=await OWAds.cfg(),EVERY=Math.max(4,+cf.wall_every||7),MAXAD=Math.max(0,+cf.wall_max||3);
+    try{const cfg=CFG(chip),T=FEED_CHIPS.find(c=>c[0]===chip);let rows=[],fi=[];
+      if(cfg.rooms&&!roomsDone){const all=await Store.feed(PAGE,offset,WALL_SEED);if(g0!==gen)return;offset+=all.length;if(all.length<PAGE)roomsDone=true;rows=T&&T[2]?all.filter(r=>(r.categories||[]).some(c=>T[2].test(c))):all;}
+      if(cfg.feed&&!feedDone){const FP=cfg.rooms?6:10;try{fi=await OWFeed.items(cfg.feed,cfg.cat,FP,foff);}catch(e){fi=[];feedDone=true;}if(g0!==gen)return;foff+=fi.length;if(fi.length<FP)feedDone=true;}
+      done=(!cfg.rooms||roomsDone)&&(!cfg.feed||feedDone);
+      const cf=await OWAds.cfg(),EVERY=Math.max(4,+cf.wall_every||7),MAXAD=Math.max(0,+cf.wall_max||3);
       if(!adPool){adPool=MAXAD?await OWAds.serve('wall',null,Math.min(6,MAXAD*2)):[];}
       /* ads are scattered: the first comes a few rooms in, and every next one comes a random number of rooms later (between EVERY and twice EVERY), so two ads are never together */
       if(nextAd==null)nextAd=3+Math.floor(Math.random()*4);
-      for(const r of rows){grid.append(roomPiece(r,count++));if(count>=nextAd&&adPool.length&&slots<Math.min(MAXAD,adPool.length)){grid.append(OWAds.wallSlot(adPool,slots*2));slots++;nextAd=count+EVERY+Math.floor(Math.random()*EVERY);}}
-      if(!count&&!done){busy=false;return load();}
-      if(!count){more.replaceChildren(empty(chip==='for'||chip==='rooms'?'The wall is empty':'No '+(T?T[1]:'')+' rooms yet','Hang a picture in your room and it shows up here.',h('button',{class:'btn coral',onclick:create},'Build my open room')));busy=false;return;}
-      more.replaceChildren(done?h('div',{class:'ex-end'},'You have seen every room'):h('div',{class:'ex-sent'}));
+      let n=0;const fq=[...fi];
+      for(const r of rows){grid.append(roomPiece(r,count++));n++;if(count>=nextAd&&adPool.length&&slots<Math.min(MAXAD,adPool.length)){grid.append(OWAds.wallSlot(adPool,slots*2));slots++;nextAd=count+EVERY+Math.floor(Math.random()*EVERY);}
+        if(n%2===0&&fq.length)grid.append(OWFeed.post(fq.shift()));}
+      fq.forEach(it=>{grid.append(OWFeed.post(it));n++;});
+      shown+=rows.length+fi.length;
+      if(!shown&&!done){busy=false;return load();}
+      if(!shown){more.replaceChildren(empty(chip==='for'||chip==='rooms'?'The wall is empty':'Nothing here yet',chip==='lists'?'Be the first to share a list.':'Be the first to share something.',h('button',{class:'btn coral',onclick:()=>chip==='lists'?OWFeed.listForm():create()},chip==='lists'?'Create a list':'Build my open room')));busy=false;return;}
+      more.replaceChildren(done?h('div',{class:'ex-end'},'You have seen everything'):h('div',{class:'ex-sent'}));
     }catch(e){more.replaceChildren(empty('Could not load the wall',friendlyError(e),h('button',{class:'btn',onclick:()=>{busy=false;more.replaceChildren(spinner());load();}},'Try again')));busy=false;return;}
     busy=false;watch();};
   let io=null;const watch=()=>{const s=more.querySelector('.ex-sent');if(!s)return;if('IntersectionObserver' in window){io&&io.disconnect();io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))load();},{root:v,rootMargin:'600px'});io.observe(s);}else{const b=h('button',{class:'btn',onclick:load},'Load more');more.replaceChildren(b);}};
@@ -192,7 +204,7 @@ async function wallView(){
     nowBox.replaceChildren(h('div',{class:'fd-h'},chip==='act'?'Live and upcoming':'Happening now'),h('div',{class:chip==='act'?'fd-list':'fd-strip'},acts.slice(0,chip==='act'?40:8).map(x=>OWActivity.card(x))));
   };
   const setChip=k=>{chip=k;gen++;chipsEl.replaceChildren(...FEED_CHIPS.map(([key,l])=>h('button',{class:'fd-chip'+(key===k?' on':''),onclick:()=>{if(chip!==key)setChip(key);}},l)));
-    grid.replaceChildren();more.replaceChildren(spinner());offset=0;done=false;busy=false;count=0;slots=0;nextAd=null;showNow();
+    grid.replaceChildren();more.replaceChildren(spinner());offset=0;foff=0;roomsDone=false;feedDone=false;shown=0;done=false;busy=false;count=0;slots=0;nextAd=null;showNow();
     if(k==='act'){more.replaceChildren();return;}load();};
   setChip('for');
 }
@@ -978,6 +990,8 @@ function route(){
   if(hs==='paint'||hs==='gist')return gistView();if(hs==='solo')return soloView();
   if(hs==='explore')return exploreView();
   if(hs==='communities')return OWCommunity.browse();
+  if(hs.startsWith('list/'))return OWFeed.listView(hs.slice(5));
+  if(hs.startsWith('art/'))return OWFeed.artView(hs.slice(4));
   if(hs.startsWith('activity/'))return OWActivity.thread(hs.slice(9));
   if(hs.startsWith('c/')){const m=hs.slice(2).split('/a/');return OWCommunity.view(m[0],m[1]);}
   if(hs==='battles')return OWBattle.list();
