@@ -83,7 +83,7 @@ const OWCommunity=(()=>{
   }
 
   /* ----- one community room ----- */
-  async function view(key){
+  async function view(key,actId){
     const v=setView(false);drawNav('discover');v.append(h('div',{class:'cm-load'},spinner()));
     let c;try{c=await rpc('community_get',{p_key:key});}catch(e){v.replaceChildren(empty('Could not open this room',friendlyError(e),h('button',{class:'btn',onclick:()=>view(key)},'Try again')));return;}
     if(!c){v.replaceChildren(empty('Room not found','It may have been deleted.',h('button',{class:'btn',onclick:()=>go('#/communities')},'Browse rooms')));return;}
@@ -115,6 +115,7 @@ const OWCommunity=(()=>{
     };
     render();
     App.teardown=()=>{};
+    if(actId&&!c.locked){try{const a=await rpc('activity_get',{p_id:actId});if(a)OWActivity.open(a);}catch(e){}}
   }
   /* activities area: filled in by OWActivity once it loads */
   function drawActivities(box,c,mod){try{if(typeof OWActivity!=='undefined'){OWActivity.panel(box,c,mod);return;}}catch(e){}}
