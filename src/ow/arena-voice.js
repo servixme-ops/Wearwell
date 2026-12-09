@@ -35,8 +35,8 @@ function create(o){
       [L.RoomEvent.TrackMuted,L.RoomEvent.TrackUnmuted,L.RoomEvent.LocalTrackPublished,L.RoomEvent.LocalTrackUnpublished].forEach(e=>room.on(e,rd));
       await room.connect(t.url,t.token);
       try{await room.startAudio();}catch(e){}
-    }catch(e){toast(e.message||'Could not join the audio.','err');}
-    connecting=false;if(panel)draw();
+    }catch(e){if(!dead&&!/initiat|disconnect/i.test(String(e&&e.message)))toast(e.message||'Could not join the audio.','err');}
+    connecting=false;if(dead){try{au&&au.close();}catch(e){}return;}if(panel)draw();
   }
   function startMusic(){
     if(typeof OWTv==='undefined')return;
