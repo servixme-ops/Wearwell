@@ -143,7 +143,7 @@ class OWRoom{
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:OW.tex(c),depthTest:false,transparent:true}));s.scale.setScalar(.16);s.renderOrder=10;
     if(node.def.deco){s.position.set(node.w/2-.05,node.h/2-.05,.08);node.spin.add(s);}else{s.position.set(0,(node.def.h||.5)+.12,0);node.group.add(s);s.scale.setScalar(.16/(it.scale||1));}}
   setPic(node,url,adj){
-    this.loading++;let p=this.texCache.get(url);if(!p){p=new Promise((res,rej)=>new THREE.TextureLoader().setCrossOrigin('anonymous').load(url,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=4;res(t);},undefined,rej));this.texCache.set(url,p);}
+    this.loading++;let p=this.texCache.get(url);if(!p){p=new Promise((res,rej)=>new THREE.TextureLoader().setCrossOrigin('anonymous').load(url,t=>{const im=t.image,cap=this.small?640:2048;if(im&&im.width&&Math.max(im.width,im.height)>cap){const k=cap/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));try{c.getContext('2d').drawImage(im,0,0,c.width,c.height);t=new THREE.CanvasTexture(c);}catch(e){}}t.encoding=THREE.sRGBEncoding;t.anisotropy=4;res(t);},undefined,rej));this.texCache.set(url,p);}
     p.then(t=>{if(!this.alive)return;if(adj&&t.image&&(adj.z!==1||adj.x||adj.y)){const gp=node.pic.geometry.parameters,ia=t.image.width/t.image.height,pa=gp.width/gp.height,z=Math.max(1,adj.z||1);t=t.clone();t.needsUpdate=true;const rx=Math.min(1,pa/ia)/z,ry=Math.min(1,ia/pa)/z;t.repeat.set(rx,ry);t.offset.set((1-rx)/2*(1+Math.max(-1,Math.min(1,adj.x||0))),(1-ry)/2*(1+Math.max(-1,Math.min(1,adj.y||0))));}node.pic.material.map=t;node.pic.material.needsUpdate=true;this.markDirty();}).catch(()=>{}).then(()=>{this.loading--;});
   }
   wf(){return WALLF(this.W,this.D);}
@@ -288,7 +288,7 @@ OWRoom.thumb=function(id){
 /* renders a room off-screen to a small picture (used for Main Wall previews) */
 OWRoom.preview=async function(room,items,w,h){
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px;height:'+h+'px';document.body.appendChild(host);
-  const r=new OWRoom(host,{edit:false,preserve:true});r.load(room,items);await r.whenLoaded(14000);
+  const r=new OWRoom(host,{edit:false,preserve:true});r.small=true;r.load(room,items);await r.whenLoaded(14000);
   if(r.loading>0){r.destroy();host.remove();throw new Error('pictures still loading');}
   const url=r.snapshotCard(w,h,.82);r.destroy();host.remove();return url;
 };

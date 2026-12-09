@@ -117,7 +117,7 @@ const OWPrev=(()=>{
   const idbSet=async(k,v)=>{const d=await idb();if(!d)return;try{d.transaction('c','readwrite').objectStore('c').put(v,k);}catch(e){}};
   function live(box,r){
     if(!r||!r.id||typeof OWRoom==='undefined')return;
-    const key='c4|'+r.id+'|'+(r.updated_at||'');
+    const key='c5|'+r.id+'|'+(r.updated_at||'');
     if(liveCache.has(key)){setLive(box,liveCache.get(key));return;}
     idbGet(key).then(u=>{if(u){liveCache.set(key,u);setLive(box,u);}else{liveQ.push({box,r,key});pumpLive();}});
   }
@@ -126,12 +126,12 @@ const OWPrev=(()=>{
   async function ensureMine(){
     if(ownDone||!Auth.user||typeof OWRoom==='undefined')return;ownDone=true;setTimeout(()=>{ownDone=false;},20000);
     try{
-      const m=await Store.mine();if(!m||!m.room||(m.room.theme&&m.room.theme.preview&&m.room.theme.pvv===4))return;
+      const m=await Store.mine();if(!m||!m.room||(m.room.theme&&m.room.theme.preview&&m.room.theme.pvv===5))return;
       if(!m.items.length)return;
       await new Promise(res=>('requestIdleCallback' in window?requestIdleCallback(res,{timeout:6000}):setTimeout(res,2500)));
       if(/^#\/edit/.test(location.hash))return;
       const url=await OWRoom.preview(m.room,m.items,360,450);const path=await Store.uploadPreview(url);
-      const theme=Object.assign({},m.room.theme,{preview:path,pv:Date.now(),pvv:4});
+      const theme=Object.assign({},m.room.theme,{preview:path,pv:Date.now(),pvv:5});
       const u=await sb.from('rooms').update({theme}).eq('id',m.room.id);if(u.error)throw u.error;
     }catch(e){console.warn('ensureMine preview',e);ownDone=false;}
   }
