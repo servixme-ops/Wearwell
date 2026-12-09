@@ -532,7 +532,7 @@ function kitchenIsland(g,col){col=col||'#2f6b4f';const base=mat(col,.55);
 function barStool(g,col){col=col||'#c4202f';const cr=chrome();
   cy(g,.19,.19,.07,col,0,.66,0,{r:.5,seg:24});cy(g,.17,.19,.03,'#17181c',0,.615,0,{});cy(g,.015,.015,.6,CH,0,.3,0,{mat:cr});
   for(const a of[0,2.094,4.188])cyr(g,.01,.01,.34,CH,Math.sin(a)*.14,.3,Math.cos(a)*.14,Math.cos(a)*.18,0,-Math.sin(a)*.18,{mat:cr});
-  tor(g,.15,.008,'#cfd4da',0,.24,0,Math.PI/2,0,0,Math.PI*2,{mat:cr});cy(g,.19,.19,.02,'#c9ccd1',0,.015,0,{mat:cr});
+  tor(g,.15,.008,'#cfd4da',0,.24,0,Math.PI/2,0,0,Math.PI*2,{mat:cr});cy(g,.19,.2,.03,'#c9ccd1',0,.02,0,{mat:mat('#c9ccd1',.45,.15)});
 }
 function grill(g,col){col=col||'#17181c';const blk=mat(col,.35,.2),cr=chrome();
   const bowlM=lathe(g,[[.001,.0],[.14,.01],[.26,.08],[.31,.2],[.3,.26],[.3,.28]],col,0,.62,0,{mat:new T.MeshStandardMaterial({color:col,roughness:.3,metalness:.2,side:T.DoubleSide}),seg:32});

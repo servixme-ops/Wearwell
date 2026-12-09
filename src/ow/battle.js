@@ -11,7 +11,7 @@ function list(){
   const host=h('button',{class:'btn coral block',onclick:()=>{if(!needAuth('Sign in to host a Room vs Room'))return;
     sheet('Host a Room vs Room',(b,close)=>{const t=h('input',{type:'text',maxlength:'60',placeholder:'e.g. Best gaming den'}),go1=h('button',{class:'btn coral block'},'Open the battle');
       go1.onclick=()=>guard(go1,async()=>{try{const id=await rpc('battle_create',{p_title:t.value});close();go('#/battle/'+id);}catch(e){toast(friendlyError(e),'err');}});
-      b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Your open room goes on one half of the screen. Another host joins with theirs on the other half. Hosts can talk to each other and the audience can chat and vote. A battle lasts 30 minutes, or 2 hours if a host pays ₦3,000 from their wallet.'),go1);});}},icon('people'),'Host a Room vs Room');
+      b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Your open room goes on one half of the screen. Another host joins with theirs on the other half. Hosts can talk to each other and the audience can chat and vote. A battle lasts 30 minutes. The host can make it longer once it starts.'),go1);});}},icon('people'),'Host a Room vs Room');
   v.append(h('div',{class:'page'},h('div',{class:'row',style:{alignItems:'center',gap:'8px',marginBottom:'6px'}},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/discover')},icon('back')),h('h1',{style:{margin:0}},'Room vs Room')),
     h('p',{class:'tag',style:{marginBottom:'12px'}},'Two rooms on one screen. Join one as a host, or watch and vote.'),host,h('h3',{class:'gp-h',style:{margin:'16px 0 8px'}},'Open and live'),box));
   const load=()=>Promise.race([Promise.resolve().then(()=>rpc('battle_list')),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Taking too long. Check your connection and try again.')),9000))]).then(rows=>{rows=rows||[];box.replaceChildren(...(rows.length?rows.map(b=>h('button',{class:'bt-card',onclick:()=>go('#/battle/'+b.id)},
@@ -53,7 +53,7 @@ async function view(id){
     }catch(e){audB.textContent='🎧 Audio';toast(e.message||'Could not join the audio.','err');}
   }
 
-  const Rs={a:null,b:null},loaded={a:null,b:null},rot={a:0,b:0};let D=null,alive=true,iv=0,spin=0;
+  const Rs={a:null,b:null},loaded={a:null,b:null},rot={a:0,b:0},touched={a:false,b:false};paneA.addEventListener('pointerdown',()=>{touched.a=true;},true);paneB.addEventListener('pointerdown',()=>{touched.b=true;},true);let D=null,alive=true,iv=0,spin=0;
   const lab=(who_,votes,sd)=>h('div',{class:'bt-lab'},avatarEl(who_||{username:'?'},'sm'),h('b',null,who_?who(who_):'Waiting for a challenger'),h('span',{class:'bt-v'},String(votes||0)+' votes'));
   async function mount(sd,p){
     if(!p||loaded[sd]===p.id)return;loaded[sd]=p.id;const pane=sd==='a'?paneA:paneB;
@@ -69,7 +69,7 @@ async function view(id){
     return h('button',{class:'btn light small bt-ext',onclick:e=>guard(e.currentTarget,async()=>{
       if(!await confirmBox('Make this battle 2 hours?',naira+' is taken from your wallet. Both rooms keep going for 2 hours from the start.','Pay '+naira))return;
       try{await rpc('battle_extend',{p_battle:id});toast('Battle extended to 2 hours','ok');refresh();}
-      catch(er){if(/LOW_BALANCE/.test(String(er&&er.message||er))){toast('Your wallet balance is too low. Top up first.','err');if(window.OWPlans&&OWPlans.walletSheet)OWPlans.walletSheet();}else toast(friendlyError(er),'err');}})},'2 hours · '+naira);}
+      catch(er){if(/LOW_BALANCE/.test(String(er&&er.message||er))){toast('Your wallet balance is too low. Top up first.','err');if(window.OWPlans&&OWPlans.walletSheet)OWPlans.walletSheet();}else toast(friendlyError(er),'err');}})},'Make it longer');}
   function paint(){
     if(!D)return;title.textContent=D.title;
     const live=D.status==='live',ended=D.status==='ended',va=D.a?D.a.votes:0,vb=D.b?D.b.votes:0,tot=va+vb;
@@ -81,8 +81,7 @@ async function view(id){
     bar.replaceChildren();
     if(D.status==='open'){
       if(D.i_host&&!D.extended)bar.append(extBtn());
-      if(D.i_host)bar.append(h('span',{class:'tag'},'Waiting for another host to join. Share this page.'),h('button',{class:'btn',onclick:async()=>{try{await rpc('battle_end',{p_battle:id});}catch(e){}go('#/battles');}},'Cancel'),
-        h('button',{class:'btn coral',onclick:()=>{const u=location.href;if(navigator.share)navigator.share({title:D.title,url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('Link copied');}}},'Share'));
+      if(D.i_host)bar.append(h('div',{class:'bt-wait'},h('b',null,'Waiting for a challenger'),h('span',null,'Send this link to another host. They open it and tap \u201cJoin with my room\u201d.')),h('div',{class:'bt-acts'},h('button',{class:'btn coral',onclick:()=>{const u=location.href,tx='Join my Room vs Room battle on OpenWalls: '+D.title;if(navigator.share)navigator.share({title:D.title,text:tx,url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(tx+' '+u);toast('Invite copied');}}},'Invite a challenger'),h('button',{class:'btn light',onclick:()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href);toast('Link copied');}},'Copy link'),h('button',{class:'btn',onclick:async()=>{try{await rpc('battle_end',{p_battle:id});}catch(e){}go('#/battles');}},'Cancel')));
       else bar.append(h('button',{class:'btn coral block',onclick:e=>guard(e.currentTarget,async()=>{if(!needAuth('Sign in to join this battle'))return;try{await rpc('battle_join',{p_battle:id});refresh();}catch(er){toast(friendlyError(er),'err');}})},'Join with my room'));
     }else if(live){
       if(D.i_host&&!D.extended)bar.append(extBtn());
@@ -97,7 +96,7 @@ async function view(id){
   const ct=setInterval(()=>{if(v.isConnected)pollChat();},3000);
   iv=setInterval(()=>{if(!v.isConnected){return;}refresh();if(D&&D.status==='live')clock.textContent=left(D.ends_at);},3000);
   const tk=setInterval(()=>{if(D&&D.status==='live'&&clock.isConnected)clock.textContent=left(D.ends_at);},1000);
-  spin=setInterval(()=>{['a','b'].forEach(sd=>{const R=Rs[sd];if(R&&R.setCam){rot[sd]+=.012*(sd==='a'?1:-1);try{R.setCam((sd==='a'?-.5:.5)+Math.sin(rot[sd])*.6,.5,R.fitDist()*.85);}catch(e){}}});},70);
+  spin=setInterval(()=>{['a','b'].forEach(sd=>{const R=Rs[sd];if(R&&R.setCam&&!touched[sd]){rot[sd]+=.012*(sd==='a'?1:-1);try{R.setCam((sd==='a'?-.5:.5)+Math.sin(rot[sd])*.6,.5,R.fitDist()*.85);}catch(e){}}});},70);
   App.teardown=()=>{alive=false;clearInterval(iv);clearInterval(tk);clearInterval(spin);clearInterval(ct);try{room_&&room_.disconnect();}catch(e){}['a','b'].forEach(sd=>{try{Rs[sd]&&Rs[sd].destroy();}catch(e){}});};
 }
 return{list,view};
