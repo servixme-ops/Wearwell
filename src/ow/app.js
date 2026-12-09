@@ -328,6 +328,15 @@ function settingsSheet(){
         try{await Auth.signOut();OWTv.stopMusic();}catch(e){}close();toast('Signed out everywhere');go('#/wall');}},icon('lock'),h('span',{class:'grow'},'Log out of all devices'))));
   });
 }
+function artworksHub(){
+  sheet('Artworks',(body,close)=>{
+    const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(fn,200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
+    body.append(h('div',{class:'list'},
+      row('palette','My artworks','Paintings from Gist & Paint and Solo painting',()=>OWPaint.myArtworks()),
+      row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
+      row('brush','Photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
+  });
+}
 async function meView(){
   const v=setView(false);drawNav('me');
   if(!Auth.user){v.append(h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls'))),empty('Your room is waiting','Sign in to build your room and share it with everyone.',h('div',{style:{display:'flex',gap:'8px',justifyContent:'center'}},h('button',{class:'btn coral',onclick:()=>authSheet('signup')},'Create account'),h('button',{class:'btn',onclick:()=>authSheet('signin')},'Sign in'))));return;}
@@ -343,7 +352,7 @@ async function meView(){
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       h('button',{onclick:()=>OWPlans.walletSheet()},icon('star'),h('span',{class:'grow'},'My wallet')),
-      h('button',{onclick:()=>OWPaint.myArtworks()},icon('cam'),h('span',{class:'grow'},'My artworks')),
+      h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'Artworks')),
       h('button',{onclick:()=>go('#/ads')},icon('megaphone'),h('span',{class:'grow'},'Advertise on OpenWalls')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
