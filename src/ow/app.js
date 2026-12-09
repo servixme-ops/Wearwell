@@ -228,24 +228,25 @@ async function exploreView(){
   sec.replaceChildren(spinner());
   try{[feed,trend,feat]=await Promise.all([Store.feed(50,0,WALL_SEED),Store.trending(10).catch(()=>[]),Store.featured().catch(()=>[])]);paint();}catch(e){sec.replaceChildren(empty('Could not load rooms',friendlyError(e)));}
 }
+const tcard=r=>h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));
 async function discoverView(){
   const v=setView(false);drawNav('discover');
   const arenaHost=h('div',{class:'arena-host'}),adHost=h('div',{class:'ad-host'}),trendHost=h('div',{class:'dsc-trend'});
   const FL=await appFlags();
   const so=FL.sip_paint===false?null:Spaces.soloBlock();
   const tapSolo=()=>{const b=so&&so.querySelector('.ent2-go');if(b)b.click();};
-  const tile=(cls,ic,t,sub,act,on)=>h('div',{class:'dt '+cls,onclick:on,role:'button',tabindex:'0'},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub)),h('button',{class:'dt-go',onclick:e=>{e.stopPropagation();on();}},act));
+  const tile=(cls,ic,t,sub,act,on)=>h('button',{class:'dt '+cls,onclick:on},h('span',{class:'dt-ic'},icon(ic)),h('span',{class:'dt-tx'},h('b',null,t),h('span',null,sub),h('span',{class:'dt-go'},act)));
   const tiles=h('div',{class:'dt-grid'},
-    so?tile('paint','palette','Gist & Paint','Paint one picture with friends, then hang it on your wall','Take action',()=>go('#/gist')):null,
-    so?tile('solo','brush','Solo painting','Paint on your own and continue any time','Take action',tapSolo):null,
-    FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms with speakers and listeners','Take action',()=>go('#/spaces')):null,
-    tile('battle','people','Room vs Room','Two rooms side by side, the audience votes','Take action',()=>go('#/battles')),
-    FL.forum===true?tile('forum','topics','Forum','Topics and chats','Take action',()=>go('#/forum')):null);
+    so?tile('paint','palette','Gist & Paint','Host or join','Open Gist & Paint',()=>go('#/gist')):null,
+    so?tile('solo','brush','Solo painting','Your own pace','Start painting',tapSolo):null,
+    FL.live_spaces===true?tile('live','mic','Live Spaces','Audio rooms','Open Live Spaces',()=>go('#/spaces')):null,
+    tile('battle','people','Room vs Room','Vote for a room','Open Room vs Room',()=>go('#/battles')),
+    FL.forum===true?tile('forum','topics','Forum','Topics and chats','Open Forum',()=>go('#/forum')):null);
   const startPhotoArt=()=>{if(!so)return;try{sessionStorage.setItem('ow_pa_go',String(Date.now()));}catch(e){}tapSolo();};
   const mainBox=h('div',{class:'dsc-main'},adHost,trendHost,arenaHost,tiles,OWPortrait.card(),so?photoArtCard(startPhotoArt):null,h('div',{class:'dsc-ps'},so));
   v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{class:'brand'},h('b',null,'Discover')),themeButton('dsc-ic')),h('p',{class:'tag'},'Join a session, paint, or watch rooms compete.'),mainBox));
   try{OWArena.card().then(c=>{if(c)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
-  Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'ex-grid',style:{background:'none'}},tr.map(roomPiece)));}).catch(()=>{});
+  Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},tr.map(tcard)));}).catch(()=>{});
   App.teardown=()=>{OWAds.stop();};
   OWAds.banner(adHost,null);
 }
