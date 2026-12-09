@@ -34,7 +34,7 @@ const roomUrl=u=>CFG.pretty?CFG.site+'r/'+u:CFG.site+'#/@'+u;
 const ytId=u=>{try{const x=new URL(u);if(/youtu\.be$/.test(x.hostname))return x.pathname.slice(1);if(/youtube\.com$/.test(x.hostname)){if(x.searchParams.get('v'))return x.searchParams.get('v');const m=x.pathname.match(/\/(embed|shorts)\/([\w-]+)/);if(m)return m[2];}}catch(e){}return null;};
 const go=hash=>{if(location.hash===hash)route();else location.hash=hash;};
 /* every page gets a brand new #view element: a slow page that finishes loading after you have moved on writes into the old, removed element, so two pages can never end up joined together */
-function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(v);v.classList.toggle('full',!!full);[...v.classList].forEach(c=>{if(/^(sp-|pt-|intro-|ar-)/.test(c))v.classList.remove(c);}); /* nothing from the previous page (a Gist & Paint space, an intro, a painting end page) may stay on the new one */v.scrollTop=0;v.replaceChildren();$nav().classList.toggle('hide',!!full);return v;}
+function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(v);v.classList.toggle('full',!!full);[...v.classList].forEach(c=>{if(/^(sp-|pt-|intro-|ar-|bt-|ui-)/.test(c))v.classList.remove(c);}); /* nothing from the previous page (a Gist & Paint space, an intro, a painting end page) may stay on the new one */v.scrollTop=0;v.replaceChildren();$nav().classList.toggle('hide',!!full);return v;}
 function teardown(){if(App.teardown){try{App.teardown();}catch(e){}App.teardown=null;}}
 
 /* ---------- navigation ---------- */
