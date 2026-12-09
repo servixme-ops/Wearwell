@@ -4,7 +4,7 @@
 const OWVenue=(()=>{
 const T=()=>window.THREE;
 const GOLD=0xd4af37,NAVY=0x07122b,INK=0x05070d;
-const CAMS={main:{p:[0,5.2,15],t:[0,3,-9]},judges:{p:[-5.6,2.1,-7],t:[-11,1.7,-7]},judge:{p:[-10.4,1.9,-6.6],t:[0,2.4,-10.5]},painters:{p:[0,2.3,-3.5],t:[0,2.3,-10]},awards:{p:[0,3.0,-1.2],t:[0,2.5,-9]}};
+const CAMS={main:{p:[0,5.2,15],t:[0,3,-9]},judges:{p:[-5.6,2.1,-7],t:[-11,1.7,-7]},judge:{p:[-11.55,1.62,-7.5],t:[0,2.3,-10.5]},painters:{p:[0,2.3,-3.5],t:[0,2.3,-10]},awards:{p:[0,3.0,-1.2],t:[0,2.5,-9]}};
 const EASEL_X=[-6.4,-3.2,0,3.2,6.4],EASEL_Z=-10.2;
 
 function supported(){try{if(!T())return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}}
