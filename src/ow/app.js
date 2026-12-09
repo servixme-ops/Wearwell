@@ -128,13 +128,13 @@ function creatorsStrip(){
       box.replaceChildren(h('div',{class:'wc-strip'},fol.map(u=>dp(u,m[u.username]))));return;}
     const mine=Auth.user?Auth.user.id:null;
     box.replaceChildren(h('div',{class:'wc-sug'},h('b',null,'Follow creators'),h('span',null,'Follow people to see them here, with a ring when they go live.'),
-      h('div',{class:'wc-strip'},sug.map(r=>{const bt=h('button',{class:'wc-f'},'Follow');bt.onclick=e=>{e.stopPropagation();if(!Auth.user){authSheet('signin','Sign in to follow '+r.username);return;}guard(bt,async()=>{await Store.follow(r.owner_id||r.user_id||r.id,true);bt.textContent='Following';bt.disabled=true;});};
+      h('div',{class:'wc-strip'},sug.map(r=>{const bt=h('button',{class:'wc-f'},'Follow');bt.onclick=e=>{e.stopPropagation();if(!Auth.user){authSheet('signin','Sign in to follow '+r.username);return;}guard(bt,async()=>{const pr=await sb.from('profiles').select('id').eq('username',r.username).maybeSingle();if(!pr.data)throw new Error('Could not find that creator');await Store.follow(pr.data.id,true);bt.textContent='Following';bt.disabled=true;});};
         return h('div',{class:'wc-s'},h('button',{class:'wc',onclick:()=>go('#/@'+r.username),'aria-label':'@'+r.username},h('span',{class:'wc-ring'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name||r.username},'md'))),h('i',null,'@'+r.username),bt);}))));
   };
   const loadAct=async()=>{try{const r=await sb.rpc('ow_active_now');act=Array.isArray(r.data)?r.data:[];}catch(e){act=[];}if(alive)draw();};
   const init=async()=>{
     if(Auth.user){try{fol=await Store.followList(Auth.user.id,'following');}catch(e){fol=[];}}else fol=[];
-    if(!fol.length){try{const f=await Store.feed(30,0,WALL_SEED),seen={};sug=(f||[]).sort((x,y)=>y.visits-x.visits).filter(r=>r.username&&!seen[r.username]&&(seen[r.username]=1)&&(!Auth.user||r.owner_id!==Auth.user.id)).slice(0,10);}catch(e){}}
+    if(!fol.length){try{const f=await Store.feed(30,0,WALL_SEED),seen={};sug=(f||[]).sort((x,y)=>y.visits-x.visits).filter(r=>r.username&&!seen[r.username]&&(seen[r.username]=1)&&!r.mine).slice(0,10);}catch(e){}}
     draw();loadAct();};
   init();
   const iv=setInterval(()=>{if(!box.isConnected){clearInterval(iv);alive=false;return;}if(!document.hidden&&fol&&fol.length)loadAct();},30000);
@@ -517,10 +517,10 @@ async function editorView(){
     const say=t=>{if(ui)statusEl.textContent=t;};
     try{
       if(!rm.id){const r=await Store.createRoom(rm,items);Object.assign(rm,r);if(R&&R.room)R.room.id=rm.id;room.id=rm.id;}
-      else{if(!withPreview&&rm.theme&&rm.theme.pvv)rm.theme=Object.assign({},rm.theme,{pvv:0});const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
+      else{if(rm.theme&&rm.theme.pvv)rm.theme=Object.assign({},rm.theme,{pvv:0});const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
       savedIds=new Set(items.map(i=>i.id));
       if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:6});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
-      say('Saved');return true;
+      say('Saved');if(!ui){try{if(/^#\/(me|wall)?$/.test(location.hash||''))route();}catch(e){}}return true;
     }catch(e){console.error(e);say('Could not save');if(ui)toast(friendlyError(e),'err');return false;}
   }
   async function save(withPreview){
@@ -583,7 +583,7 @@ async function editorView(){
         const noPic=d=>!(d.img||d.id==='collage'||d.id==='noticeboard');const list=[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>only?d.deco&&d.cat==='wall'||d.cat==='decor'&&d.deco:d.cat===cat||(d.deco&&d.cat===cat));
         const lst=only?list:[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>d.cat===cat);
         grid.replaceChildren(...lst.map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name,d.tag?h('span',{class:'cat-tag'},d.tag):null);
-          setTimeout(()=>{try{im.src=OWRoom.thumb(d.id);}catch(e){}},20);return b;}));
+          {let tries=0;const go_=()=>{let u='';try{u=OWRoom.thumb(d.id);}catch(e){}if(u)im.src=u;else if(tries++<4)setTimeout(go_,250*tries);};setTimeout(go_,20);}return b;}));
       };
       paint();body.append(only?null:tabsEl,grid);
     });

@@ -283,7 +283,8 @@ OWRoom.thumb=function(id){
   s.add(g);const box=new THREE.Box3().setFromObject(g),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
   const R=Math.max(sz.x,sz.y,sz.z)*(def.deco?1.15:1.35);
   if(def.deco){cam.position.set(c.x,c.y,c.z+R/Math.tan(THREE.MathUtils.degToRad(16))*.62);}else cam.position.set(c.x+R*1.1,c.y+R*.8,c.z+R*1.5);cam.lookAt(c);
-  OWRoom._tr.render(s,cam);const url=OWRoom._tr.domElement.toDataURL('image/png');s.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  let url='';try{OWRoom._tr.render(s,cam);url=OWRoom._tr.domElement.toDataURL('image/png');}catch(e){url='';}s.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  if(!url||url.length<900||OWRoom._tr.getContext().isContextLost()){try{OWRoom._tr.forceContextLoss();}catch(e){}OWRoom._tr=null;return'';}
   return OWRoom._thumbs[id]=url;
 };
 /* renders a room off-screen to a small picture (used for Main Wall previews) */
