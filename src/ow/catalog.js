@@ -116,7 +116,7 @@ D('neon','decor','Neon sign',.9,.3,{text:1})
 ];
 OW.decor=id=>OW.DECOR.find(f=>f.id===id);
 OW.def=id=>OW.furn(id)||OW.decor(id);
-OW.buildFurn=(def,col,theme)=>{const g=new T.Group();def.fn(g,col||def.col,theme||OW.THEMES.lagos);return g;};
+OW.buildFurn=(def,col,theme,props)=>{const g=new T.Group();def.fn(g,col||def.col,theme||OW.THEMES.lagos,props||{});return g;};
 /* ---------- wall decorations ---------- */
 const frameCol={black:'#161616',white:'#f6f3ee',wood:'#8a5a34',gold:'#d4a82e'};
 function clockTex(){const c=canvas(128,128),g=c.getContext('2d');g.fillStyle='#fffaf0';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle='#222';for(let i=0;i<12;i++){const a=i*Math.PI/6;g.fillRect(64+Math.sin(a)*50-2,64-Math.cos(a)*50-2,4,4);}g.strokeStyle='#222';g.lineWidth=4;g.beginPath();g.moveTo(64,64);g.lineTo(64,32);g.moveTo(64,64);g.lineTo(88,72);g.stroke();return tex(c);}

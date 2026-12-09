@@ -121,13 +121,13 @@ class OWRoom{
     const r=this.r,c=this.cam;r.setSize(w,h,false);c.aspect=w/h;c.fov=40;c.updateProjectionMatrix();this.setCam(0,.2,12);
     const xs=this.items.filter(i=>i.kind!=='decor'&&i.type!=='rug'&&i.type!=='rug_round'&&(+i.z||0)<-1.4&&Math.abs(+i.x||0)<3).map(i=>+i.x||0);
     let fx=0;
-    const fy=this.H*.37,fz=-this.D/2+1.9,d=this.H*1.28/2/Math.tan(20*Math.PI/180);
+    const fy=this.H*.37,fz=-this.D/2+1.9,d=this.H*1.5/2/Math.tan(20*Math.PI/180);
     c.position.set(fx,fy+.45,fz+d);c.lookAt(fx,fy,fz);
     r.shadowMap.needsUpdate=true;r.render(this.scene,c);return this.canvas.toDataURL('image/jpeg',q||.82);}
   /* ----- items ----- */
   mount(it){
     const def=OW.def(it.type);if(!def){return;}let node;
-    if(it.kind==='furniture'){const g=OW.buildFurn(def,it.color,this.th);g.userData.itemId=it.id;node={group:g,def,top:def.h*(it.scale||1)};g.scale.setScalar(it.scale||1);}
+    if(it.kind==='furniture'){const g=OW.buildFurn(def,it.color,this.th,it.props);g.userData.itemId=it.id;node={group:g,def,top:def.h*(it.scale||1)};g.scale.setScalar(it.scale||1);}
     else{
       const art=!!(it.props&&it.props.art);/* only painted artwork is shown on walls */
       if(!this.edit&&def.img&&!(it.image_path&&art))return;
@@ -273,6 +273,7 @@ OWRoom._thumbs={};
 OWRoom.thumb=function(id){
   if(OWRoom._thumbs[id])return OWRoom._thumbs[id];
   const def=OW.def(id);if(!def)return'';
+  if(OWRoom._tr&&OWRoom._tr.getContext().isContextLost()){OWRoom._tr=null;OWRoom._thumbs={};}
   if(!OWRoom._tr){const c=document.createElement('canvas');const r=OWRoom._tr=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(112,112,false);r.outputEncoding=THREE.sRGBEncoding;
     const s=OWRoom._ts=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x887766,1.1));const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(2,4,3);s.add(d);OWRoom._tc=new THREE.PerspectiveCamera(32,1,.05,50);}
   const s=OWRoom._ts,cam=OWRoom._tc;let g;
@@ -287,6 +288,7 @@ OWRoom.thumb=function(id){
 /* renders a room off-screen to a small picture (used for Main Wall previews) */
 OWRoom.preview=async function(room,items,w,h){
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px;height:'+h+'px';document.body.appendChild(host);
-  const r=new OWRoom(host,{edit:false,preserve:true});r.load(room,items);await r.whenLoaded(4000);
+  const r=new OWRoom(host,{edit:false,preserve:true});r.load(room,items);await r.whenLoaded(14000);
+  if(r.loading>0){r.destroy();host.remove();throw new Error('pictures still loading');}
   const url=r.snapshotCard(w,h,.82);r.destroy();host.remove();return url;
 };
