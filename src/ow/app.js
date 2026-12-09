@@ -49,6 +49,18 @@ function setAppBadge(n){try{if(navigator.setAppBadge){if(n>0)navigator.setAppBad
   try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'badge',n});}catch(e){}}
 async function refreshUnread(){const n=await Store.unread();setAppBadge(n);if(n>unreadN&&unreadReady&&!/^chat\//.test(App.route)&&window.OWSound)OWSound.play('note');unreadReady=true;if(n!==unreadN){unreadN=n;const m=App.route.split('/')[0];if(['wall','discover','inbox','me'].includes(m||'wall'))drawNav(m||'wall');}}
 setInterval(()=>{if(Auth.user&&!document.hidden)refreshUnread();},20000);
+async function startActivityPicker(){
+  if(!Auth.user){authSheet('signin','Sign in to host an activity');return;}
+  let mine=[],me=null;try{const r=await sb.rpc('community_list',{p_filter:'mine',p_limit:30});mine=(r.data||[]).filter(c=>/owner|mod/.test((c.me||'').split(':')[0]));me=await Store.mine();}catch(e){}
+  sheet('Where will it happen?',(body,close)=>{
+    const row=(t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
+    const rows=[];
+    if(me)rows.push(row('My personal room','Friends join you here',()=>OWActivity.addFlow({owner:{id:Auth.user.id}},()=>OWActivity.personalSheet({id:Auth.user.id},true))));
+    mine.forEach(c=>rows.push(row(c.name,'Community room',()=>OWActivity.addFlow({community:c},()=>go('#/c/'+c.slug)))));
+    if(!rows.length)rows.push(empty('You need a room first','Build your room or start a community room, then add activities to it.',h('button',{class:'btn coral',onclick:()=>{close();OWCommunity.createFlow();}},'Create a community room')));
+    body.append(h('div',{class:'cr-list'},rows));
+  });
+}
 async function create(){
   if(!Auth.user){authSheet('signup','Create an account to build your room');return;}
   sheet('Create',(body,close)=>{
@@ -56,6 +68,7 @@ async function create(){
     body.append(h('div',{class:'cr-list'},
       row('house','Personal room','Build or edit your own room',()=>go('#/edit')),
       row('people','Community room','Start a room around an interest',()=>OWCommunity.createFlow()),
+      row('mic','Start an activity','Host something in one of your rooms',()=>startActivityPicker()),
       row('topics','Discussion','Start a topic for an interest',()=>go('#/forum'))));
   });
 }
@@ -148,20 +161,9 @@ function creatorsStrip(){
 }
 /* ---------- Discover feed: activities (real live and upcoming sessions) + topic chips ---------- */
 const FEED_CHIPS=[['for','For You'],['rooms','Rooms'],['act','Activities'],['Art','Art',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i]];
-function actCard(s){
-  const live=s.status==='live',n=(+s.speakers||0)+(+s.listeners||0),hue=[...String(s.category||s.id)].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
-  const when=s.scheduled_start?new Date(s.scheduled_start).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Not scheduled';
-  const mine=Auth.user&&s.host&&s.host.id===Auth.user.id;
-  return h('div',{class:'fd-act',role:'button',tabindex:'0',style:{'--h':hue},onclick:()=>live||mine?go('#/space/'+s.id):toast('This starts '+when+'.'),onkeydown:e=>{if(e.key==='Enter')e.currentTarget.click();}},
-    h('div',{class:'fd-top'},live?h('span',{class:'sp-live'},h('i'),'LIVE'):h('span',{class:'sp-when'},when),s.category?h('span',{class:'fd-cat'},String(s.category).replace(/_/g,' ')):null),
-    h('b',{class:'fd-t'},s.title),s.description?h('span',{class:'fd-d'},s.description):null,
-    h('div',{class:'fd-foot'},h('span',{class:'fd-host'},avatarEl(s.host||{},'xs'),'@'+((s.host&&s.host.username)||'host')),
-      live&&n?h('span',{class:'fd-n'},icon('people'),String(n)):null,
-      h('span',{class:'fd-go'},live?'Join':(mine?'Open':'Upcoming'))));
-}
 async function loadActs(kinds){
   const out=[];
-  for(const k of kinds){try{const r=await sb.rpc('space_discover',{p_filter:k,p_category:null});if(Array.isArray(r.data))out.push(...r.data);}catch(e){}}
+  for(const k of kinds){try{const r=await sb.rpc('activity_feed',{p_filter:k,p_limit:30});if(Array.isArray(r.data))out.push(...r.data);}catch(e){}}
   const seen={};return out.filter(x=>!seen[x.id]&&(seen[x.id]=1));
 }
 async function wallView(){
@@ -187,7 +189,7 @@ async function wallView(){
     if(chip!=='for'&&chip!=='act'){nowBox.replaceChildren();return;}
     const acts=await loadActs(chip==='act'?['live','upcoming']:['live']);if(!nowBox.isConnected)return;
     if(!acts.length){nowBox.replaceChildren(chip==='act'?empty('Nothing on right now','Live sessions and scheduled activities show up here.',h('button',{class:'btn coral',onclick:()=>go('#/gist')},'Start a session')):'');return;}
-    nowBox.replaceChildren(h('div',{class:'fd-h'},chip==='act'?'Live and upcoming':'Happening now'),h('div',{class:chip==='act'?'fd-list':'fd-strip'},acts.slice(0,chip==='act'?40:8).map(actCard)));
+    nowBox.replaceChildren(h('div',{class:'fd-h'},chip==='act'?'Live and upcoming':'Happening now'),h('div',{class:chip==='act'?'fd-list':'fd-strip'},acts.slice(0,chip==='act'?40:8).map(x=>OWActivity.card(x))));
   };
   const setChip=k=>{chip=k;gen++;chipsEl.replaceChildren(...FEED_CHIPS.map(([key,l])=>h('button',{class:'fd-chip'+(key===k?' on':''),onclick:()=>{if(chip!==key)setChip(key);}},l)));
     grid.replaceChildren();more.replaceChildren(spinner());offset=0;done=false;busy=false;count=0;slots=0;nextAd=null;showNow();
@@ -767,6 +769,7 @@ async function visitView(hs0){
     cntPill,
     d.is_me?h('button',{class:'rbtn dark',onclick:()=>go('#/edit')},icon('edit'),'Edit'):fol,
     h('button',{class:'rbtn','aria-label':'Share room',onclick:()=>{if(d.room.visibility==='private'&&!d.is_me){toast('Only the owner can share a private room');return;}shareRoom(o.username,d.room.name,d.room.visibility);}},icon('share')),
+    h('button',{class:'rbtn','aria-label':'Activities',onclick:()=>OWActivity.personalSheet({id:o.id||(d.is_me&&Auth.user?Auth.user.id:null),username:o.username},!!d.is_me)},icon('people')),
     R?h('button',{class:'rbtn','aria-label':'Take a photo',onclick:()=>photoSheet(R,d.room.name,!!R.me)},icon('cam')):null,
     R?h('button',{class:'rbtn','aria-label':'Reset camera',onclick:()=>R.resetCamera()},icon('reset')):null,
     R?h('button',{class:'rbtn walkbtn','aria-label':'Walk around or overview',onclick:()=>hud?leaveWalk():enterWalk(true)},icon('walk')):null);
@@ -975,7 +978,8 @@ function route(){
   if(hs==='paint'||hs==='gist')return gistView();if(hs==='solo')return soloView();
   if(hs==='explore')return exploreView();
   if(hs==='communities')return OWCommunity.browse();
-  if(hs.startsWith('c/'))return OWCommunity.view(hs.slice(2));
+  if(hs.startsWith('activity/'))return OWActivity.thread(hs.slice(9));
+  if(hs.startsWith('c/')){const m=hs.slice(2).split('/a/');return OWCommunity.view(m[0],m[1]);}
   if(hs==='battles')return OWBattle.list();
   if(hs.startsWith('battle/'))return OWBattle.view(hs.slice(7));
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
