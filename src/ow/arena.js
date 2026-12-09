@@ -114,8 +114,9 @@ async function view(id){
         V.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();});V.canvas.addEventListener('webglcontextrestored',()=>{mount();});}catch(e){console.error('arena 3D failed',e);V=null;}}
     if(!V)build2D();
     camBar.replaceChildren();
-    if(V){[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']].forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k==='main'?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);camBar.append(cb[k]);});}
-    if(V){camBar.append(sitB);updateSit();}
+    if(V){(S&&S.judge?[['judge','MY VIEW'],['main','MAIN ARENA'],['painters','PAINTERS']]:[['main','MAIN ARENA'],['judges','JUDGES'],['painters','PAINTERS']]).forEach(([k,l])=>{cb[k]=h('button',{class:'ar-cam'+(k===(S&&S.judge?'judge':'main')?' on':''),onclick:()=>{V&&V.cam(k);Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x===k));}},l);camBar.append(cb[k]);});
+      if(S&&S.judge){try{V.cam('judge');Object.keys(cb).forEach(x=>cb[x].classList.toggle('on',x==='judge'));}catch(e){}}}
+    if(V&&!(S&&S.judge)){camBar.append(sitB);updateSit();}
     if(V){camBar.append(h('button',{class:'ar-cam',onclick:()=>V.zoom(2.2),'aria-label':'Zoom in'},'+'),h('button',{class:'ar-cam',onclick:()=>V.zoom(-2.2),'aria-label':'Zoom out'},'−'));}
     camBar.append(galB);
     if(cerDiv){showCeremony(cerDiv);}else if(S&&pgInfo.isConnected)showPage();
