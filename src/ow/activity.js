@@ -5,7 +5,7 @@ const OWActivity=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const LIB={
     discussion:{name:'Discussion room',blurb:'A topic with a thread of replies',ic:'topics',mode:'thread'},
-    gist_paint:{name:'Gist & Paint',blurb:'Paint the same picture together, then see every painting',ic:'palette',mode:'space',cat:'sipandpaint'},
+    gist_paint:{name:'Gist & Paint',blurb:'Friends sit at easels in your room and paint the same picture',ic:'palette',mode:'room'},
     watch_together:{name:'Watch together',blurb:'Hang out in the room with voice and host controls',ic:'people',mode:'room',cat:'movies'},
     watch_recaps:{name:'Watch recaps',blurb:'Anime, movie and series recaps with live chat',ic:'cam',mode:'room',cat:'movies'},
     match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, with live audio in the room',ic:'play',mode:'room',cat:'football'},
