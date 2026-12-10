@@ -17,7 +17,7 @@ const OWFeed=(()=>{
       cm.replaceChildren(icon('chat')||'',h('span',null,cnt(it.comments||it.replies)));sv.className='fa'+(it.saved?' on':'');sv.replaceChildren(h('span',null,it.saved?'★':'☆'),h('span',null,'Save'));sh.replaceChildren(icon('share'));};
     paint();
     like.onclick=e=>{e.stopPropagation();if(!need('Sign in to like'))return;const on=!it.liked;guard(like,async()=>{await rpc('feed_toggle',{p_kind:it.kind,p_id:it.id,p_what:'like',p_on:on});it.liked=on;it.likes=Math.max(0,(+it.likes||0)+(on?1:-1));paint();});};
-    cm.onclick=e=>{e.stopPropagation();if(it.kind==='topic'){go('#/topic/'+it.id);return;}commentsSheet(it,()=>{paint();});};
+    cm.onclick=e=>{e.stopPropagation();commentsSheet(it,()=>{paint();});};
     sv.onclick=e=>{e.stopPropagation();if(!need('Sign in to save'))return;const on=!it.saved;guard(sv,async()=>{await rpc('feed_toggle',{p_kind:it.kind,p_id:it.id,p_what:'save',p_on:on});it.saved=on;paint();toast(on?'Saved':'Removed from saved');});};
     sh.onclick=async e=>{e.stopPropagation();const url=linkOf(it);try{if(navigator.share){await navigator.share({title:it.title||'OpenWalls',url});return;}}catch(x){return;}if(await copyText(url))toast('Link copied','ok');};
     return h('div',{class:'fa-bar'},like,cm,it.kind==='topic'?null:sv,sh);
