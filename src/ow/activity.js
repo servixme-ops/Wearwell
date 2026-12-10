@@ -16,8 +16,8 @@ const OWActivity=(()=>{
     open_hangout:{name:'Open hangout',blurb:'A relaxed hangout in the room with optional voice',ic:'mic',mode:'room',cat:'chill'}
   };
   const KEYS=Object.keys(LIB);
-  const threadish=a=>(LIB[a.type]&&LIB[a.type].mode==='thread')||!!a.video;
-  const WATCH=['watch_together','watch_recaps','match_highlights'];
+  const threadish=a=>LIB[a.type]&&LIB[a.type].mode==='thread';
+  const WATCH=['watch_together','watch_recaps','match_highlights'],MUSIC=['listening_party','open_hangout'];
   const ytId=u=>{u=String(u||'').trim();if(!u)return null;const m=u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)||(/^[A-Za-z0-9_-]{11}$/.test(u)?[0,u]:null);return m?m[1]:null;};
   const nm=u=>(u&&(u.display_name||(u.username&&'@'+u.username)))||'Someone';
   const fmtWhen=t=>t?new Date(t).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
@@ -109,9 +109,10 @@ const OWActivity=(()=>{
       const triviaCfg=()=>{if(E&&!qs.value.trim())return null;const out=[];for(const ln of qs.value.split('\n')){if(!ln.trim())continue;const p=ln.split('|').map(x=>x.trim());const ans=parseInt(p.pop(),10);const q=p.shift(),o=p.filter(Boolean).slice(0,4).map(x=>x.slice(0,60));
         if(!q||o.length<2||!(ans>=1&&ans<=o.length))throw new Error('Check this line: '+ln.slice(0,40));out.push({q:q.slice(0,140),o,a:ans-1});}
         if(!out.length)throw new Error('Add at least one question');return{questions:out.slice(0,15)};};
-      const isWatch=WATCH.includes(E?E.type:type);
-      const vid=h('input',{type:'text',placeholder:'YouTube link (optional, plays in sync for everyone)',value:E&&E.video?'https://youtu.be/'+E.video:''});
-      const watchCfg=()=>{const v=vid.value.trim();if(!v)return E?{video:null}:null;const id=ytId(v);if(!id)throw new Error('That does not look like a YouTube link');return{video:id};};
+      const isWatch=WATCH.includes(E?E.type:type)||MUSIC.includes(E?E.type:type);
+      const isMusic=MUSIC.includes(E?E.type:type);
+      const vid=h('input',{type:'text',placeholder:isMusic?'Music link (optional, plays through the speaker)':'Video link (YouTube or Vimeo, plays on the TV)',value:E&&E.video?E.video:''});
+      const watchCfg=()=>{const v=vid.value.trim();if(!v)return E?{video:null}:null;if(!(typeof OWTv!=='undefined'&&OWTv.parse(v)))throw new Error('That link cannot be played. Try a YouTube, Vimeo or SoundCloud link.');return{video:v};};
       const isPoll=(E?E.type:type)==='poll';
       const opts=h('textarea',{rows:'5',maxlength:'400',placeholder:'One option per line (2 to 10)'},((E&&E.config&&E.config.options)||[]).join('\n'));
       const seg=h('div',{class:'seg'}),dr=()=>{seg.replaceChildren(h('button',{type:'button',class:aud==='everyone'?'on':'',onclick:()=>{aud='everyone';dr();}},'Everyone'),h('button',{type:'button',class:aud==='members'?'on':'',onclick:()=>{aud='members';dr();}},ctx.community?'Members only':'Only me'));};dr();
@@ -120,7 +121,7 @@ const OWActivity=(()=>{
       save.onclick=()=>guard(save,async()=>{err.textContent='';try{
         await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():isWatch?watchCfg():null});
         close();toast(E?'Saved':'Activity added','ok');done&&done();}catch(e){err.textContent=friendlyError(e);}});
-      body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,isWatch?field('Video',vid):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
+      body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,isWatch?field(MUSIC.includes(E?E.type:type)?'Music':'Video',vid):null,isWatch?h('p',{class:'f-hint'},MUSIC.includes(E?E.type:type)?'Needs a Speaker item in your room.':'Needs a TV item in your room. The video plays in a TV window.'):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
     });
     if(existing)form(existing.type,existing);else pick();
   }
