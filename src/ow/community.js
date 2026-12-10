@@ -124,7 +124,8 @@ const OWCommunity=(()=>{
   function manage(c,done){
     sheet('Manage '+c.name,(body,close)=>{
       const reqBox=h('div');
-      body.append(h('button',{class:'btn block',onclick:()=>{close();customise({key:c.template||'custom',name:c.name,accent:accentOf(c),category:c.category||'',activities:c.activity_keys||[]},c,done);}},'Edit room details'),
+      const venue=h('button',{class:'btn block',style:{marginTop:'8px'},onclick:e=>guard(e.currentTarget,async()=>{await rpc('community_set_venue',{p_id:c.id,p_on:!c.venue});c.venue=!c.venue;e.currentTarget.textContent=c.venue?'Activities happen in my room (on)':'Hold activities in my room';toast(c.venue?'Activities will happen in your room':'Turned off');})},c.venue?'Activities happen in my room (on)':'Hold activities in my room');
+      body.append(h('button',{class:'btn block',onclick:()=>{close();customise({key:c.template||'custom',name:c.name,accent:accentOf(c),category:c.category||'',activities:c.activity_keys||[]},c,done);}},'Edit room details'),venue,
         h('div',{class:'f-label',style:{margin:'16px 0 6px'}},'Requests to join'),reqBox,
         h('button',{class:'btn block',style:{marginTop:'18px',color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this room?','Members, followers and activities are removed for everyone. This cannot be undone.','Delete forever')))return;try{await rpc('community_delete',{p_id:c.id});close();toast('Room deleted');go('#/communities');}catch(e){toast(friendlyError(e),'err');}}},'Delete room'));
       (async()=>{try{const rq=await rpc('community_requests',{p_id:c.id});

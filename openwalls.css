@@ -1191,3 +1191,6 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .rc-acts{position:absolute;top:10px;right:10px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .rc-acts .rx{background:rgba(10,8,24,.55);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.rc-acts .rx.on{background:rgba(255,90,60,.8)}.rc-acts .rx svg{width:16px;height:16px}
 .rc-fol{border:0;border-radius:99px;padding:6px 12px;font-weight:800;font-size:12px;background:#fff;color:#111;cursor:pointer}.rc-fol.on{background:rgba(10,8,24,.55);color:#fff}
+
+.ac-live{position:absolute;left:50%;transform:translateX(-50%);top:64px;z-index:6;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);background:rgba(10,8,24,.82);color:#fff;border:0;border-radius:99px;padding:8px 14px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ac-live b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}.ac-lv-go{background:#fff;color:#111;font-weight:800;font-size:12px;padding:4px 10px;border-radius:99px}
