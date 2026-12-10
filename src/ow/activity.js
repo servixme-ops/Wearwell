@@ -139,13 +139,13 @@ const OWActivity=(()=>{
     let posts=[];
     const draw=()=>{const by={};posts.forEach(p=>{(by[p.parent_id||'root']=by[p.parent_id||'root']||[]).push(p);});
       const item=(p,depth)=>h('div',{class:'th-p',style:{marginLeft:Math.min(depth,2)*18+'px'}},h('div',{class:'th-h'},avatarEl(p.user,'xs'),h('b',null,nm(p.user)),h('span',{class:'f-hint'},new Date(p.created_at).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))),
-        h('p',{class:'th-b'},p.body),h('div',{class:'th-a'},h('button',{onclick:()=>{replyTo.id=p.id;rt.textContent='Replying to '+nm(p.user);inp.focus();}},'Reply'),(p.mine||a.manage)?h('button',{onclick:()=>guard(null,async()=>{await rpc('activity_post_delete',{p_id:p.id});await load();})},'Delete'):null,null),
+        h('p',{class:'th-b'},p.body),h('div',{class:'th-a'},h('button',{onclick:()=>{replyTo.id=p.id;rt.textContent='Replying to '+nm(p.user);inp.focus();}},'Reply'),(p.mine||a.manage)?h('button',{onclick:()=>guard(null,async()=>{await rpc('activity_post_delete',{p_id:p.id});await load();})},'Delete'):null,p.mine?null:OWMod.link('thread_reply',p.id,p.user)),
         ...(by[p.id]||[]).map(c=>item(c,depth+1)));
       list.replaceChildren(...((by.root||[]).length?by.root.map(p=>item(p,0)):[empty('No replies yet','Start the conversation.')]));};
     const load=async()=>{try{posts=await rpc('activity_posts_list',{p_id:id});draw();}catch(e){list.replaceChildren(empty('Could not load',friendlyError(e)));}};
     const send=h('button',{class:'btn primary'},'Send');send.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to reply');return;}guard(send,async()=>{try{await rpc('activity_post',{p_id:id,p_body:inp.value,p_parent:replyTo.id});inp.value='';replyTo.id=null;rt.textContent='';await load();}catch(e){toast(friendlyError(e),'err');}});};
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'fm-back','aria-label':'Back',onclick:toRoom},'‹'),h('div',{class:'brand'},h('b',null,a.title)))),
-      h('p',{class:'tag'},(a.room?a.room.name+' · ':'')+'hosted by '+nm(a.host)),a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
+      h('p',{class:'tag'},(a.room?a.room.name+' · ':'')+'hosted by '+nm(a.host),' · ',OWMod.link('activity',a.id,a.host)),a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
       h('div',{class:'cm-body'},list),h('div',{class:'th-in'},rt,inp,send));
     App.teardown=()=>{clearInterval(iv);};const iv=setInterval(()=>{if(!list.isConnected){clearInterval(iv);return;}if(!document.hidden)load();},15000);
     load();

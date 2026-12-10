@@ -1194,3 +1194,5 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 
 .ac-live{position:absolute;left:50%;transform:translateX(-50%);top:64px;z-index:6;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);background:rgba(10,8,24,.82);color:#fff;border:0;border-radius:99px;padding:8px 14px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .ac-live b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}.ac-lv-go{background:#fff;color:#111;font-weight:800;font-size:12px;padding:4px 10px;border-radius:99px}
+.mod-rep{background:none;border:0;color:var(--muted,#888);font-size:12px;padding:0 0 0 8px;cursor:pointer;text-decoration:underline}
+.mod-row{padding:10px 0;border-bottom:1px solid rgba(128,128,128,.2)}.mod-row.done{opacity:.5}
