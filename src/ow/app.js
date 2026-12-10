@@ -817,7 +817,7 @@ async function visitView(hs0){
     const fab=h('button',{class:'ow-music-fab','aria-label':'Gallery music',onclick:()=>{const on=HM&&HM.toggle&&HM.toggle();fab.classList.toggle('on',!!on);}},h('span',{html:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>'}));host.append(fab);}}
   if(R)host.append(h('div',{class:'hint'},'Drag to look · pinch to zoom · tap the dots'));
   if(R)enterWalk();
-  host.append(socialBar(d,o));
+  const SOC=socialBar(d,o);host.append(SOC);
   setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);
   if(Auth.isAdmin&&!d.is_me){let on=!!d.room.featured;const fb=h('button',{class:'rbtn dark',style:{position:'absolute',left:'12px',top:'calc(64px + var(--sat))',zIndex:5},onclick:()=>guard(fb,async()=>{await Store.setFeatured(d.room.id,!on);on=!on;fb.textContent=on?'★ Featured (tap to remove)':'☆ Feature this room';})},on?'★ Featured (tap to remove)':'☆ Feature this room');host.append(fb);}
   let RP=null;const getRP=()=>RP||(RP=OWRoomPaint.create({room:d.room.id,isHost:!!d.is_me}));
@@ -826,17 +826,26 @@ async function visitView(hs0){
   if(Auth.user&&(d.room.visibility==='public'||d.is_me)){const rid=d.room.id,ping=()=>{if(!document.hidden)sb.rpc('ow_room_ping',{p_room:rid}).then(()=>{},()=>{});};ping();const pi=setInterval(ping,30000);const oT=App.teardown;App.teardown=()=>{clearInterval(pi);try{sb.rpc('ow_room_leave',{p_room:rid}).then(()=>{},()=>{});}catch(e){}oT&&oT();};
     sb.rpc('activity_in_room',{p_room:rid}).then(r=>{const L=(r.data||[]).filter(x=>x.status==='live');LIVE=L;if(!L.length||!host.isConnected)return;
       const bar=h('button',{class:'ac-live',onclick:()=>roomActivities(L)},h('span',{class:'sp-live'},h('i'),'LIVE'),h('b',null,L[0].title+(L.length>1?' +'+(L.length-1):'')),h('span',{class:'ac-lv-go'},'Open'));host.append(bar);
-      if(App.joinAct&&L.some(x=>x.id===App.joinAct)){const a0=L.find(x=>x.id===App.joinAct);App.joinAct=null;if(a0&&a0.type==='gist_paint')getRP().table();else if(a0&&['discussion','poll','trivia'].includes(a0.type))go('#/activity/'+a0.id);else if(a0)openActMedia(a0);}}).catch(()=>{});}
+      if(App.joinAct&&L.some(x=>x.id===App.joinAct)){const a0=L.find(x=>x.id===App.joinAct);App.joinAct=null;if(a0&&a0.type==='gist_paint'){enterActivity(a0);getRP().table();}else if(a0&&['discussion','poll','trivia'].includes(a0.type))go('#/activity/'+a0.id);else if(a0)openActMedia(a0);}}).catch(()=>{});}
   /* video activities play in the TV window on the room's TV; music activities play through the room's speaker */
+  /* selecting an activity swaps the room's reactions and comments bar for that activity's own */
+  let DOCK=null;
+  function leaveActivity(){if(DOCK){const dk=DOCK;DOCK=null;try{dk.el.replaceWith(SOC);}catch(e){}dk.destroy();}}
+  function enterActivity(x){if(!Auth.user){authSheet('signin','Sign in to join in');return;}
+    if(DOCK&&DOCK.id===x.id)return;
+    const old=DOCK;DOCK=null;const d2=OWActDock.create({activity:x,room:d.room,isHost:!!d.is_me,onExit:leaveActivity,openVoice:()=>openVoice(),openMusic:()=>openActMedia(x,true)});d2.id=x.id;
+    (old?old.el:SOC).replaceWith(d2.el);old&&old.destroy();DOCK=d2;
+    const ot=App.teardown;App.teardown=()=>{try{d2.destroy();}catch(e){}ot&&ot();};}
   let LIVE=[];const VID=['watch_together','watch_recaps','match_highlights'],MUS=['listening_party','open_hangout'];
   const roomItems=()=>(R&&R.items)||d.items||[];
   function openSpeaker(it,act){const src=(act&&act.video&&OWTv.parse(act.video))||(it.link&&OWTv.parse(it.link));OWTv.open({host,roomId:d.room.id,uid:Auth.user&&Auth.user.id,isOwner:!!d.is_me,vid:src||null,title:(act&&act.title)||it.title||null,music:true,seed:d.is_me?(d.room.theme&&d.room.theme.playlist):null,onQueue:d.is_me?(q=>Store.savePlaylist(q)):null});}
-  function openActMedia(x){
+  function openActMedia(x,noDock){
+    if(!noDock&&x.type!=='gist_paint')enterActivity(x);
     if(VID.includes(x.type)){const tv=roomItems().find(i=>i.type==='tv');if(!tv){toast('There is no TV in this room');return;}
       const src=(x.video&&OWTv.parse(x.video))||(tv.link&&OWTv.parse(tv.link));if(!src){toast(d.is_me?'Add a video link to this activity first':'The host has not chosen a video yet');return;}tvPlay(Object.assign({},tv,{title:x.title}),src);return;}
     if(MUS.includes(x.type)){const sp=roomItems().find(i=>i.type==='speaker');if(!sp){toast('There is no speaker in this room');return;}openSpeaker(sp,x);return;}
     openVoice();}
-  function roomActivities(L){sheet('Happening in this room',(body,close)=>{body.append(h('div',{class:'ac-list'},L.map(x=>h('div',{onclick:()=>{close();if(['discussion','poll','trivia'].includes(x.type))go('#/activity/'+x.id);else if(x.type==='gist_paint')getRP().table();else openActMedia(x);}},OWActivity.card(x,{showRoom:false})))));if(!L.length)body.append(empty('Nothing live','No activity is live in this room right now.'));});}
+  function roomActivities(L){sheet('Happening in this room',(body,close)=>{body.append(h('div',{class:'ac-list'},L.map(x=>h('div',{onclick:()=>{close();if(['discussion','poll','trivia'].includes(x.type))go('#/activity/'+x.id);else if(x.type==='gist_paint'){enterActivity(x);getRP().table();}else openActMedia(x);}},OWActivity.card(x,{showRoom:false})))));if(!L.length)body.append(empty('Nothing live','No activity is live in this room right now.'));});}
   if(R){const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);const iv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);const old=App.teardown;App.teardown=()=>{clearInterval(iv);old&&old();};}
   /* YouTube links play on the room's shared TV (synced for everyone in the room) */
   /* where the TV item's screen is on the phone right now (null when it is out of view) */
