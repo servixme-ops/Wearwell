@@ -1,0 +1,79 @@
+/* ---------- OWRoomPaint: Gist & Paint inside a room. The host sets the paint table, friends sit at the easels and paint the same picture. ---------- */
+const OWRoomPaint=(()=>{
+  const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
+  const MINS=[[0,'No limit'],[15,'15 min'],[30,'30 min'],[60,'1 hour']];
+  function create(o){
+    const room=o.room;
+    async function state(){return rpc('paint_room_state',{p_room:room});}
+    /* ----- paint at an easel ----- */
+    async function paint(sess){
+      const r=await rpc('paint_room_open',{p_session:sess.id});
+      const skew=new Date(r.now).getTime()-Date.now(),end=r.ends_at?new Date(r.ends_at).getTime():0;
+      const left=()=>end?Math.max(0,(end-(Date.now()+skew))/1000):0,locked=()=>!r.open||(end&&left()<=0)||locked.ended;
+      if(typeof OWArenaPaint==='undefined'||typeof OWPaint==='undefined'){toast('Painting is not ready yet. Reload and try again.','err');return;}
+      OWArenaPaint.open({ops:r.ops||[],ref:r.ref||'',title:r.title||'Gist & Paint',locked,left,
+        save:async ops=>{const ok=await rpc('paint_room_save',{p_session:sess.id,p_ops:ops});if(ok===false&&!locked())throw new Error('not saved');},
+        onClose:()=>{}});
+      if(!end){const t=document.querySelector('.ap-ov .ap-timer');if(t)t.style.display='none';}
+    }
+    /* ----- the finished paintings ----- */
+    async function gallery(sess){
+      sheet('Paintings',async(body)=>{
+        body.append(spinner());let g;try{g=await rpc('paint_room_gallery',{p_session:sess.id});}catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
+        const rows=g.rows||[];if(!rows.length){body.replaceChildren(empty('No paintings yet','Paintings appear here once people have painted something.'));return;}
+        const grid=h('div',{class:'pt-gg'});
+        rows.forEach(r=>{const pc=new OWPaint.PC();pc.load(r.ops);const url=pc.cv.toDataURL('image/jpeg',.88),mine=Auth.user&&r.user_id===Auth.user.id;
+          const dl=h('button',{class:'btn small'},'Download HD');dl.onclick=()=>guard(dl,async()=>{const blob=await new Promise(res=>pc.hires(4).toBlob(res,'image/png'));download(blob,'openwalls-painting-'+(r.username||'art')+'.png');});
+          const sv=mine?h('button',{class:'btn small coral'},'Save to my artworks'):null;
+          if(sv)sv.onclick=()=>guard(sv,async()=>{const blob=await new Promise(res=>pc.hires(2).toBlob(res,'image/jpeg',.95));const path=await uploadFile('room-images',blob,'jpg','image/jpeg');await rpc('paint_artwork_save',{p_path:path,p_title:'Painting by @'+r.username,p_space_title:g.title||''});sv.textContent='Saved';sv.disabled=true;});
+          grid.append(h('div',{class:'pt-gc'},h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Gist & Paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},sv,dl)));});
+        body.replaceChildren(grid);
+      });
+    }
+    /* ----- the paint table ----- */
+    async function table(){
+      if(!Auth.user){authSheet('signin','Sign in to paint');return;}
+      let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
+      const s=st.session,open=s&&s.state==='open';
+      sheet('Gist & Paint table',(body,close)=>{
+        if(!st.easels)body.append(h('p',{class:'f-hint'},st.host?'Place at least one Easel in your room so friends have somewhere to paint.':'The host has not put any easels in this room yet.'));
+        if(st.host&&!open){
+          let title='',ref='',mins=0,inv=false;
+          const ti=h('input',{type:'text',maxlength:'80',placeholder:'Session title',value:'Gist & Paint'}),rf=h('div',{class:'chips'}),tm=h('div',{class:'chips'}),iv=h('div',{class:'seg'});
+          const REFS=(OWPaint&&OWPaint.REFS)||[];
+          const dr=()=>{rf.replaceChildren(h('button',{type:'button',class:'chip'+(!ref?' on':''),onclick:()=>{ref='';dr();}},'Free painting'),...REFS.map(([id,n])=>h('button',{type:'button',class:'chip'+(ref==='ref:'+id?' on':''),onclick:()=>{ref='ref:'+id;dr();}},n)));
+            tm.replaceChildren(...MINS.map(([m,l])=>h('button',{type:'button',class:'chip'+(m===mins?' on':''),onclick:()=>{mins=m;dr();}},l)));
+            iv.replaceChildren(h('button',{type:'button',class:!inv?'on':'',onclick:()=>{inv=false;dr();}},'Anyone in the room'),h('button',{type:'button',class:inv?'on':'',onclick:()=>{inv=true;dr();}},'Invited friends'));};dr();
+          const go1=h('button',{class:'btn coral block',disabled:!st.easels},'Start painting session');
+          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Sit at an easel to paint.','ok');table();});
+          body.append(field('Title',ti),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Picture to paint together'),rf,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Time'),tm,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Who can paint'),iv,h('p',{class:'f-hint'},'There are '+st.easels+(st.easels===1?' easel':' easels')+' in your room. Each easel holds one painter.'),go1);
+          if(s)body.append(h('button',{class:'btn block',style:{marginTop:'10px'},onclick:()=>{close();gallery(s);}},'See the last session’s paintings'));
+          return;
+        }
+        if(!s){body.append(empty('No painting session right now','When the host starts one, you can sit at an easel and paint.'));return;}
+        body.append(h('div',null,h('b',{style:{fontSize:'18px'}},s.title),h('p',{class:'f-hint'},(open?'Open now':'Ended')+' · '+s.painters+' of '+st.easels+' easels used'+(s.invited_only?' · invited friends only':''))));
+        if(open&&st.can)body.append(h('button',{class:'btn coral block',style:{margin:'8px 0'},onclick:()=>{close();paint(s).catch(e=>toast(friendlyError(e),'err'));}},st.mine?'Continue painting':'Sit and paint'));
+        else if(open&&st.full)body.append(h('p',{class:'f-hint'},'All the easels are taken right now.'));
+        else if(open&&s.invited_only)body.append(h('p',{class:'f-hint'},'This session is for invited friends.'));
+        body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>{close();gallery(s);}},'See the paintings'));
+        if(st.host&&open){
+          const un=h('input',{type:'text',placeholder:'Friend’s username',autocapitalize:'none'}),ib=h('button',{class:'btn small coral'},'Invite');
+          ib.onclick=()=>guard(ib,async()=>{if(!un.value.trim())return;await rpc('paint_room_invite',{p_session:s.id,p_username:un.value});toast('Invited','ok');un.value='';});
+          body.append(h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Invite a friend'),h('div',{style:{display:'flex',gap:'8px'}},un,ib),
+            h('button',{class:'btn block',style:{marginTop:'14px',color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('End this session?','Painting stops for everyone. The paintings stay in the gallery.','End session')))return;await guard(null,async()=>{await rpc('paint_room_end',{p_session:s.id});close();toast('Session ended');gallery(s);});}},'End session'));
+        }
+      });
+    }
+    /* ----- an easel ----- */
+    async function easel(){
+      if(!Auth.user){authSheet('signin','Sign in to paint');return;}
+      let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
+      const s=st.session;
+      if(!s||s.state!=='open'){toast(st.host?'Start a session at the paint table first.':'No painting session right now.');return;}
+      if(!st.can){toast(st.full?'All the easels are taken right now.':s.invited_only?'This session is for invited friends.':'You cannot paint in this session.');return;}
+      try{await paint(s);}catch(e){toast(friendlyError(e),'err');}
+    }
+    return{table,easel,gallery};
+  }
+  return{create};
+})();
