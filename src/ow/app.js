@@ -38,7 +38,7 @@ function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(
 function teardown(){if(App.teardown){try{App.teardown();}catch(e){}App.teardown=null;}}
 
 /* ---------- navigation ---------- */
-const NAV=[['wall','Discover','compass'],['discover','Rooms','house'],['create','Create','plus'],['inbox','Inbox','inbox'],['me','Profile','user']];
+const NAV=[['wall','Wall','compass'],['discover','Rooms','room'],['create','Create','plus'],['inbox','Inbox','inbox'],['me','Profile','user']];
 let unreadN=0;
 function drawNav(active){
   $nav().replaceChildren(...NAV.map(([k,l,ic])=>h('button',{class:'nv'+(k==='create'?' plus':'')+(k===active?' on':''),'aria-label':l+(k==='inbox'&&unreadN?' ('+unreadN+' unread)':''),'aria-current':k===active?'page':null,onclick:()=>k==='create'?create():go('#/'+k)},icon(ic),k==='create'?null:h('span',{class:'l'},l),k==='inbox'&&unreadN?h('i',{class:'badge'},unreadN>9?'9+':String(unreadN)):null)));
@@ -218,9 +218,19 @@ async function wallView(){
   App.teardown=()=>{io&&io.disconnect();OWAds.stop();};
   const showNow=async()=>{
     if(chip!=='for'&&chip!=='act'){nowBox.replaceChildren();return;}
-    const acts=await loadActs(chip==='act'?['live','upcoming']:['live']);if(!nowBox.isConnected)return;
-    if(!acts.length){nowBox.replaceChildren(chip==='act'?empty('Nothing on right now','Live sessions and scheduled activities show up here.',h('button',{class:'btn coral',onclick:()=>go('#/gist')},'Start a session')):'');return;}
-    nowBox.replaceChildren(h('div',{class:'fd-h'},chip==='act'?'Live and upcoming':'Happening now'),h('div',{class:chip==='act'?'fd-list':'fd-strip'},acts.slice(0,chip==='act'?40:8).map(x=>OWActivity.card(x))));
+    if(chip==='act'){
+      const SEC=[['Happening now','live'],['Upcoming','upcoming'],['From rooms you follow','following'],['Popular','popular'],['Recommended for you','recommended']];
+      const res=await Promise.all(SEC.map(([,f])=>loadActs([f])));if(!nowBox.isConnected||chip!=='act')return;
+      const seen=new Set(),out=[];
+      SEC.forEach(([t,f],i)=>{let l=res[i].filter(x=>f==='live'||f==='upcoming'||f==='following'||!seen.has(x.id));
+        if(f==='following')l=l.filter(x=>x.status!=='idle'||true);
+        if(f==='live')l=l.filter(x=>x.status==='live');if(f==='upcoming')l=l.filter(x=>x.status==='upcoming'||x.status==='idle');
+        if(!l.length)return;if(f==='popular'||f==='recommended')l.forEach(x=>seen.add(x.id));
+        out.push(h('div',{class:'fd-h'},t),h('div',{class:'fd-strip'},l.slice(0,12).map(x=>OWActivity.card(x))));});
+      nowBox.replaceChildren(...(out.length?out:[empty('Nothing on right now','Live sessions and scheduled activities show up here.',h('button',{class:'btn coral',onclick:()=>go('#/me')},'Start one in your room'))]));return;}
+    const acts=await loadActs(['live']);if(!nowBox.isConnected)return;
+    if(!acts.length){nowBox.replaceChildren();return;}
+    nowBox.replaceChildren(h('div',{class:'fd-h'},'Happening now'),h('div',{class:'fd-strip'},acts.slice(0,8).map(x=>OWActivity.card(x))));
   };
   const setChip=k=>{chip=k;gen++;chipsEl.replaceChildren(...FEED_CHIPS.map(([key,l])=>h('button',{class:'fd-chip'+(key===k?' on':''),onclick:()=>{if(chip!==key)setChip(key);}},l)));
     grid.replaceChildren();more.replaceChildren(spinner());offset=0;foff=0;roomsDone=false;feedDone=false;shown=0;done=false;busy=false;count=0;slots=0;nextAd=null;showNow();
