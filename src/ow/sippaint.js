@@ -957,6 +957,21 @@ async function dropPhotoArt(ref){
   try{await sb.storage.from('room-images').remove([path]);}catch(e){}
 }
 
+/* Photo to artwork: pick a photo, confirm the fee, paint it in the background. Also used from the room paint studio. */
+let paBusy2=false;
+  async function photoArtFlow(){
+        if(paBusy2)return;paBusy2=true;
+        try{
+          await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
+          if(!fc&&walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. Your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
+          const txt=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. If the picture cannot be made, the money goes back to your wallet.';
+          /* pick the photo, see it, and confirm it together with the fee in one box */
+          const f=await pickPhoto({title:'Use this photo?',text:txt,ok:fc?'Make my artwork':'Pay '+naira(paPrice*100)});
+          if(!f)return;
+          closeDialogs();
+          await uploadPhoto(()=>{},{fn:'photo-art',max:1024,file:f});
+        }finally{paBusy2=false;}}
+
 /* ---------------- attach the studio to a running Space stage ---------------- */
 function attach(R,ctx){
   const st=R.stage,S=R.STAGE,SX=S.SX,SZ=S.SZ,DESKY=S.DESKY,me=Auth.user.id,spaceId=ctx.id;paSpace=spaceId;
@@ -1304,19 +1319,7 @@ function attach(R,ctx){
             h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);if(sp.ref==='img:'+r.image_path)toast('Reference changed');}},h('img',{src:publicUrl('room-images',r.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
         }).catch(()=>{});
         return box;};
-      let paBusy=false;
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:async()=>{
-        if(paBusy)return;paBusy=true;
-        try{
-          await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
-          if(!fc&&walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. Your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
-          const txt=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. If the picture cannot be made, the money goes back to your wallet.';
-          /* pick the photo, see it, and confirm it together with the fee in one box */
-          const f=await pickPhoto({title:'Use this photo?',text:txt,ok:fc?'Make my artwork':'Pay '+naira(paPrice*100)});
-          if(!f)return;
-          closeDialogs();
-          await uploadPhoto(()=>{},{fn:'photo-art',max:1024,file:f});
-        }finally{paBusy=false;}}},'Photo to artwork');
+      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>photoArtFlow()},'Photo to artwork');
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
       sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
       const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
@@ -1360,5 +1363,5 @@ function attach(R,ctx){
     async finalSave(){ctx.final=true;await saveNow();},
     destroy(){/* save the latest strokes before leaving, so coming back never shows an older or empty canvas */try{if(!dead&&mine.ops.length)saveNow();}catch(e){}dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
-return{attach,galleryView,myArtworks,photoArtCheck,photoArtReturn,walletTopup,PC,REFS,guideCanvas,numberCanvas,refCanvas,refPalette};
+return{attach,photoArtFlow,galleryView,myArtworks,photoArtCheck,photoArtReturn,walletTopup,PC,REFS,guideCanvas,numberCanvas,refCanvas,refPalette};
 })();

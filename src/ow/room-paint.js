@@ -38,6 +38,34 @@ const OWRoomPaint=(()=>{
         paintAll();
       });
     }
+    /* ----- the studio: pick any picture to paint, or make a new one from a photo ----- */
+    const refLabel=r=>!r?'Free painting':String(r).startsWith('img:')?'Your artwork':((((OWPaint&&OWPaint.REFS)||[]).find(x=>'ref:'+x[0]===r)||[])[1]||'Picture');
+    function studio(current,onPick){
+      sheet('Studio',(body,close)=>{
+        let tab='lib';const seg=h('div',{class:'seg',style:{marginBottom:'10px'}}),box=h('div');
+        const pick=(r)=>{close();onPick(r);};
+        const tabs=[['lib','Art library'],['mine','My artworks'],['new','Make new']];
+        const drawSeg=()=>seg.replaceChildren(...tabs.map(([k,l])=>h('button',{type:'button',class:k===tab?'on':'',onclick:()=>{tab=k;drawSeg();show();}},l)));
+        const show=async()=>{
+          if(tab==='lib'){
+            const REFS=(OWPaint&&OWPaint.REFS)||[];const grid=h('div',{class:'pt-refs'});
+            grid.append(h('button',{class:'pt-rb'+(!current?' on':''),onclick:()=>pick('')},h('span',{style:{display:'block',padding:'30px 6px',fontSize:'12px'}},'Free painting')));
+            box.replaceChildren(grid);let i=0;
+            const more=()=>{REFS.slice(i,i+10).forEach(([id,n])=>{const c=OWPaint.refCanvas('ref:'+id),t=h('canvas',{width:100,height:125});try{t.getContext('2d').drawImage(c,0,0,100,125);}catch(e){}
+              grid.append(h('button',{class:'pt-rb'+(current==='ref:'+id?' on':''),onclick:()=>pick('ref:'+id)},t,h('span',null,n)));});i+=10;if(i<REFS.length&&box.isConnected)setTimeout(more,30);};more();
+          }else if(tab==='mine'){
+            box.replaceChildren(spinner());let a=[],b=[];
+            try{const [x,y]=await Promise.all([sb.from('photo_artworks').select('image_path').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(30),sb.from('portrait_artworks').select('image_path').eq('user_id',Auth.user.id).eq('status','done').order('created_at',{ascending:false}).limit(30)]);a=(x&&x.data)||[];b=(y&&y.data)||[];}catch(e){box.replaceChildren(empty('Could not load',friendlyError(e)));return;}
+            const all=[...a.map(r=>[r,'Artwork']),...b.map(r=>[r,'Portrait'])];
+            box.replaceChildren(all.length?h('div',{class:'pt-refs'},all.map(([r,k])=>h('button',{class:'pt-rb'+(current==='img:'+r.image_path?' on':''),onclick:()=>pick('img:'+r.image_path)},h('img',{src:publicUrl('room-images',r.image_path),alt:k}),h('span',null,k)))):empty('Nothing here yet','Make an artwork or portrait from a photo and it will show up here.'));
+          }else{
+            box.replaceChildren(h('p',{class:'f-hint'},'Turn a photo into a picture you can paint. It is made in the background, then it appears under My artworks.'),
+              h('button',{class:'btn coral block',style:{marginBottom:'8px'},onclick:()=>{try{OWPaint.photoArtFlow();}catch(e){toast('Photo to artwork is not available right now','err');}}},'Photo to artwork'),
+              h('button',{class:'btn block',onclick:()=>{close();try{OWPortrait.open();}catch(e){toast('Photo to portrait is not available right now','err');}}},'Photo to portrait'));
+          }};
+        drawSeg();body.append(seg,box);show();
+      });
+    }
     /* ----- the paint table ----- */
     async function table(){
       if(!Auth.user){authSheet('signin','Sign in to paint');return;}
@@ -47,9 +75,8 @@ const OWRoomPaint=(()=>{
         if(!st.easels)body.append(h('p',{class:'f-hint'},st.host?'Place at least one Easel in your room so friends have somewhere to paint.':'The host has not put any easels in this room yet.'));
         if(st.host&&!open){
           let title='',ref='',mins=0,inv=false;
-          const ti=h('input',{type:'text',maxlength:'80',placeholder:'Session title',value:'Gist & Paint'}),rf=h('div',{class:'chips'}),tm=h('div',{class:'chips'}),iv=h('div',{class:'seg'});
-          const REFS=(OWPaint&&OWPaint.REFS)||[];
-          const dr=()=>{rf.replaceChildren(h('button',{type:'button',class:'chip'+(!ref?' on':''),onclick:()=>{ref='';dr();}},'Free painting'),...REFS.map(([id,n])=>h('button',{type:'button',class:'chip'+(ref==='ref:'+id?' on':''),onclick:()=>{ref='ref:'+id;dr();}},n)));
+          const ti=h('input',{type:'text',maxlength:'80',placeholder:'Session title',value:'Gist & Paint'}),rf=h('div',{style:{display:'flex',alignItems:'center',flexWrap:'wrap'}}),tm=h('div',{class:'chips'}),iv=h('div',{class:'seg'});
+          const dr=()=>{rf.replaceChildren(h('button',{type:'button',class:'btn small coral',onclick:()=>studio(ref,r=>{ref=r;dr();})},'Open the studio'),h('span',{class:'f-hint',style:{marginLeft:'8px'}},'Picture: '+refLabel(ref)));
             tm.replaceChildren(...MINS.map(([m,l])=>h('button',{type:'button',class:'chip'+(m===mins?' on':''),onclick:()=>{mins=m;dr();}},l)));
             iv.replaceChildren(h('button',{type:'button',class:!inv?'on':'',onclick:()=>{inv=false;dr();}},'Anyone in the room'),h('button',{type:'button',class:inv?'on':'',onclick:()=>{inv=true;dr();}},'Invited friends'));};dr();
           const go1=h('button',{class:'btn coral block',disabled:!st.easels},'Start painting session');
@@ -66,6 +93,7 @@ const OWRoomPaint=(()=>{
         else if(open&&st.full)body.append(h('p',{class:'f-hint'},'All the easels are taken right now.'));
         else if(open&&s.invited_only)body.append(h('p',{class:'f-hint'},'This session is for invited friends.'));
         body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>{close();gallery(s);}},'See the paintings'));
+        if(st.host&&open)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>studio(s.ref||'',async r=>{try{await rpc('paint_room_set_ref',{p_session:s.id,p_ref:r});toast('Picture changed. Painters see it next time they sit down.','ok');}catch(e){toast(friendlyError(e),'err');}})},'Change the picture (Studio)'));
         if(st.host&&open){
           const un=h('input',{type:'text',placeholder:'Friend’s username',autocapitalize:'none'}),ib=h('button',{class:'btn small coral'},'Invite');
           ib.onclick=()=>guard(ib,async()=>{if(!un.value.trim())return;await rpc('paint_room_invite',{p_session:s.id,p_username:un.value});toast('Invited','ok');un.value='';});
@@ -102,7 +130,10 @@ const OWRoomPaint=(()=>{
       tick();sync=setInterval(tick,8000);
       return()=>{clearInterval(sync);};
     }
-    return{table,easel,gallery,showOnEasels};
+    async function galleryNow(){let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}if(!st.session){toast('No painting session in this room yet');return;}gallery(st.session);}
+    async function finish(){let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}const s=st.session;if(!s||s.state!=='open'){toast('No painting session is open');return;}
+      try{await rpc('paint_room_done',{p_session:s.id});toast('Marked as finished. The fastest painter gets an award.','ok');}catch(e){toast(friendlyError(e),'err');}}
+    return{table,easel,gallery,galleryNow,finish,showOnEasels};
   }
   return{create};
 })();

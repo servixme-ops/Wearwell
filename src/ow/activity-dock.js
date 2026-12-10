@@ -12,7 +12,7 @@ const OWActDock=(()=>{
     listening_party:{tabs:[['chat','Chat']],track:true},
     debate:{tabs:[['for','For'],['against','Against'],['chat','Comments']],voice:true,polls:true,vote:true},
     open_hangout:{tabs:[['chat','Chat']],people:true,voice:true,music:true},
-    gist_paint:{tabs:[['chat','Chat']],people:true},
+    gist_paint:{tabs:[['chat','Chat']],people:true,paint:true},
     discussion:{tabs:[['chat','Thread']],voice:true}
   };
   const TIPS={match:'Talk about the match',players:'Talk about the players',for:'Make the case for',against:'Make the case against',chat:'Say something'};
@@ -37,6 +37,11 @@ const OWActDock=(()=>{
     if(cfg.people){ppl=h('button',{class:'dk wide','aria-label':'People'});ppl.onclick=()=>peopleSheet();bar.append(ppl);}
     if(cfg.vote){const vt=h('button',{class:'dk wide','aria-label':'Vote'},icon('star'),h('span',null,'Vote'));vt.onclick=()=>voteSheet();bar.append(vt);}
     if(cfg.polls){const pb=h('button',{class:'dk wide','aria-label':'Polls'},icon('sliders'),h('span',null,'Polls'));pb.onclick=()=>pollsSheet();bar.append(pb);}
+    if(cfg.paint&&o.paint){
+      const tb=h('button',{class:'dk wide','aria-label':'Table'},icon('palette'),h('span',null,'Table'));tb.onclick=()=>o.paint.table();
+      const gb=h('button',{class:'dk wide','aria-label':'Paintings and votes'},icon('star'),h('span',null,'Vote'));gb.onclick=()=>o.paint.galleryNow();
+      const fb=h('button',{class:'dk wide','aria-label':'I am finished'},icon('play'),h('span',null,'Finished'));fb.onclick=()=>o.paint.finish();
+      bar.append(tb,gb,fb);}
     if(cfg.track){const tr=h('button',{class:'dk wide','aria-label':'Track'},icon('mic'),h('span',null,'Track'));tr.onclick=()=>trackSheet();bar.append(tr);}
     if(cfg.voice&&o.openVoice){const vb=h('button',{class:'dk wide','aria-label':'Voice'},icon('mic'),h('span',null,'Voice'));vb.onclick=()=>o.openVoice();bar.append(vb);}
     if(cfg.music&&o.openMusic){const mb=h('button',{class:'dk wide','aria-label':'Music'},icon('play'),h('span',null,'Music'));mb.onclick=()=>o.openMusic();bar.append(mb);}
