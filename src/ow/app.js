@@ -826,7 +826,7 @@ async function visitView(hs0){
   if(Auth.user&&(d.room.visibility==='public'||d.is_me)){const rid=d.room.id,ping=()=>{if(!document.hidden)sb.rpc('ow_room_ping',{p_room:rid}).then(()=>{},()=>{});};ping();const pi=setInterval(ping,30000);const oT=App.teardown;App.teardown=()=>{clearInterval(pi);try{sb.rpc('ow_room_leave',{p_room:rid}).then(()=>{},()=>{});}catch(e){}oT&&oT();};
     sb.rpc('activity_in_room',{p_room:rid}).then(r=>{const L=(r.data||[]).filter(x=>x.status==='live');LIVE=L;if(!L.length||!host.isConnected)return;
       const bar=h('button',{class:'ac-live',onclick:()=>roomActivities(L)},h('span',{class:'sp-live'},h('i'),'LIVE'),h('b',null,L[0].title+(L.length>1?' +'+(L.length-1):'')),h('span',{class:'ac-lv-go'},'Open'));host.append(bar);
-      if(App.joinAct&&L.some(x=>x.id===App.joinAct)){const a0=L.find(x=>x.id===App.joinAct);App.joinAct=null;if(a0&&a0.type==='gist_paint'){enterActivity(a0);getRP().table();}else if(a0&&['discussion','poll','trivia'].includes(a0.type))go('#/activity/'+a0.id);else if(a0)openActMedia(a0);}}).catch(()=>{});}
+      if(App.joinAct&&L.some(x=>x.id===App.joinAct)){const a0=L.find(x=>x.id===App.joinAct);App.joinAct=null;if(a0&&a0.type==='gist_paint'){enterActivity(a0);getRP().table();}else if(a0&&['discussion','poll','trivia','ranking'].includes(a0.type))go('#/activity/'+a0.id);else if(a0)openActMedia(a0);}}).catch(()=>{});}
   /* video activities play in the TV window on the room's TV; music activities play through the room's speaker */
   /* selecting an activity swaps the room's reactions and comments bar for that activity's own */
   let DOCK=null;
@@ -845,7 +845,7 @@ async function visitView(hs0){
       const src=(x.video&&OWTv.parse(x.video))||(tv.link&&OWTv.parse(tv.link));if(!src){toast(d.is_me?'Add a video link to this activity first':'The host has not chosen a video yet');return;}tvPlay(Object.assign({},tv,{title:x.title}),src);return;}
     if(MUS.includes(x.type)){const sp=roomItems().find(i=>i.type==='speaker');if(!sp){toast('There is no speaker in this room');return;}openSpeaker(sp,x);return;}
     openVoice();}
-  function roomActivities(L){sheet('Happening in this room',(body,close)=>{body.append(h('div',{class:'ac-list'},L.map(x=>h('div',{onclick:()=>{close();if(['discussion','poll','trivia'].includes(x.type))go('#/activity/'+x.id);else if(x.type==='gist_paint'){enterActivity(x);getRP().table();}else openActMedia(x);}},OWActivity.card(x,{showRoom:false})))));if(!L.length)body.append(empty('Nothing live','No activity is live in this room right now.'));});}
+  function roomActivities(L){sheet('Happening in this room',(body,close)=>{body.append(h('div',{class:'ac-list'},L.map(x=>h('div',{onclick:()=>{close();if(['discussion','poll','trivia','ranking'].includes(x.type))go('#/activity/'+x.id);else if(x.type==='gist_paint'){enterActivity(x);getRP().table();}else openActMedia(x);}},OWActivity.card(x,{showRoom:false})))));if(!L.length)body.append(empty('Nothing live','No activity is live in this room right now.'));});}
   if(R){const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);const iv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);const old=App.teardown;App.teardown=()=>{clearInterval(iv);old&&old();};}
   /* YouTube links play on the room's shared TV (synced for everyone in the room) */
   /* where the TV item's screen is on the phone right now (null when it is out of view) */
