@@ -34,7 +34,7 @@ const OWRoomPaint=(()=>{
           const lead=tp>0&&(+r.votes||0)===tp;
           const vb=mine?h('span',{class:'f-hint'},(r.votes||0)+' votes'):h('button',{class:'btn small'+(myVote===r.user_id?' coral':'')},(myVote===r.user_id?'Voted · ':'Vote · ')+(r.votes||0));
           if(!mine)vb.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(vb,async()=>{try{await rpc('paint_room_vote',{p_session:sess.id,p_painter:r.user_id});await refresh();}catch(e){toast(friendlyError(e),'err');}});};
-          grid.append(h('div',{class:'pt-gc'},lead?h('div',{class:'pt-win'},g.ended?'\u{1F451} Winner':'\u{1F451} Leading'):null,h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Gist & Paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},vb,sv,dl)));});};
+          grid.append(h('div',{class:'pt-gc'},lead?h('div',{class:'pt-win'},g.ended?'\u{1F451} Winner':'\u{1F451} Leading'):null,g.fastest===r.user_id?h('div',{class:'pt-win'},'\u26A1 Fastest painter'+(r.secs!=null?' · '+Math.floor(r.secs/60)+'m '+(r.secs%60)+'s':'')):null,h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Gist & Paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},vb,sv,dl)));});};
         paintAll();
       });
     }
@@ -61,6 +61,8 @@ const OWRoomPaint=(()=>{
         if(!s){body.append(empty('No painting session right now','When the host starts one, you can sit at an easel and paint.'));return;}
         body.append(h('div',null,h('b',{style:{fontSize:'18px'}},s.title),h('p',{class:'f-hint'},(open?'Open now':'Ended')+' · '+s.painters+' of '+st.easels+' easels used'+(s.invited_only?' · invited friends only':''))));
         if(open&&st.can)body.append(h('button',{class:'btn coral block',style:{margin:'8px 0'},onclick:()=>{close();paint(s).catch(e=>toast(friendlyError(e),'err'));}},st.mine?'Continue painting':'Sit and paint'));
+        if(open&&st.mine)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:e=>guard(e.currentTarget,async()=>{try{await rpc('paint_room_done',{p_session:s.id});toast('Marked as finished. The fastest painter gets an award.','ok');}catch(x){toast(friendlyError(x),'err');}})},'I am finished painting'));
+        if(open&&st.can);
         else if(open&&st.full)body.append(h('p',{class:'f-hint'},'All the easels are taken right now.'));
         else if(open&&s.invited_only)body.append(h('p',{class:'f-hint'},'This session is for invited friends.'));
         body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>{close();gallery(s);}},'See the paintings'));
