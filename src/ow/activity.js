@@ -4,6 +4,7 @@
 const OWActivity=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const LIB={
+    ranking:{name:'List & ranking',blurb:'Build a ranked list together. Members add items and vote',ic:'star',mode:'thread',cat:'talk'},
     poll:{name:'Poll',blurb:'Ask a question and let people vote',ic:'people',mode:'thread',cat:'talk'},
     trivia:{name:'Trivia quiz',blurb:'Multiple-choice questions with a leaderboard',ic:'star',mode:'thread',cat:'games'},
     discussion:{name:'Discussion room',blurb:'A topic with a thread of replies',ic:'topics',mode:'thread'},
@@ -165,6 +166,20 @@ const OWActivity=(()=>{
         return h('button',{class:'poll-o'+(st.mine===o.i?' on':''),disabled:!can,onclick:()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(null,async()=>{try{await rpc('poll_vote',{p_id:id,p_choice:o.i});await drawPoll();}catch(e){toast(friendlyError(e),'err');}});}},
           h('i',{style:{width:pc+'%'}}),h('span',{class:'poll-l'},o.label),h('span',{class:'poll-p'},pc+'% · '+o.votes));}),
         h('p',{class:'f-hint'},st.total+(st.total===1?' vote':' votes')+(can?'':a.status==='ended'||st.ended?' · Poll closed':' · Voting not open yet')));};
+    const rkBox=h('div',{class:'poll-box'});let rkSort='host';
+    const drawRank=async()=>{if(a.type!=='ranking')return;let st;try{st=await rpc('rank_state',{p_id:id});}catch(e){return;}if(!st)return;
+      let items=st.items.slice();if(rkSort==='votes')items.sort((p,q)=>q.votes-p.votes||p.pos-q.pos);
+      const ids=()=>st.items.map(x=>x.id);
+      const mv=(i,dd)=>guard(null,async()=>{const l=ids(),j=i+dd;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];try{await rpc('rank_move',{p_id:id,p_ids:l});await drawRank();}catch(e){toast(friendlyError(e),'err');}});
+      const row=(x,i)=>h('div',{class:'rk-row'},h('span',{class:'li-n'},String(i+1)),h('div',{class:'li-tx',style:{flex:1}},h('b',null,x.title),x.note?h('span',null,x.note):null,h('span',{class:'f-hint'},'added by @'+x.by)),
+        h('button',{class:'btn small'+(x.voted?' coral':''),'aria-label':'Vote',onclick:()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(null,async()=>{try{await rpc('rank_vote',{p_item:x.id,p_on:!x.voted});await drawRank();}catch(e){toast(friendlyError(e),'err');}});}},'\u25B2 '+x.votes),
+        st.manage&&rkSort==='host'?h('span',{class:'ac-ra'},h('button',{class:'btn small',onclick:()=>mv(i,-1)},'\u2191'),h('button',{class:'btn small',onclick:()=>mv(i,1)},'\u2193')):null,
+        (st.manage||x.mine)?h('button',{class:'btn small','aria-label':'Remove',style:{color:'#b3261e'},onclick:()=>guard(null,async()=>{await rpc('rank_remove',{p_item:x.id});await drawRank();})},'\u2715'):null);
+      const ti=h('input',{type:'text',maxlength:'80',placeholder:'Add an item'}),no=h('input',{type:'text',maxlength:'200',placeholder:'Why? (optional)'}),ad=h('button',{class:'btn coral small'},'Add');
+      ad.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to add');return;}guard(ad,async()=>{try{await rpc('rank_add',{p_id:id,p_title:ti.value,p_note:no.value});ti.value=no.value='';await drawRank();}catch(e){toast(friendlyError(e),'err');}});};
+      rkBox.replaceChildren(h('div',{class:'seg',style:{marginBottom:'8px'}},h('button',{type:'button',class:rkSort==='host'?'on':'',onclick:()=>{rkSort='host';drawRank();}},'Host ranking'),h('button',{type:'button',class:rkSort==='votes'?'on':'',onclick:()=>{rkSort='votes';drawRank();}},'Community votes')),
+        ...(items.length?items.map(row):[h('p',{class:'f-hint'},'No items yet. Add the first one.')]),
+        st.live?h('div',{style:{display:'flex',gap:'6px',margin:'10px 0',flexWrap:'wrap'}},ti,no,ad):h('p',{class:'f-hint'},'Not open for new items.'));};
     const triBox=h('div',{class:'poll-box'});
     const drawTrivia=async()=>{if(a.type!=='trivia')return;let st;try{st=await rpc('trivia_state',{p_id:id});}catch(e){return;}if(!st)return;
       const kids=st.questions.map(q=>h('div',{class:'tri-q'},h('b',null,(q.i+1)+'. '+q.q),...q.o.map((t,k)=>{const done=q.mine!=null;
@@ -200,10 +215,10 @@ const OWActivity=(()=>{
     const send=h('button',{class:'btn primary'},'Send');send.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to reply');return;}guard(send,async()=>{try{await rpc('activity_post',{p_id:id,p_body:inp.value,p_parent:replyTo.id});inp.value='';replyTo.id=null;rt.textContent='';await load();}catch(e){toast(friendlyError(e),'err');}});};
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'fm-back','aria-label':'Back',onclick:toRoom},'‹'),h('div',{class:'brand'},h('b',null,a.title)))),
       h('p',{class:'tag'},(a.room?a.room.name+' · ':'')+'hosted by '+nm(a.host),' · ',OWMod.link('activity',a.id,a.host)),
-      a.type==='discussion'?h('div',{class:'th-tools'},reactBtn(),a.room&&a.room.username&&a.status==='live'?h('button',{class:'btn small',onclick:()=>{App.joinAct=null;go('#/@'+a.room.username);}},'Live audio in the room'):null):null,a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
-      h('div',{class:'cm-body'},vidBox,pollBox,triBox,list),h('div',{class:'th-in'},rt,inp,send));
-    drawPoll();drawTrivia();drawVideo();
-    App.teardown=()=>{clearInterval(iv);};const iv=setInterval(()=>{if(!list.isConnected){clearInterval(iv);return;}if(!document.hidden){load();drawPoll();drawTrivia();}},15000);
+      (a.type==='discussion'||a.type==='ranking')?h('div',{class:'th-tools'},reactBtn(),a.room&&a.room.username&&a.status==='live'?h('button',{class:'btn small',onclick:()=>{App.joinAct=null;go('#/@'+a.room.username);}},'Live audio in the room'):null):null,a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
+      h('div',{class:'cm-body'},vidBox,pollBox,triBox,rkBox,list),h('div',{class:'th-in'},rt,inp,send));
+    drawPoll();drawTrivia();drawVideo();drawRank();
+    App.teardown=()=>{clearInterval(iv);};const iv=setInterval(()=>{if(!list.isConnected){clearInterval(iv);return;}if(!document.hidden){load();drawPoll();drawTrivia();drawRank();}},15000);
     load();
   }
   return{LIB,KEYS,card,open,panel,personalSheet,addFlow,dashboard,thread,startSheet};
