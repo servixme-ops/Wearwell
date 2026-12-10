@@ -1200,3 +1200,4 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .poll-o i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,107,74,.22);transition:width .3s}.poll-o.on{border-color:#ff6b4a}.poll-o span{position:relative}.poll-p{opacity:.7;font-size:13px}
 .tri-q{margin:10px 0}.poll-o.good{border-color:#2e9e5b;background:rgba(46,158,91,.18)}.poll-o.bad{border-color:#b3261e;background:rgba(179,38,30,.15)}.tri-b{margin-top:12px}
 .wt-box{padding:0 0 6px}.wt-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000}.wt-frame iframe{position:absolute;inset:0;width:100%;height:100%}.wt-ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 14px}
+.pt-win{font-weight:700;font-size:13px;padding:4px 0;color:#d9a400}

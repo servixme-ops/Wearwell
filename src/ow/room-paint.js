@@ -22,12 +22,20 @@ const OWRoomPaint=(()=>{
         body.append(spinner());let g;try{g=await rpc('paint_room_gallery',{p_session:sess.id});}catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
         const rows=g.rows||[];if(!rows.length){body.replaceChildren(empty('No paintings yet','Paintings appear here once people have painted something.'));return;}
         const grid=h('div',{class:'pt-gg'});
+        const top=Math.max(0,...rows.map(r=>+r.votes||0));let myVote=g.my_vote;
+        const refresh=async()=>{try{const n=await rpc('paint_room_gallery',{p_session:sess.id});g=n;body.replaceChildren(spinner());sheetRedraw(n);}catch(e){}};
+        const sheetRedraw=n=>{rows.forEach(r=>{const m=n.rows.find(x=>x.user_id===r.user_id);if(m)r.votes=m.votes;});myVote=n.my_vote;paintAll();};
+        const paintAll=()=>{grid.replaceChildren();draw();body.replaceChildren(grid);};
+        const draw=()=>{const tp=Math.max(0,...rows.map(r=>+r.votes||0));
         rows.forEach(r=>{const pc=new OWPaint.PC();pc.load(r.ops);const url=pc.cv.toDataURL('image/jpeg',.88),mine=Auth.user&&r.user_id===Auth.user.id;
           const dl=h('button',{class:'btn small'},'Download HD');dl.onclick=()=>guard(dl,async()=>{const blob=await new Promise(res=>pc.hires(4).toBlob(res,'image/png'));download(blob,'openwalls-painting-'+(r.username||'art')+'.png');});
           const sv=mine?h('button',{class:'btn small coral'},'Save to my artworks'):null;
           if(sv)sv.onclick=()=>guard(sv,async()=>{const blob=await new Promise(res=>pc.hires(2).toBlob(res,'image/jpeg',.95));const path=await uploadFile('room-images',blob,'jpg','image/jpeg');await rpc('paint_artwork_save',{p_path:path,p_title:'Painting by @'+r.username,p_space_title:g.title||''});sv.textContent='Saved';sv.disabled=true;});
-          grid.append(h('div',{class:'pt-gc'},h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Gist & Paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},sv,dl)));});
-        body.replaceChildren(grid);
+          const lead=tp>0&&(+r.votes||0)===tp;
+          const vb=mine?h('span',{class:'f-hint'},(r.votes||0)+' votes'):h('button',{class:'btn small'+(myVote===r.user_id?' coral':'')},(myVote===r.user_id?'Voted · ':'Vote · ')+(r.votes||0));
+          if(!mine)vb.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(vb,async()=>{try{await rpc('paint_room_vote',{p_session:sess.id,p_painter:r.user_id});await refresh();}catch(e){toast(friendlyError(e),'err');}});};
+          grid.append(h('div',{class:'pt-gc'},lead?h('div',{class:'pt-win'},g.ended?'\u{1F451} Winner':'\u{1F451} Leading'):null,h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Gist & Paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},vb,sv,dl)));});};
+        paintAll();
       });
     }
     /* ----- the paint table ----- */
