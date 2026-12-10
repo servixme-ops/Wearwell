@@ -7,10 +7,10 @@ const OWActDock=(()=>{
   /* what each activity type offers: chat channels and extras */
   const CFG={
     watch_recaps:{tabs:[['chat','Comments']]},
-    match_highlights:{tabs:[['match','Match'],['players','Players'],['chat','Comments']]},
+    match_highlights:{tabs:[['match','Match'],['players','Players'],['chat','Comments']],polls:true},
     watch_together:{tabs:[['chat','Chat']],people:true},
     listening_party:{tabs:[['chat','Chat']],track:true},
-    debate:{tabs:[['for','For'],['against','Against'],['chat','Comments']],voice:true},
+    debate:{tabs:[['for','For'],['against','Against'],['chat','Comments']],voice:true,polls:true,vote:true},
     open_hangout:{tabs:[['chat','Chat']],people:true,voice:true,music:true},
     gist_paint:{tabs:[['chat','Chat']],people:true},
     discussion:{tabs:[['chat','Thread']],voice:true}
@@ -35,6 +35,8 @@ const OWActDock=(()=>{
     /* extras */
     let ppl=null;
     if(cfg.people){ppl=h('button',{class:'dk wide','aria-label':'People'});ppl.onclick=()=>peopleSheet();bar.append(ppl);}
+    if(cfg.vote){const vt=h('button',{class:'dk wide','aria-label':'Vote'},icon('star'),h('span',null,'Vote'));vt.onclick=()=>voteSheet();bar.append(vt);}
+    if(cfg.polls){const pb=h('button',{class:'dk wide','aria-label':'Polls'},icon('sliders'),h('span',null,'Polls'));pb.onclick=()=>pollsSheet();bar.append(pb);}
     if(cfg.track){const tr=h('button',{class:'dk wide','aria-label':'Track'},icon('mic'),h('span',null,'Track'));tr.onclick=()=>trackSheet();bar.append(tr);}
     if(cfg.voice&&o.openVoice){const vb=h('button',{class:'dk wide','aria-label':'Voice'},icon('mic'),h('span',null,'Voice'));vb.onclick=()=>o.openVoice();bar.append(vb);}
     if(cfg.music&&o.openMusic){const mb=h('button',{class:'dk wide','aria-label':'Music'},icon('play'),h('span',null,'Music'));mb.onclick=()=>o.openMusic();bar.append(mb);}
@@ -65,6 +67,30 @@ const OWActDock=(()=>{
         body.append(...(seg?[seg]:[]),list,rt,h('div',{style:{display:'flex',gap:'8px',alignItems:'center'}},inp,send));
         load();const iv2=setInterval(()=>{if(!body.isConnected){clearInterval(iv2);return;}load();},6000);
       });
+    }
+    function voteSheet(){
+      sheet('Who is winning?',async(body)=>{const box=h('div',null,spinner());body.append(box);
+        const draw=async()=>{if(!box.isConnected)return;let t;try{t=await rpc('debate_tally',{p_id:a.id});}catch(e){box.replaceChildren(h('p',{class:'f-hint'},friendlyError(e)));return;}
+          const tot=(+t.for||0)+(+t.against||0),pc=k=>tot?Math.round(100*t[k]/tot):0;
+          const side=(k,l)=>h('button',{class:'poll-o'+(t.mine===k?' on':''),onclick:()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(null,async()=>{try{await rpc('debate_vote',{p_id:a.id,p_side:k});await draw();}catch(e){toast(friendlyError(e),'err');}});}},h('i',{style:{width:pc(k)+'%'}}),h('span',{class:'poll-l'},l),h('span',{class:'poll-p'},pc(k)+'% · '+t[k]));
+          box.replaceChildren(h('p',{class:'f-hint'},'Vote for the side that made the better case. You can change your vote while the debate is live.'),side('for','For'),side('against','Against'),h('p',{class:'f-hint'},tot+(tot===1?' vote':' votes')));};
+        draw();const iv3=setInterval(()=>{if(!box.isConnected){clearInterval(iv3);return;}draw();},8000);});
+    }
+    function pollsSheet(){
+      sheet('Polls',async(body)=>{const box=h('div',null,spinner());
+        const draw=async()=>{if(!box.isConnected)return;let l;try{l=await rpc('act_poll_list',{p_activity:a.id});}catch(e){box.replaceChildren(h('p',{class:'f-hint'},friendlyError(e)));return;}
+          box.replaceChildren(...(l.length?l.map(q=>h('div',{style:{marginBottom:'14px'}},h('b',null,q.question),...q.options.map(op=>{const pc=q.total?Math.round(100*op.votes/q.total):0;
+            return h('button',{class:'poll-o'+(q.mine===op.i?' on':''),disabled:q.closed,onclick:()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(null,async()=>{try{await rpc('act_poll_vote',{p_poll:q.id,p_choice:op.i});await draw();}catch(e){toast(friendlyError(e),'err');}});}},h('i',{style:{width:pc+'%'}}),h('span',{class:'poll-l'},op.label),h('span',{class:'poll-p'},pc+'% · '+op.votes));}),
+            h('p',{class:'f-hint'},q.total+(q.total===1?' vote':' votes')+(q.closed?' · Closed':'')+' ',o.isHost?h('button',{class:'mod-rep',onclick:()=>guard(null,async()=>{await rpc('act_poll_close',{p_poll:q.id,p_closed:!q.closed});draw();})},q.closed?'Reopen':'Close poll'):null))):[h('p',{class:'f-hint'},o.isHost?'No polls yet. Start one for the room.':'No polls yet. The host can start one.')]));};
+        const nw=o.isHost?h('button',{class:'btn coral block',style:{marginBottom:'12px'},onclick:()=>newPoll(draw)},'Start a poll'):null;
+        body.append(...(nw?[nw]:[]),box);draw();const iv4=setInterval(()=>{if(!box.isConnected){clearInterval(iv4);return;}draw();},8000);});
+    }
+    function newPoll(done){
+      sheet('New poll',(body,close)=>{const q=h('input',{type:'text',maxlength:'140',placeholder:'Your question'}),op=h('textarea',{rows:'5',maxlength:'400',placeholder:'One option per line (2 to 8)'});
+        const go1=h('button',{class:'btn primary block',style:{marginTop:'10px'}},'Start poll');
+        go1.onclick=()=>guard(go1,async()=>{const o2=op.value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,8);if(o2.length<2){toast('Add at least two options','err');return;}
+          try{await rpc('act_poll_create',{p_activity:a.id,p_question:q.value,p_options:o2});close();toast('Poll started','ok');done&&done();}catch(e){toast(friendlyError(e),'err');}});
+        body.append(field('Question',q),field('Options',op),go1);});
     }
     function peopleSheet(){
       sheet('Who is here',async(body)=>{body.append(spinner());let l=[];try{l=await rpc('activity_people',{p_id:a.id});}catch(e){body.replaceChildren(h('p',{class:'f-hint'},friendlyError(e)));return;}

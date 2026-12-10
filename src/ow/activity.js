@@ -151,6 +151,11 @@ const OWActivity=(()=>{
     const v=setView(false);drawNav('discover');v.append(h('div',{class:'cm-load'},spinner()));
     let a;try{a=await rpc('activity_get',{p_id:id});}catch(e){v.replaceChildren(empty('Could not open this',friendlyError(e)));return;}
     if(!a){v.replaceChildren(empty('Not available','It may be private or removed.',h('button',{class:'btn',onclick:()=>go('#/wall')},'Back')));return;}
+    const reactBtn=()=>{const fl=h('div',{class:'ad-float'});document.body.append(fl);let ch=null;
+      const float=e=>{const x=h('span',{class:'tv-fe',style:{left:(8+Math.random()*84)+'%'}},e);fl.append(x);setTimeout(()=>x.remove(),2200);};
+      try{ch=sb.channel('ar:'+id,{config:{broadcast:{self:true}}});ch.on('broadcast',{event:'rx'},m=>{if(m.payload&&m.payload.e)float(m.payload.e);}).subscribe();}catch(e){}
+      const b=h('div',{class:'th-rx'},...['❤️','🔥','😮','👏','😂'].map(e=>h('button',{'aria-label':'React '+e,onclick:()=>{if(!Auth.user){authSheet('signin','Sign in to react');return;}try{ch&&ch.send({type:'broadcast',event:'rx',payload:{e}});}catch(x){float(e);}}},e)));
+      const prevT=App.teardown;App.teardown=()=>{try{ch&&sb.removeChannel(ch);}catch(e){}fl.remove();prevT&&prevT();};return b;};
     const list=h('div',{class:'th-list'}),inp=h('textarea',{rows:'2',maxlength:'1000',placeholder:'Write a reply'}),replyTo={id:null},rt=h('div',{class:'f-hint'});
     const toRoom=()=>{if(a.room&&a.room.kind==='community')go('#/c/'+a.room.slug);else if(a.room)go('#/@'+a.room.username);else go('#/wall');};
     const pollBox=h('div',{class:'poll-box'});
@@ -194,7 +199,8 @@ const OWActivity=(()=>{
     const load=async()=>{try{posts=await rpc('activity_posts_list',{p_id:id});draw();}catch(e){list.replaceChildren(empty('Could not load',friendlyError(e)));}};
     const send=h('button',{class:'btn primary'},'Send');send.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to reply');return;}guard(send,async()=>{try{await rpc('activity_post',{p_id:id,p_body:inp.value,p_parent:replyTo.id});inp.value='';replyTo.id=null;rt.textContent='';await load();}catch(e){toast(friendlyError(e),'err');}});};
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'fm-back','aria-label':'Back',onclick:toRoom},'‹'),h('div',{class:'brand'},h('b',null,a.title)))),
-      h('p',{class:'tag'},(a.room?a.room.name+' · ':'')+'hosted by '+nm(a.host),' · ',OWMod.link('activity',a.id,a.host)),a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
+      h('p',{class:'tag'},(a.room?a.room.name+' · ':'')+'hosted by '+nm(a.host),' · ',OWMod.link('activity',a.id,a.host)),
+      a.type==='discussion'?h('div',{class:'th-tools'},reactBtn(),a.room&&a.room.username&&a.status==='live'?h('button',{class:'btn small',onclick:()=>{App.joinAct=null;go('#/@'+a.room.username);}},'Live audio in the room'):null):null,a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
       h('div',{class:'cm-body'},vidBox,pollBox,triBox,list),h('div',{class:'th-in'},rt,inp,send));
     drawPoll();drawTrivia();drawVideo();
     App.teardown=()=>{clearInterval(iv);};const iv=setInterval(()=>{if(!list.isConnected){clearInterval(iv);return;}if(!document.hidden){load();drawPoll();drawTrivia();}},15000);
