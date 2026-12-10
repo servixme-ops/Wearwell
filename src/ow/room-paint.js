@@ -83,7 +83,26 @@ const OWRoomPaint=(()=>{
       if(!st.can){toast(st.full?'All the easels are taken right now.':s.invited_only?'This session is for invited friends.':'You cannot paint in this session.');return;}
       try{await paint(s);}catch(e){toast(friendlyError(e),'err');}
     }
-    return{table,easel,gallery};
+    /* ----- show the paintings on the 3D easels (painters fill easels in the order they sat down) ----- */
+    let sync=null;
+    function showOnEasels(R,host){
+      const tex=new Map();
+      const canvasMesh=it=>{const n=R.nodes&&R.nodes.get(it.id);if(!n)return null;let m=null;n.group.traverse(o=>{const p=o.geometry&&o.geometry.parameters;if(!m&&p&&p.depth<.05&&((Math.abs(p.width-.62)<.01&&Math.abs(p.height-.8)<.01)||(Math.abs(p.width-.52)<.01&&Math.abs(p.height-.66)<.01)))m=o;});return m;};
+      const tick=async()=>{
+        if(!host.isConnected){clearInterval(sync);tex.forEach(t=>t.dispose());return;}
+        if(document.hidden)return;
+        let g;try{const st=await state();if(!st.session)return;g=await rpc('paint_room_gallery',{p_session:st.session.id});}catch(e){return;}
+        const easels=(R.items||[]).filter(i=>i.type==='easel').sort((p,q)=>(+p.x-+q.x)||(+p.z-+q.z));
+        (g.rows||[]).slice(0,easels.length).forEach((r,i)=>{const m=canvasMesh(easels[i]);if(!m)return;
+          const pc=new OWPaint.PC();pc.load(r.ops);let t=tex.get(easels[i].id);if(t)t.dispose();
+          t=new THREE.CanvasTexture(pc.cv);t.needsUpdate=true;tex.set(easels[i].id,t);
+          const arr=Array.isArray(m.material);
+          if(!m.userData.own){const nm=new THREE.MeshBasicMaterial({map:t});if(arr){m.material=m.material.slice();m.material[4]=nm;}else m.material=nm;m.userData.own=nm;}else{m.userData.own.map=t;m.userData.own.needsUpdate=true;}
+          R.markDirty&&R.markDirty(true);});};
+      tick();sync=setInterval(tick,8000);
+      return()=>{clearInterval(sync);};
+    }
+    return{table,easel,gallery,showOnEasels};
   }
   return{create};
 })();
