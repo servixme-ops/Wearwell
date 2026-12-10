@@ -125,6 +125,24 @@ function rxBtn(r){
   b.onclick=()=>{if(!needAuth('Sign in to react to rooms'))return;const was=r.mine;guard(b,async()=>{await Store.react(r.id,was?null:'love');r.mine=was?null:'love';r.reactions=Math.max(0,(+r.reactions||0)+(was?-1:1));paint();});};
   return b;}
 const vfy=()=>h('span',{class:'vfy',title:'Verified by OpenWalls','aria-label':'Verified'},'\u2713');
+
+/* like, comment and follow right on a room card */
+function roomActions(r){
+  const like=rxBtn(r),cm=h('button',{class:'rx','aria-label':'Comments'}),bar=h('div',{class:'rc-acts'});
+  const paintCm=()=>cm.replaceChildren(icon('chat'),h('span',null,r.comments?String(r.comments):''));paintCm();
+  cm.onclick=e=>{e.stopPropagation();roomComments(r,paintCm);};
+  let fol=null;
+  if(Auth.user&&r.owner_id&&r.owner_id!==Auth.user.id&&!r.house){fol=h('button',{class:'rc-fol'+(r.following?' on':'')},r.following?'Following':'Follow');
+    fol.onclick=e=>{e.stopPropagation();guard(fol,async()=>{await Store.follow(r.owner_id,!r.following);r.following=!r.following;fol.textContent=r.following?'Following':'Follow';fol.className='rc-fol'+(r.following?' on':'');});};}
+  bar.append(like,cm,fol);bar.onclick=e=>e.stopPropagation();return bar;
+}
+function roomComments(r,changed){
+  sheet('Comments',(body,close)=>{
+    const list=h('div',{class:'th-list',style:{paddingBottom:'8px'}}),inp=h('textarea',{rows:'2',maxlength:'400',placeholder:'Say something about this room'});
+    const load=async()=>{try{const rows=await Store.comments(r.id);list.replaceChildren(...(rows.length?rows.map(c=>h('div',{class:'th-p'},h('div',{class:'th-h'},avatarEl(c,'xs'),h('b',null,c.display_name||('@'+c.username))),h('p',{class:'th-b'},c.body))):[empty('No comments yet','Be the first to say something.')]));}catch(e){list.replaceChildren(empty('Could not load',friendlyError(e)));}};
+    const send=h('button',{class:'btn primary small'},'Send');send.onclick=()=>{if(!needAuth('Sign in to comment'))return;guard(send,async()=>{if(!inp.value.trim())return;await Store.comment(r.id,inp.value.trim());inp.value='';r.comments=(+r.comments||0)+1;changed&&changed();await load();});};
+    body.append(list,h('div',{style:{display:'flex',gap:'8px',alignItems:'flex-end'}},inp,send));load();});
+}
 function roomPiece(r,i){
   const tag=(r.categories||[])[0],desc=(r.theme&&typeof r.theme.desc==='string')?r.theme.desc.trim():'';
   const visit=()=>go('#/@'+r.username);
@@ -135,7 +153,8 @@ function roomPiece(r,i){
       tag?h('span',{class:'rc-tag'},tag):null,
       h('b',{class:'rc-t'},roomLabel(r)),
       desc?h('span',{class:'rc-d'},desc):null,
-      h('div',{class:'rc-who'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('span',{class:'rc-u'},'@'+r.username,r.house?vfy():null),h('span',{class:'rc-v'},r.visits?r.visits+(r.visits===1?' visit':' visits'):''))));
+      h('div',{class:'rc-who'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('span',{class:'rc-u'},'@'+r.username,r.house?vfy():null),h('span',{class:'rc-v'},r.visits?r.visits+(r.visits===1?' visit':' visits'):''))),
+    roomActions(r));
 }
 const WALL_SEED=Math.random().toString(36).slice(2,8);
 async function adsView(){const v=setView(false);drawNav('me');App.teardown=()=>OWAds.stop();return OWAds.dashboard(v);}
@@ -278,7 +297,7 @@ async function exploreView(){
   sec.replaceChildren(spinner());
   try{[feed,trend,feat]=await Promise.all([Store.feed(50,0,WALL_SEED),Store.trending(10).catch(()=>[]),Store.featured().catch(()=>[])]);paint();}catch(e){sec.replaceChildren(empty('Could not load rooms',friendlyError(e)));}
 }
-const tcard=r=>h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));
+const tcard=r=>h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+(+r.people>0?' \u00b7 '+r.people+(+r.people===1?' person':' people')+' in the room':'')))));
 async function discoverView(){
   const v=setView(false);drawNav('discover');
   const adHost=h('div',{class:'ad-host'}),arenaHost=h('div',{class:'arena-host'}),commHost=h('div',{class:'dsc-comm'}),mineHost=h('div',{class:'dsc-mine'}),trendHost=h('div',{class:'dsc-trend'});
