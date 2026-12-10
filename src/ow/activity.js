@@ -6,12 +6,12 @@ const OWActivity=(()=>{
   const LIB={
     discussion:{name:'Discussion room',blurb:'A topic with a thread of replies',ic:'topics',mode:'thread'},
     gist_paint:{name:'Gist & Paint',blurb:'Paint the same picture together, then see every painting',ic:'palette',mode:'space',cat:'sipandpaint'},
-    watch_together:{name:'Watch together',blurb:'Hang out live with chat, voice and host controls',ic:'people',mode:'space',cat:'movies'},
-    watch_recaps:{name:'Watch recaps',blurb:'Anime, movie and series recaps with live chat',ic:'cam',mode:'space',cat:'movies'},
-    match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, live',ic:'play',mode:'space',cat:'football'},
-    listening_party:{name:'Listening party',blurb:'Share music together with live chat',ic:'mic',mode:'space',cat:'music'},
-    debate:{name:'Debate room',blurb:'Raise a hand, take the mic, hear both sides',ic:'people',mode:'space',cat:'talk'},
-    open_hangout:{name:'Open hangout',blurb:'A relaxed room: chat, voice and presence',ic:'mic',mode:'space',cat:'chill'}
+    watch_together:{name:'Watch together',blurb:'Hang out in the room with voice and host controls',ic:'people',mode:'room',cat:'movies'},
+    watch_recaps:{name:'Watch recaps',blurb:'Anime, movie and series recaps with live chat',ic:'cam',mode:'room',cat:'movies'},
+    match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, with live audio in the room',ic:'play',mode:'room',cat:'football'},
+    listening_party:{name:'Listening party',blurb:'Share music together in the room, with live audio',ic:'mic',mode:'room',cat:'music'},
+    debate:{name:'Debate room',blurb:'Raise a hand, take the mic, hear both sides',ic:'people',mode:'room',cat:'talk'},
+    open_hangout:{name:'Open hangout',blurb:'A relaxed hangout in the room with optional voice',ic:'mic',mode:'room',cat:'chill'}
   };
   const KEYS=Object.keys(LIB);
   const nm=u=>(u&&(u.display_name||(u.username&&'@'+u.username)))||'Someone';
@@ -40,6 +40,7 @@ const OWActivity=(()=>{
       if(a.status==='live'||a.status==='upcoming'&&a.manage){
         if(a.type==='discussion'){go('#/activity/'+a.id);return;}
         if(a.space_id&&a.status==='live'){go('#/space/'+a.space_id);return;}
+        if(a.venue_username&&a.status==='live'){App.joinAct=a.id;go('#/@'+a.venue_username);return;}
       }
       if(a.status==='upcoming'&&a.manage&&a.space_id){go('#/space/'+a.space_id);return;}
       if(a.status==='upcoming'&&!a.manage){toast('This starts '+fmtWhen(a.scheduled_start)+'.');return;}
@@ -50,21 +51,24 @@ const OWActivity=(()=>{
   function startSheet(a,done){
     return new Promise(res=>{
       const L=LIB[a.type];
-      if(L.mode==='thread'){guard(null,async()=>{await rpc('activity_open',{p_id:a.id});go('#/activity/'+a.id);res();}).catch(()=>{});return;}
-      sheet('Start '+a.title,(body,close)=>{
-        const st=h('input',{type:'datetime-local'}),en=h('input',{type:'datetime-local'});
-        let live=true;const later=h('div',{style:{display:'none'}},field('Starts',st),field('Ends (optional)',en));
-        const seg=h('div',{class:'seg'}),draw=()=>{seg.replaceChildren(h('button',{type:'button',class:live?'on':'',onclick:()=>{live=true;later.style.display='none';draw();}},'Go live now'),h('button',{type:'button',class:live?'':'on',onclick:()=>{live=false;later.style.display='block';draw();}},'Schedule'));};draw();
-        const go1=h('button',{class:'btn coral block'},'Start');
-        go1.onclick=()=>guard(go1,async()=>{
-          if(!live&&!st.value){toast('Pick a start time.','err');return;}
-          let vis='public';if(a.audience==='members')vis='private';
-          try{if(a.community_id){const cm=await rpc('community_get',{p_key:a.community_id});if(cm&&cm.privacy==='private')vis='private';}}catch(e){}
-          const sid=await rpc('space_create',{p_title:a.title,p_desc:a.description||'',p_category:L.cat,p_visibility:vis,p_start:live?null:new Date(st.value).toISOString(),p_end:!live&&en.value?new Date(en.value).toISOString():null,p_go_live:live,p_chat:true});
-          await rpc('activity_link_space',{p_id:a.id,p_space:sid});
-          close();if(live)go('#/space/'+sid);else{toast('Scheduled','ok');done&&done();}res();});
-        body.append(h('p',{class:'f-hint',style:{margin:'0 0 10px'}},LIB[a.type].blurb+'.'),seg,later,go1);
-      });
+      const finish=async()=>{
+        const g=await rpc('activity_get',{p_id:a.id});
+        if(g&&g.venue_username){App.joinAct=a.id;toast('Started. People can join in your room.','ok');go('#/@'+g.venue_username);}else{toast('Started','ok');done&&done();}
+        res();};
+      guard(null,async()=>{
+        try{
+          if(L.mode==='thread')await rpc('activity_open',{p_id:a.id});
+          else if(L.mode==='space'){const sid=await rpc('space_create',{p_title:a.title,p_desc:a.description||'',p_category:L.cat,p_visibility:a.audience==='members'?'private':'public',p_start:null,p_end:null,p_go_live:true,p_chat:true});await rpc('activity_link_space',{p_id:a.id,p_space:sid});go('#/space/'+sid);res();return;}
+          else await rpc('activity_start_inroom',{p_id:a.id});
+        }catch(e){
+          if(/Choose the room/i.test(String(e&&e.message))&&a.community_id){
+            if(await confirmBox('Where does it happen?','Activities run inside a room. Use your own room as the place for this community?','Use my room')){await rpc('community_set_venue',{p_id:a.community_id,p_on:true});await rpc('activity_start_inroom',{p_id:a.id});}
+            else{res();return;}
+          }else throw e;
+        }
+        if(L.mode==='thread'){go('#/activity/'+a.id);res();return;}
+        await finish();
+      }).catch(()=>res());
     });
   }
 
