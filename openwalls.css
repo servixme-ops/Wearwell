@@ -1201,3 +1201,12 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .tri-q{margin:10px 0}.poll-o.good{border-color:#2e9e5b;background:rgba(46,158,91,.18)}.poll-o.bad{border-color:#b3261e;background:rgba(179,38,30,.15)}.tri-b{margin-top:12px}
 .wt-box{padding:0 0 6px}.wt-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000}.wt-frame iframe{position:absolute;inset:0;width:100%;height:100%}.wt-ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 14px}
 .pt-win{font-weight:700;font-size:13px;padding:4px 0;color:#d9a400}
+/* TV window sitting on the TV item in the room */
+.tvplayer.anchored{position:fixed!important;right:auto!important;bottom:auto!important;max-width:none;border-radius:3px;box-shadow:none;background:#000;z-index:6;overflow:hidden}
+.tvplayer.anchored .tv-screen{position:absolute;inset:0;aspect-ratio:auto}
+.tvplayer.anchored .tv-tap{display:block}
+.tvplayer.anchored .tv-bar{position:absolute;left:0;right:0;top:0;z-index:4;flex-wrap:wrap;gap:3px;padding:3px 4px;background:linear-gradient(rgba(0,0,0,.8),transparent);opacity:0;visibility:hidden;transition:opacity .2s}
+.tvplayer.anchored.pp-ctl .tv-bar{opacity:1;visibility:visible}
+.tvplayer.anchored .tv-b{width:26px;height:26px}.tvplayer.anchored .tv-b svg{width:15px;height:15px}
+.tvplayer.anchored .tv-seek{display:none!important}
+.tvplayer.anchored .tv-ctr{gap:2px}.tvplayer.anchored .tv-c{height:30px;min-width:32px}

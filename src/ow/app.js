@@ -833,13 +833,22 @@ async function visitView(hs0){
   function openSpeaker(it,act){const src=(act&&act.video&&OWTv.parse(act.video))||(it.link&&OWTv.parse(it.link));OWTv.open({host,roomId:d.room.id,uid:Auth.user&&Auth.user.id,isOwner:!!d.is_me,vid:src||null,title:(act&&act.title)||it.title||null,music:true,seed:d.is_me?(d.room.theme&&d.room.theme.playlist):null,onQueue:d.is_me?(q=>Store.savePlaylist(q)):null});}
   function openActMedia(x){
     if(VID.includes(x.type)){const tv=roomItems().find(i=>i.type==='tv');if(!tv){toast('There is no TV in this room');return;}
-      const src=(x.video&&OWTv.parse(x.video))||(tv.link&&OWTv.parse(tv.link));if(!src){toast(d.is_me?'Add a video link to this activity first':'The host has not chosen a video yet');return;}tvPlay({title:x.title},src);return;}
+      const src=(x.video&&OWTv.parse(x.video))||(tv.link&&OWTv.parse(tv.link));if(!src){toast(d.is_me?'Add a video link to this activity first':'The host has not chosen a video yet');return;}tvPlay(Object.assign({},tv,{title:x.title}),src);return;}
     if(MUS.includes(x.type)){const sp=roomItems().find(i=>i.type==='speaker');if(!sp){toast('There is no speaker in this room');return;}openSpeaker(sp,x);return;}
     openVoice();}
   function roomActivities(L){sheet('Happening in this room',(body,close)=>{body.append(h('div',{class:'ac-list'},L.map(x=>h('div',{onclick:()=>{close();if(['discussion','poll','trivia'].includes(x.type))go('#/activity/'+x.id);else if(x.type==='gist_paint')getRP().table();else openActMedia(x);}},OWActivity.card(x,{showRoom:false})))));if(!L.length)body.append(empty('Nothing live','No activity is live in this room right now.'));});}
   if(R){const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);const iv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);const old=App.teardown;App.teardown=()=>{clearInterval(iv);old&&old();};}
   /* YouTube links play on the room's shared TV (synced for everyone in the room) */
-  function tvPlay(it,src){OWTv.open({host,roomId:d.room.id,uid:Auth.user&&Auth.user.id,isOwner:!!d.is_me,vid:src,title:it.title||null,comments:{load:v=>Store.videoComments(d.room.id,v),post:async(v,t)=>{if(!needAuth('Sign in to comment'))throw new Error('auth');try{await Store.videoComment(d.room.id,v,t);}catch(e){toast(friendlyError(e),'err');throw e;}}}});}
+  /* where the TV item's screen is on the phone right now (null when it is out of view) */
+  function tvRect(it){const n=R&&R.nodes&&R.nodes.get(it.id);if(!n||!R.cam||!R.r)return null;
+    const bb=new THREE.Box3().setFromObject(n.group);if(bb.isEmpty())return null;
+    const cr=R.r.domElement.getBoundingClientRect();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let i=0;i<8;i++){const v=new THREE.Vector3(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z).project(R.cam);if(v.z>1||v.z<-1)return null;
+      const px=cr.left+(v.x+1)/2*cr.width,py=cr.top+(1-v.y)/2*cr.height;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py);}
+    let w=Math.min((x1-x0)*.9,(y1-y0)*.9*16/9);w=Math.max(w,170);const hh=w*9/16,cx=(x0+x1)/2,cy=(y0+y1)/2;
+    if(cx<-w||cx>innerWidth+w||cy<-hh||cy>innerHeight+hh)return null;
+    return{x:cx-w/2,y:cy-hh/2,w,h:hh};}
+  function tvPlay(it,src){OWTv.open({host,roomId:d.room.id,anchor:it&&it.type==='tv'&&it.id?()=>tvRect(it):null,uid:Auth.user&&Auth.user.id,isOwner:!!d.is_me,vid:src,title:it.title||null,comments:{load:v=>Store.videoComments(d.room.id,v),post:async(v,t)=>{if(!needAuth('Sign in to comment'))throw new Error('auth');try{await Store.videoComment(d.room.id,v,t);}catch(e){toast(friendlyError(e),'err');throw e;}}}});}
   function openItem(it){
     if(it&&it.kind==='gxinfo'){R&&R.gxInfo&&R.gxInfo(it.info);return;}
     if(it.type==='mic_stand'){openVoice();return;}
@@ -847,7 +856,7 @@ async function visitView(hs0){
     if(it.type==='easel'){getRP().easel();return;}
     if(it.type==='speaker'&&o.verified){if(HM&&Auth.isAdmin){HM.unpark&&HM.unpark();}else toast('The gallery music is chosen by OpenWalls');return;}
     if(it.type==='speaker'){openSpeaker(it,LIVE.find(x=>MUS.includes(x.type)));return;}
-    if(it.type==='tv'){const lv=LIVE.find(x=>VID.includes(x.type)&&x.video),ls=lv&&OWTv.parse(lv.video);if(ls)return tvPlay({title:lv.title},ls);}
+    if(it.type==='tv'){const lv=LIVE.find(x=>VID.includes(x.type)&&x.video),ls=lv&&OWTv.parse(lv.video);if(ls)return tvPlay(Object.assign({},it,{title:lv.title}),ls);}
     const src=it.link&&OWTv.parse(it.link);if(src)return tvPlay(it,src);
     const def=OW.def(it.type);const hasInfo=it.title||it.description||it.link||it.image_path||(it.props&&it.props.images&&it.props.images.length);if(!hasInfo)return;
     sheet(it.title||def.name,(body)=>{
