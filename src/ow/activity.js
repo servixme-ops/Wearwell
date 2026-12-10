@@ -16,6 +16,9 @@ const OWActivity=(()=>{
     open_hangout:{name:'Open hangout',blurb:'A relaxed hangout in the room with optional voice',ic:'mic',mode:'room',cat:'chill'}
   };
   const KEYS=Object.keys(LIB);
+  const threadish=a=>(LIB[a.type]&&LIB[a.type].mode==='thread')||!!a.video;
+  const WATCH=['watch_together','watch_recaps','match_highlights'];
+  const ytId=u=>{u=String(u||'').trim();if(!u)return null;const m=u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)||(/^[A-Za-z0-9_-]{11}$/.test(u)?[0,u]:null);return m?m[1]:null;};
   const nm=u=>(u&&(u.display_name||(u.username&&'@'+u.username)))||'Someone';
   const fmtWhen=t=>t?new Date(t).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
   const hueOf=s=>[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
@@ -40,7 +43,7 @@ const OWActivity=(()=>{
   async function open(a){
     try{
       if(a.status==='live'||a.status==='upcoming'&&a.manage){
-        if(a.type==='discussion'||a.type==='poll'||a.type==='trivia'){go('#/activity/'+a.id);return;}
+        if(threadish(a)){go('#/activity/'+a.id);return;}
         if(a.space_id&&a.status==='live'){go('#/space/'+a.space_id);return;}
         if(a.venue_username&&a.status==='live'){App.joinAct=a.id;go('#/@'+a.venue_username);return;}
       }
@@ -59,8 +62,8 @@ const OWActivity=(()=>{
         res();};
       guard(null,async()=>{
         try{
-          if(L.mode==='thread')await rpc('activity_open',{p_id:a.id});
-          else if(L.mode==='space'){const sid=await rpc('space_create',{p_title:a.title,p_desc:a.description||'',p_category:L.cat,p_visibility:a.audience==='members'?'private':'public',p_start:null,p_end:null,p_go_live:true,p_chat:true});await rpc('activity_link_space',{p_id:a.id,p_space:sid});go('#/space/'+sid);res();return;}
+          if(threadish(a))await rpc('activity_open',{p_id:a.id});
+          else if(L.mode==='space'&&!a.video){const sid=await rpc('space_create',{p_title:a.title,p_desc:a.description||'',p_category:L.cat,p_visibility:a.audience==='members'?'private':'public',p_start:null,p_end:null,p_go_live:true,p_chat:true});await rpc('activity_link_space',{p_id:a.id,p_space:sid});go('#/space/'+sid);res();return;}
           else await rpc('activity_start_inroom',{p_id:a.id});
         }catch(e){
           if(/Choose the room/i.test(String(e&&e.message))&&a.community_id){
@@ -68,7 +71,7 @@ const OWActivity=(()=>{
             else{res();return;}
           }else throw e;
         }
-        if(L.mode==='thread'){go('#/activity/'+a.id);res();return;}
+        if(threadish(a)){go('#/activity/'+a.id);res();return;}
         await finish();
       }).catch(()=>res());
     });
@@ -106,15 +109,18 @@ const OWActivity=(()=>{
       const triviaCfg=()=>{if(E&&!qs.value.trim())return null;const out=[];for(const ln of qs.value.split('\n')){if(!ln.trim())continue;const p=ln.split('|').map(x=>x.trim());const ans=parseInt(p.pop(),10);const q=p.shift(),o=p.filter(Boolean).slice(0,4).map(x=>x.slice(0,60));
         if(!q||o.length<2||!(ans>=1&&ans<=o.length))throw new Error('Check this line: '+ln.slice(0,40));out.push({q:q.slice(0,140),o,a:ans-1});}
         if(!out.length)throw new Error('Add at least one question');return{questions:out.slice(0,15)};};
+      const isWatch=WATCH.includes(E?E.type:type);
+      const vid=h('input',{type:'text',placeholder:'YouTube link (optional, plays in sync for everyone)',value:E&&E.video?'https://youtu.be/'+E.video:''});
+      const watchCfg=()=>{const v=vid.value.trim();if(!v)return E?{video:null}:null;const id=ytId(v);if(!id)throw new Error('That does not look like a YouTube link');return{video:id};};
       const isPoll=(E?E.type:type)==='poll';
       const opts=h('textarea',{rows:'5',maxlength:'400',placeholder:'One option per line (2 to 10)'},((E&&E.config&&E.config.options)||[]).join('\n'));
       const seg=h('div',{class:'seg'}),dr=()=>{seg.replaceChildren(h('button',{type:'button',class:aud==='everyone'?'on':'',onclick:()=>{aud='everyone';dr();}},'Everyone'),h('button',{type:'button',class:aud==='members'?'on':'',onclick:()=>{aud='members';dr();}},ctx.community?'Members only':'Only me'));};dr();
       const err=h('p',{class:'f-hint',style:{color:'#b3261e',minHeight:'18px'}}),save=h('button',{class:'btn primary block',type:'button'},E?'Save':'Add activity');
       const pollCfg=()=>{if(E&&!opts.value.trim())return null;const o=opts.value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,10);if(o.length<2)throw new Error('Add at least two options');return{options:o};};
       save.onclick=()=>guard(save,async()=>{err.textContent='';try{
-        await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():null});
+        await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():isWatch?watchCfg():null});
         close();toast(E?'Saved':'Activity added','ok');done&&done();}catch(e){err.textContent=friendlyError(e);}});
-      body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
+      body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,isWatch?field('Video',vid):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
     });
     if(existing)form(existing.type,existing);else pick();
   }
@@ -161,6 +167,23 @@ const OWActivity=(()=>{
       kids.push(h('p',{class:'f-hint'},st.open?'Your score: '+st.score+' / '+st.total:'This quiz is not open'+(a.status==='ended'?' (finished)':' yet')+'. Your score: '+st.score+' / '+st.total));
       if(st.board.length)kids.push(h('div',{class:'tri-b'},h('b',null,'Leaderboard'),...st.board.map((r,i)=>h('div',{class:'cm-rq'},h('span',null,(i+1)+'.'),avatarEl(r,'xs'),h('span',{class:'grow'},nm(r)),h('b',null,String(r.score))))));
       triBox.replaceChildren(...kids);};
+    const vidBox=h('div',{class:'wt-box'});
+    const drawVideo=()=>{if(!a.video)return;const host=!!a.manage;let P=null,ready=false,last=null;
+      const holder=h('div',{id:'wt-yt'});const ctl=h('div',{class:'wt-ctl'});vidBox.replaceChildren(h('div',{class:'wt-frame'},holder),ctl);
+      const st=h('span',{class:'f-hint'},host?'You control playback for everyone':'Synced with the host');
+      const send=async pl=>{try{await rpc('watch_set',{p_id:id,p_playing:pl,p_pos:P.getCurrentTime()});}catch(e){toast(friendlyError(e),'err');}};
+      if(host)ctl.append(h('button',{class:'btn small coral',onclick:()=>ready&&(P.playVideo(),send(true))},'Play for all'),h('button',{class:'btn small',onclick:()=>ready&&(P.pauseVideo(),send(false))},'Pause for all'),h('button',{class:'btn small',onclick:()=>ready&&send(P.getPlayerState()===1)},'Sync everyone here'));
+      ctl.append(st);
+      const apply=async()=>{if(!ready||!vidBox.isConnected)return;let w;try{w=await rpc('watch_get',{p_id:id});}catch(e){return;}if(!w)return;
+        if(host){if(last===null){last=1;P.seekTo(w.pos,true);}return;}
+        const cur=P.getCurrentTime(),ps=P.getPlayerState();
+        if(!w.live){st.textContent='Waiting for the host to start';P.pauseVideo();return;}
+        st.textContent=w.playing?'Playing in sync with the host':'Paused by the host';
+        if(Math.abs(cur-w.pos)>3)P.seekTo(w.pos,true);
+        if(w.playing&&ps!==1)P.playVideo();else if(!w.playing&&ps===1)P.pauseVideo();};
+      const mk=()=>{P=new YT.Player('wt-yt',{videoId:a.video,width:'100%',playerVars:{playsinline:1,rel:0,controls:host?1:0,disablekb:host?0:1},events:{onReady:()=>{ready=true;apply();},onStateChange:()=>{}}});};
+      if(window.YT&&YT.Player)mk();else{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();mk();};if(!document.getElementById('yt-api')){const sc=document.createElement('script');sc.id='yt-api';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);}}
+      const iv2=setInterval(()=>{if(!vidBox.isConnected){clearInterval(iv2);try{P&&P.destroy();}catch(e){}return;}apply();},3000);};
     let posts=[];
     const draw=()=>{const by={};posts.forEach(p=>{(by[p.parent_id||'root']=by[p.parent_id||'root']||[]).push(p);});
       const item=(p,depth)=>h('div',{class:'th-p',style:{marginLeft:Math.min(depth,2)*18+'px'}},h('div',{class:'th-h'},avatarEl(p.user,'xs'),h('b',null,nm(p.user)),h('span',{class:'f-hint'},new Date(p.created_at).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))),
@@ -171,8 +194,8 @@ const OWActivity=(()=>{
     const send=h('button',{class:'btn primary'},'Send');send.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to reply');return;}guard(send,async()=>{try{await rpc('activity_post',{p_id:id,p_body:inp.value,p_parent:replyTo.id});inp.value='';replyTo.id=null;rt.textContent='';await load();}catch(e){toast(friendlyError(e),'err');}});};
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'fm-back','aria-label':'Back',onclick:toRoom},'‹'),h('div',{class:'brand'},h('b',null,a.title)))),
       h('p',{class:'tag'},(a.room?a.room.name+' · ':'')+'hosted by '+nm(a.host),' · ',OWMod.link('activity',a.id,a.host)),a.description?h('p',{class:'cm-desc',style:{padding:'0 14px'}},a.description):null),
-      h('div',{class:'cm-body'},pollBox,triBox,list),h('div',{class:'th-in'},rt,inp,send));
-    drawPoll();drawTrivia();
+      h('div',{class:'cm-body'},vidBox,pollBox,triBox,list),h('div',{class:'th-in'},rt,inp,send));
+    drawPoll();drawTrivia();drawVideo();
     App.teardown=()=>{clearInterval(iv);};const iv=setInterval(()=>{if(!list.isConnected){clearInterval(iv);return;}if(!document.hidden){load();drawPoll();drawTrivia();}},15000);
     load();
   }
