@@ -101,6 +101,7 @@ const OWCommunity=(()=>{
       if(!c.locked){const fol=h('button',{class:'btn'+(c.following?'':' ghost')},c.following?'Following':'Follow');
         fol.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to follow');return;}guard(fol,async()=>{await rpc('community_follow',{p_id:c.id,p_on:!c.following});c=await rpc('community_get',{p_key:key});render();});};btn.append(fol);}
       if(owner)btn.append(h('button',{class:'btn coral',onclick:()=>manage(c,async()=>{c=await rpc('community_get',{p_key:key});render();})},'Manage'));
+      if(!owner)btn.append(h('button',{class:'btn ghost',onclick:()=>OWMod.report('community',c.id,c.owner?{user:c.owner}:null)},'Report'));
       const share=h('button',{class:'btn ghost','aria-label':'Share this room',onclick:async()=>{const url=location.origin+'/#/c/'+c.slug;try{if(navigator.share){await navigator.share({title:c.name,url});return;}}catch(e){return;}if(await copyText(url))toast('Link copied','ok');}},icon('share')||'Share');btn.append(share);
       const ppl=(c.people||[]).map(p=>h('button',{class:'cm-p',title:'@'+p.username,onclick:()=>go('#/@'+p.username)},avatarEl(p,'sm')));
       v.replaceChildren(h('div',{class:'cm-hero'},cover(c,'big'),h('div',{class:'cm-top'},back('#/communities'))),
@@ -125,7 +126,7 @@ const OWCommunity=(()=>{
     sheet('Manage '+c.name,(body,close)=>{
       const reqBox=h('div');
       const venue=h('button',{class:'btn block',style:{marginTop:'8px'},onclick:e=>guard(e.currentTarget,async()=>{await rpc('community_set_venue',{p_id:c.id,p_on:!c.venue});c.venue=!c.venue;e.currentTarget.textContent=c.venue?'Activities happen in my room (on)':'Hold activities in my room';toast(c.venue?'Activities will happen in your room':'Turned off');})},c.venue?'Activities happen in my room (on)':'Hold activities in my room');
-      body.append(h('button',{class:'btn block',onclick:()=>{close();customise({key:c.template||'custom',name:c.name,accent:accentOf(c),category:c.category||'',activities:c.activity_keys||[]},c,done);}},'Edit room details'),venue,
+      body.append(h('button',{class:'btn block',onclick:()=>{close();customise({key:c.template||'custom',name:c.name,accent:accentOf(c),category:c.category||'',activities:c.activity_keys||[]},c,done);}},'Edit room details'),venue,h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>OWMod.membersSheet(c)},'Members: remove or ban'),
         h('div',{class:'f-label',style:{margin:'16px 0 6px'}},'Requests to join'),reqBox,
         h('button',{class:'btn block',style:{marginTop:'18px',color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this room?','Members, followers and activities are removed for everyone. This cannot be undone.','Delete forever')))return;try{await rpc('community_delete',{p_id:c.id});close();toast('Room deleted');go('#/communities');}catch(e){toast(friendlyError(e),'err');}}},'Delete room'));
       (async()=>{try{const rq=await rpc('community_requests',{p_id:c.id});

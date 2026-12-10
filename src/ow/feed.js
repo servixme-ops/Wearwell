@@ -55,7 +55,7 @@ const OWFeed=(()=>{
       const list=h('div',{class:'th-list',style:{paddingBottom:'8px'}}),inp=h('textarea',{rows:'2',maxlength:'600',placeholder:'Add a comment'}),rt=h('div',{class:'f-hint'}),rep={id:null};let rows=[];
       const draw=()=>{const by={};rows.forEach(p=>{(by[p.parent_id||'root']=by[p.parent_id||'root']||[]).push(p);});
         const item=(p,d)=>h('div',{class:'th-p',style:{marginLeft:Math.min(d,2)*16+'px'}},h('div',{class:'th-h'},avatarEl(p.user,'xs'),h('b',null,nm(p.user)),h('span',{class:'f-hint'},ago(p.created_at))),h('p',{class:'th-b'},p.body),
-          h('div',{class:'th-a'},h('button',{onclick:()=>{rep.id=p.id;rt.textContent='Replying to '+nm(p.user);inp.focus();}},'Reply'),(p.mine||it.mine)?h('button',{onclick:()=>guard(null,async()=>{await rpc('feed_comment_delete',{p_id:p.id});it.comments=Math.max(0,(+it.comments||0)-1);changed&&changed();await load();})},'Delete'):null),...(by[p.id]||[]).map(c=>item(c,d+1)));
+          h('div',{class:'th-a'},h('button',{onclick:()=>{rep.id=p.id;rt.textContent='Replying to '+nm(p.user);inp.focus();}},'Reply'),(p.mine||it.mine)?h('button',{onclick:()=>guard(null,async()=>{await rpc('feed_comment_delete',{p_id:p.id});it.comments=Math.max(0,(+it.comments||0)-1);changed&&changed();await load();})},'Delete'):null,p.mine?null:OWMod.link(it.kind+'_comment',p.id,p.user)),...(by[p.id]||[]).map(c=>item(c,d+1)));
         list.replaceChildren(...((by.root||[]).length?by.root.map(p=>item(p,0)):[empty('No comments yet','Be the first to say something.')]));};
       const load=async()=>{try{rows=await rpc('feed_comments_list',{p_kind:it.kind,p_id:it.id});draw();}catch(e){list.replaceChildren(empty('Could not load',friendlyError(e)));}};
       const send=h('button',{class:'btn primary small'},'Send');send.onclick=()=>{if(!need('Sign in to comment'))return;guard(send,async()=>{await rpc('feed_comment',{p_kind:it.kind,p_id:it.id,p_body:inp.value,p_parent:rep.id});inp.value='';rep.id=null;rt.textContent='';it.comments=(+it.comments||0)+1;changed&&changed();await load();});};
@@ -72,7 +72,7 @@ const OWFeed=(()=>{
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},back('#/wall'),h('div',{class:'brand'},h('b',null,'List')))),
       h('h1',{class:'cm-h',style:{padding:'0 16px'}},L.title),L.description?h('p',{class:'cm-desc',style:{padding:'0 16px'}},L.description):null,h('div',{style:{padding:'0 16px'}},ownerRow(L,true))),
       h('div',{class:'cm-body'},actions(L),h('button',{class:'btn block',style:{margin:'10px 0'},onclick:()=>go('#/@'+L.owner.username)},'Visit '+(L.owner.display_name||('@'+L.owner.username))+'’s room'),
-        L.mine?h('div',{style:{display:'flex',gap:'8px',marginBottom:'10px'}},h('button',{class:'btn small',onclick:()=>listForm(L)},'Edit'),h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this list?','Likes and comments go with it.','Delete')))return;await guard(null,async()=>{await rpc('list_delete',{p_id:L.id});toast('Deleted');go('#/wall');});}},'Delete')):null,items));
+        L.mine?null:h('div',{style:{marginBottom:'6px'}},OWMod.link('list',L.id,L.owner,'Report this list')),L.mine?h('div',{style:{display:'flex',gap:'8px',marginBottom:'10px'}},h('button',{class:'btn small',onclick:()=>listForm(L)},'Edit'),h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this list?','Likes and comments go with it.','Delete')))return;await guard(null,async()=>{await rpc('list_delete',{p_id:L.id});toast('Deleted');go('#/wall');});}},'Delete')):null,items));
   }
   async function artView(id){
     const v=setView(false);drawNav('wall');v.append(h('div',{class:'cm-load'},spinner()));
@@ -81,7 +81,7 @@ const OWFeed=(()=>{
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},back('#/wall'),h('div',{class:'brand'},h('b',null,A.title||'Artwork')))),h('div',{style:{padding:'0 16px'}},ownerRow(A,true))),
       h('div',{class:'cm-body'},h('img',{class:'art-big',src:img(A.image),alt:A.title||'Artwork'}),A.caption?h('p',{class:'cm-desc'},A.caption):null,actions(A),
         h('button',{class:'btn block',style:{margin:'10px 0'},onclick:()=>go('#/@'+A.owner.username)},'Visit '+(A.owner.display_name||('@'+A.owner.username))+'’s room'),
-        A.mine?h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this post?','','Delete')))return;await guard(null,async()=>{await rpc('art_delete',{p_id:A.id});toast('Deleted');go('#/wall');});}},'Delete'):null));
+        A.mine?null:OWMod.link('art',A.id,A.owner,'Report this artwork'),A.mine?h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this post?','','Delete')))return;await guard(null,async()=>{await rpc('art_delete',{p_id:A.id});toast('Deleted');go('#/wall');});}},'Delete'):null));
   }
 
   /* ----- create a list ----- */
