@@ -122,7 +122,7 @@ const OWActivity=(()=>{
               a.status==='live'?h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{try{if(a.space_id)await rpc('space_end',{p_space:a.space_id});}catch(x){}await rpc('activity_end',{p_id:a.id});refresh();})},'End'):h('button',{class:'btn small coral',onclick:()=>{close();startSheet(a,()=>dashboard(ctx,done));}},a.status==='ended'?'Restart':'Start'),
               h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Remove this activity?','It disappears from the room.','Remove')))return;await guard(null,async()=>{await rpc('activity_remove',{p_id:a.id});refresh();});}},'Remove')));}):[empty('No activities yet','Add one from the library.')]));
     };
-    sheet('Manage activities',(body,close)=>{render(body,close);const ov=body.closest('.sheet-ov');if(ov&&done){new MutationObserver(()=>{if(!document.body.contains(ov)){done();}}).observe(document.body,{childList:true,subtree:true});}});
+    sheet('Manage activities',(body,close)=>{render(body,close);if(done)setTimeout(()=>{const ov=body.closest('.sheet-ov');if(!ov||!ov.isConnected)return;let fired=false;const mo=new MutationObserver(()=>{if(fired||ov.isConnected)return;fired=true;mo.disconnect();setTimeout(done,0);});mo.observe(document.body,{childList:true});},60);});
   }
 
   /* ----- a discussion thread page ----- */
