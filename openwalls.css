@@ -1196,3 +1196,5 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .ac-live b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}.ac-lv-go{background:#fff;color:#111;font-weight:800;font-size:12px;padding:4px 10px;border-radius:99px}
 .mod-rep{background:none;border:0;color:var(--muted,#888);font-size:12px;padding:0 0 0 8px;cursor:pointer;text-decoration:underline}
 .mod-row{padding:10px 0;border-bottom:1px solid rgba(128,128,128,.2)}.mod-row.done{opacity:.5}
+.poll-box{padding:4px 14px 8px}.poll-o{position:relative;display:flex;justify-content:space-between;width:100%;margin:6px 0;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:12px;background:transparent;color:inherit;overflow:hidden;text-align:left}
+.poll-o i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,107,74,.22);transition:width .3s}.poll-o.on{border-color:#ff6b4a}.poll-o span{position:relative}.poll-p{opacity:.7;font-size:13px}
