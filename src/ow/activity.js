@@ -33,11 +33,11 @@ const OWActivity=(()=>{
     const bg=u?'#000 center/cover no-repeat url("'+u+'")':'linear-gradient(145deg,hsl('+hue+' 65% 38%),hsl('+(hue+50)+' 60% 24%))';
     const n=+a.participants||0,live=a.status==='live';
     const btn=h('span',{class:'fd-go'},live?'Join':a.status==='upcoming'?'Upcoming':a.status==='ended'?'Ended':(a.manage?'Start':'Not live'));
-    return h('div',{class:'ac-card'+(a.pinned?' pin':''),role:'button',tabindex:'0',onclick:()=>open(a),onkeydown:e=>{if(e.key==='Enter')e.currentTarget.click();}},
+    return h('div',{class:'act-card'+(a.pinned?' pin':''),role:'button',tabindex:'0',onclick:()=>open(a),onkeydown:e=>{if(e.key==='Enter')e.currentTarget.click();}},
       h('div',{class:'ac-img',style:{background:bg}},h('div',{class:'ac-shade'}),h('div',{class:'ac-top'},statusEl(a),a.pinned?h('span',{class:'ac-pin'},'Pinned'):null,h('span',{class:'fd-cat'},L.name))),
       h('div',{class:'ac-bd'},o.showRoom!==false&&a.room?h('span',{class:'ac-room'},roomName(a)):null,h('b',{class:'ac-t'},a.title),a.description?h('span',{class:'ac-d'},a.description):null,
         h('div',{class:'fd-foot ac-ft'},h('span',{class:'fd-host'},avatarEl(a.host||{},'xs'),nm(a.host)),
-          live&&n?h('span',{class:'fd-n'},icon('people'),String(n)):(a.type==='discussion'&&a.replies?h('span',{class:'fd-n'},a.replies+(a.replies===1?' reply':' replies')):null),btn)));
+          (live||a.status==='upcoming')?h('span',{class:'fd-n'},icon('people'),String(n)):(a.type==='discussion'&&a.replies?h('span',{class:'fd-n'},a.replies+(a.replies===1?' reply':' replies')):null),btn)));
   }
 
   /* open an activity: the live session, the thread, or (for the owner) start it */
