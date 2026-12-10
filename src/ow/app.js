@@ -833,7 +833,7 @@ async function visitView(hs0){
   function leaveActivity(){if(DOCK){const dk=DOCK;DOCK=null;try{dk.el.replaceWith(SOC);}catch(e){}dk.destroy();}}
   function enterActivity(x){if(!Auth.user){authSheet('signin','Sign in to join in');return;}
     if(DOCK&&DOCK.id===x.id)return;
-    const old=DOCK;DOCK=null;const d2=OWActDock.create({activity:x,room:d.room,isHost:!!d.is_me,onExit:leaveActivity,openVoice:()=>openVoice(),openMusic:()=>openActMedia(x,true)});d2.id=x.id;
+    const old=DOCK;DOCK=null;const d2=OWActDock.create({activity:x,room:d.room,isHost:!!d.is_me,onExit:leaveActivity,paint:getRP(),openVoice:()=>openVoice(),openMusic:()=>openActMedia(x,true)});d2.id=x.id;
     (old?old.el:SOC).replaceWith(d2.el);old&&old.destroy();DOCK=d2;
     const ot=App.teardown;App.teardown=()=>{try{d2.destroy();}catch(e){}ot&&ot();};}
   let LIVE=[];const VID=['watch_together','watch_recaps','match_highlights'],MUS=['listening_party','open_hangout'];

@@ -1214,3 +1214,9 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .ad-float{position:fixed;left:0;right:0;bottom:90px;height:60vh;pointer-events:none;overflow:hidden;z-index:30}
 .th-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 14px}.th-rx{display:flex;gap:4px}.th-rx button{font-size:20px;width:38px;height:36px;border-radius:10px;background:rgba(128,128,128,.15)}
 .rk-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.2)}.rk-row .li-tx{display:flex;flex-direction:column;min-width:0}
+/* activity bar: title strip above, buttons scroll sideways so nothing is cut off */
+.dock.actdock{flex-direction:column;align-items:center;gap:6px}
+.actdock .ad-st{pointer-events:auto;max-width:calc(100vw - 24px);padding:6px 12px;border-radius:99px;background:var(--nav);box-shadow:0 6px 18px rgba(10,20,30,.35)}
+.actdock .bar{max-width:calc(100vw - 16px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start}
+.actdock .bar::-webkit-scrollbar{display:none}
+.actdock .bar .dk{flex:0 0 auto;min-width:64px}
