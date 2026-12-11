@@ -1,0 +1,93 @@
+/* ---------- OWHome: the public homepage (signed out) and the ChatGPT-style home (signed in) ---------- */
+const OWHome=(()=>{
+  const GAMES_LIVE=false; /* the games section on the public page is shown only once the games work */
+  const GAMES=[['Question','Ask and answer, one at a time'],['Word Duel','Guess the hidden word'],['Draw It','Draw it, they guess it'],['Would You Rather','Pick one, then compare'],['Mind Meld','Think of the same word'],['Connect 4','Four in a row wins'],['Tic-Tac-Toe','Three in a row wins'],['Memory','Find the matching pairs'],['Rock Paper Scissors','Reveal together']];
+  const TOPICS=['Music','Movies','Football','Sports','Fashion','Art','Travel','Technology','Books','Photography','Food','Culture','Lifestyle'];
+  const meet=t=>go('#/meet'+(t?'/'+encodeURIComponent(t):''));
+
+  /* ===== public homepage ===== */
+  function landing(){
+    const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls · Meet someone new';
+    const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
+    const step=(n,t,d)=>h('div',{class:'lp-step'},h('span',null,n),h('b',null,t),h('p',null,d));
+    const toTop=id=>()=>{const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth'});};
+    v.append(h('div',{class:'lp'},
+      h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),
+        h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-about')},'About'),h('button',{onclick:toTop('lp-how')},'How it works')),
+        h('div',{class:'lp-acts'},h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'),h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'))),
+      sec('lp-hero',h('h1',null,'There’s someone out there you’d enjoy talking to.'),
+        h('p',null,'Meet new people, discover shared interests, play together and enjoy conversations beyond your usual circle.'),
+        h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE'),h('button',{class:'lp-ghost',onclick:toTop('lp-how')},'HOW IT WORKS')),
+        h('div',{class:'lp-flags'},...['\u{1F1F3}\u{1F1EC}','\u{1F1E8}\u{1F1E6}','\u{1F1EC}\u{1F1ED}','\u{1F1EE}\u{1F1F3}','\u{1F1E7}\u{1F1F7}'].map((f,i)=>h('span',{style:{animationDelay:i*.3+'s'}},f))),
+        h('small',null,'No sign-up needed. You must be 18 or older.')),
+      sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
+        step('1','Meet someone','Connect with another real person from anywhere in the world.'),
+        step('2','Enjoy the conversation','Chat and share your interests together.'),
+        step('3','Open your world','Create a personal room, showcase your interests and invite people you’ve met to explore.'))),
+      GAMES_LIVE?sec('lp-alt',h('h2',null,'Play inside the conversation'),h('p',{class:'lp-lead'},'Games are played with the person you are chatting with. No separate app, no lobby.'),
+        h('div',{class:'lp-games'},GAMES.map(([t,d])=>h('div',{class:'lp-game'},h('b',null,t),h('span',null,d))))):null,
+      sec('',h('h2',null,'Find someone who enjoys the same things you do.'),h('p',{class:'lp-lead'},'Pick a few interests if you like. We try to pair you with someone who shares them, and we tell you what you have in common.'),
+        h('div',{class:'lp-chips'},TOPICS.map(t=>h('button',{onclick:()=>meet(t)},t)))),
+      sec('lp-alt',h('div',{id:'lp-about'}),h('h2',null,'Your world deserves a space.'),
+        h('p',{class:'lp-lead'},'Create your own room, showcase your artwork, favourite music, videos and interests, and invite people you’ve met to explore. Rooms are optional and you can make one any time after you join.'),
+        h('div',{class:'lp-room'},h('span',null,'\u{1F6CB}️'),h('span',null,'\u{1F5BC}️'),h('span',null,'\u{1F4FA}'),h('span',null,'\u{1F3B5}'),h('span',null,'\u{1F6CF}️')),
+        h('button',{class:'lp-pill dark',onclick:()=>authSheet('signup')},'Create a free account')),
+      sec('lp-final',h('h2',null,'Ready to meet someone?'),h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE')),
+      h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact'),h('button',{onclick:()=>safetySheet()},'Safety')),h('small',null,'© OpenWalls. Meet people. Discover interests. Open your world.'))));
+  }
+
+  function safetySheet(){
+    sheet('Safety',(body)=>{body.append(h('p',null,'Everyone you meet is a real person. You can skip, report or block at any moment, and blocked people are never matched with you again.'),
+      h('p',null,'People only see your country, never a precise location. Never share passwords, money or contact details with someone you have just met.'),
+      h('p',null,'OpenWalls is for adults, 18 and older. Reports are reviewed and repeat offenders are banned.'));});
+  }
+
+  /* ===== signed-in home, chat first ===== */
+  function app(){
+    const v=setView(true);v.classList.add('ap-view');document.title='OpenWalls';
+    const prof=Auth.profile||{};let drawer=null;
+    const closeD=()=>{if(drawer){drawer.remove();drawer=null;}};
+    const item=(ic,t,fn)=>h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},icon(ic),h('span',null,t));
+    function roomsSheet(){
+      sheet('Rooms',async(body,close)=>{
+        body.append(spinner());let m=null;try{m=await Store.mine();}catch(e){}
+        const has=m&&m.room;
+        body.replaceChildren(has?h('div',{class:'cr-list'},
+          h('button',{class:'cr-row',onclick:()=>{close();go('#/@'+prof.username);}},h('span',{class:'cr-ic'},icon('room')),h('span',{class:'cr-tx'},h('b',null,'Enter my room'),h('span',null,'See it the way visitors do'))),
+          h('button',{class:'cr-row',onclick:()=>{close();go('#/edit');}},h('span',{class:'cr-ic'},icon('edit')),h('span',{class:'cr-tx'},h('b',null,'Customize my room'),h('span',null,'Furniture, walls, colours and artwork'))))
+          :h('div',{style:{textAlign:'center'}},h('h3',{style:{font:'800 22px var(--disp)',margin:'4px 0 6px'}},'Your world deserves a space.'),
+            h('p',{class:'f-hint',style:{marginBottom:'14px'}},'Create your personal room, showcase your artwork, music, videos and interests, and invite people you’ve met to explore.'),
+            h('button',{class:'btn coral block',onclick:()=>{close();go('#/edit');}},'CREATE MY ROOM'),h('button',{class:'btn block',style:{marginTop:'8px'},onclick:close},'MAYBE LATER')));
+      });
+    }
+    function menu(){
+      closeD();
+      drawer=h('div',{class:'ap-ov',onclick:e=>{if(e.target===drawer)closeD();}},h('aside',{class:'ap-dr'},
+        h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
+        item('plus','New chat',()=>meet()),
+        h('div',{class:'ap-sec'},'Recent'),h('p',{class:'ap-none'},'Conversations with strangers are not stored, so nothing shows here yet.'),
+        h('div',{class:'ap-sp'}),
+        item('room','Rooms',roomsSheet),
+        item('frame','Wall',()=>{prof.username?go('#/@'+prof.username):roomsSheet();}),
+        item('user','Profile',()=>go('#/me')),
+        item('sliders','Settings',()=>settingsSheet()),
+        item('lock','Help and safety',()=>safetySheet()),
+        item('lock','Privacy Policy',()=>{location.href='privacy.html';}),
+        item('frame','Terms',()=>{location.href='terms.html';}),
+        item('lock','Sign out',async()=>{await Auth.signOut();toast('Signed out');go('#/');})));
+      document.body.append(drawer);
+    }
+    const first=h('input',{type:'text',class:'ap-in',maxlength:'500',placeholder:'Say hello to start meeting someone','aria-label':'Message'});
+    const go1=()=>{const t=first.value.trim();try{if(t)sessionStorage.setItem('ow_first',t);}catch(e){}meet();};
+    first.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go1();}});
+    const SUG=[['Meet someone new',null],['Talk about music','Music'],['Let’s talk about movies','Movies'],['Find someone who loves football','Football'],['Discuss fashion and style','Fashion'],['Talk about travel','Travel'],['Play a game together',null],['Ask an interesting question',null]];
+    v.append(h('div',{class:'ap'},
+      h('div',{class:'ap-top'},h('button',{class:'ap-menu','aria-label':'Menu',onclick:menu},icon('menu')||'☰'),h('b',null,'OpenWalls'),h('span',{class:'grow'}),
+        h('button',{class:'ap-me','aria-label':'Profile',onclick:()=>go('#/me')},avatarEl(prof,'sm'))),
+      h('div',{class:'ap-mid'},h('h1',null,'Who would you like to meet today?'),h('p',null,'Start a conversation, discover shared interests and enjoy meeting someone new.'),
+        h('div',{class:'ap-sug'},SUG.map(([t,topic])=>h('button',{onclick:()=>meet(topic)},t)))),
+      h('div',{class:'ap-comp'},h('div',{class:'ap-box'},first,h('button',{class:'ap-meet',onclick:go1},'Meet'))),
+      h('p',{class:'ap-fine'},'Everyone you meet here is a real person.')));
+  }
+  return{landing,app,safetySheet};
+})();

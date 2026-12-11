@@ -421,10 +421,7 @@ async function meView(){
     h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,p.display_name||p.username||'You'),h('div',{class:'un'},'@'+(p.username||'')),p.bio?h('p',null,p.bio):null,h('div',{class:'counts'},h('button',{onclick:()=>followSheet(Auth.user.id,'followers')},h('b',null,cn.followers),h('span',null,'followers')),h('button',{onclick:()=>followSheet(Auth.user.id,'following')},h('b',null,cn.following),h('span',null,'following')),h('div',null,h('b',null,room?room.visits:0),h('span',null,'room visits'))),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your room'):h('div',{class:'pshot ph'},'Your room is not built yet'),
       activeSpaces(Auth.user.id),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},room?'Edit room':'Build my open room'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
-    OWFeed.mine(),
     h('div',{class:'list'},
-      h('button',{onclick:()=>sheet('My communities',(body,close)=>{body.append(spinner());sb.rpc('community_list',{p_filter:'mine',p_limit:50}).then(r=>{const rows=r.data||[];body.replaceChildren(rows.length?h('div',{class:'cm-strip',style:{flexWrap:'wrap'}},rows.map(c=>OWCommunity.card(c))):empty('No communities yet','Join or start one from the Rooms tab.'));}).catch(()=>body.replaceChildren(empty('Could not load','Try again.')));})},icon('people'),h('span',{class:'grow'},'My communities')),
-      h('button',{onclick:()=>go('#/inbox')},icon('inbox'),h('span',{class:'grow'},'Inbox and messages')),
       h('button',{onclick:()=>{App.avBack='#/me';go('#/avatar');}},icon('body'),h('span',{class:'grow'},'My avatar')),room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Room settings')):null,
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
@@ -561,7 +558,7 @@ function setupSheet(done){
 async function onboard(){
   if(onboarding||!Auth.user||Auth.guest||!Auth.profile)return;onboarding=true;
   try{
-    const avatarStep=async()=>{await ensureRoom();const cfg=await Store.loadAvatar();if(cfg)return;
+    const avatarStep=async()=>{await ensureRoom();return;const cfg=await Store.loadAvatar();if(cfg)return;
       /* an avatar is optional: ask once, never force it. They can make one later from Profile, or when they first want to walk in a room. */
       let skipped=false;try{skipped=!!localStorage.getItem('ow_av_skip_'+Auth.user.id);}catch(e){}if(skipped)return;
       sheet('Want an avatar?',(body,close)=>{
@@ -846,9 +843,8 @@ async function visitView(hs0,cslug){
   const top=h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go(cm?'#/c/'+cslug:(d.is_me?'#/me':'#/wall'))},icon('back')),
     h('button',{class:'owner',onclick:()=>cm?go('#/c/'+cslug):ownerSheet(o,cn)},avatarEl(o,'sm'),h('div',{class:'who'},h('b',null,d.room.name,o.verified?vfy():null),h('span',{class:'s'},cm?'Community room · by @'+o.username:'@'+o.username+(cn.followers?' · '+cn.followers+' followers':'')))),
     cntPill,
-    (d.is_me||d.can_build)?h('button',{class:'rbtn dark',onclick:()=>go(cm?'#/c/'+cslug+'/edit':'#/edit')},icon('edit'),'Edit'):(cm?h('button',{class:'rbtn coral',onclick:()=>go('#/c/'+cslug)},'Join'):fol),
+    (d.is_me||d.can_build)?h('button',{class:'rbtn dark',onclick:()=>go(cm?'#/c/'+cslug+'/edit':'#/edit')},icon('edit'),'Edit'):null,
     h('button',{class:'rbtn','aria-label':'Share room',onclick:()=>{if(d.room.visibility==='private'&&!d.is_me){toast('Only the owner can share a private room');return;}if(cm){(async()=>{const url=location.origin+'/#/c/'+cslug+'/room';try{if(navigator.share){await navigator.share({title:d.room.name,url});return;}}catch(e){return;}if(await copyText(url))toast('Link copied','ok');})();return;}shareRoom(o.username,d.room.name,d.room.visibility);}},icon('share')),
-    h('button',{class:'rbtn','aria-label':'Activities',onclick:()=>cm?go('#/c/'+cslug):OWActivity.personalSheet({id:o.id||(d.is_me&&Auth.user?Auth.user.id:null),username:o.username},!!d.is_me)},icon('people')),
     R?h('button',{class:'rbtn','aria-label':'Take a photo',onclick:()=>photoSheet(R,d.room.name,!!R.me)},icon('cam')):null,
     R?h('button',{class:'rbtn','aria-label':'Reset camera',onclick:()=>R.resetCamera()},icon('reset')):null,
     R?h('button',{class:'rbtn walkbtn','aria-label':'Walk around or overview',onclick:()=>hud?leaveWalk():enterWalk(true)},icon('walk')):null);
@@ -940,7 +936,8 @@ function socialBar(d,o){
   tp.onclick=()=>OWForum.userSheet(room.owner_id,o.username,!!d.is_me,n=>{tpN=n;paintTp();});
   if(d.community)tp.style.display='none';
   if(d.is_me)ms.style.display='none';
-  return h('div',{class:'dock social'},h('div',{class:'bar'},rx,cm,ms,tp));
+  /* comments, reactions, messages and topics are gone: people share rooms inside chats instead */
+  return h('div',{class:'dock social',style:{display:'none'}},h('div',{class:'bar'}));
 }
 function commentsSheet(d,onCount){
   sheet('Comments',(body)=>{
@@ -1086,8 +1083,11 @@ function route(){
   App.hadRoute=App.route!=='';App.route=hs||'wall';
   document.title="OpenWalls · Discover what's on everyone's walls";
   if(hs==='meet'||hs.startsWith('meet/')){App.route='meet';return OWStranger.view(hs.slice(5)?decodeURIComponent(hs.slice(5)):null);}
-  if(!Auth.user||Auth.guest){App.route='welcome';return introView();}
-  if(hs==='welcome'){history.replaceState(null,'','#/wall');App.route='wall';return wallView?wallView():discoverView();}
+  if(Auth.guest&&hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
+  if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
+  /* the old Wall, Rooms tab, communities, activities, forums, spaces and arena are hidden: the app is chat first */
+  if(/^(wall|welcome|discover|explore|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|list\/.*|art\/.*|activity\/.*|forum.*|topic\/.*|inbox|chat\/.*|paint|gist|solo|photo-art)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
+  if(hs==='')return OWHome.app();
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());
   if(hs==='scheduled')return Spaces.scheduledPage();
@@ -1111,7 +1111,7 @@ function route(){
   if(hs==='forum')return OWForum.boardView(null);
   if(hs.startsWith('forum/'))return OWForum.boardView(hs.slice(6));
   if(hs.startsWith('topic/'))return OWForum.topicView(hs.slice(6));
-  switch(hs){case'spaces':appFlags().then(F=>{if(F.live_spaces!==true){history.replaceState(null,'','#/discover');return discoverView();}return Spaces.discover();});return;case'discover':return discoverView();case'inbox':return inboxView();case'me':return meView();case'edit':return editorView();case'avatar':return avatarView();case'ads':return adsView();default:return wallView();}
+  switch(hs){case'spaces':appFlags().then(F=>{if(F.live_spaces!==true){history.replaceState(null,'','#/discover');return discoverView();}return Spaces.discover();});return;case'discover':return discoverView();case'inbox':return inboxView();case'me':return meView();case'edit':return editorView();case'avatar':return avatarView();case'ads':return adsView();default:return OWHome.app();}
 }
 window.addEventListener('hashchange',route);
 (function boot(){
