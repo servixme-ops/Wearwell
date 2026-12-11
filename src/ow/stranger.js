@@ -28,7 +28,7 @@ const OWStranger=(()=>{
     const v=setView(true);document.title='OpenWalls · Meet someone';
     let country=await detectCountry(),interests=(()=>{try{return JSON.parse(store.get('ow_interests')||'[]');}catch(e){return[];}})(),topic=preset||null;
     if(topic&&!interests.includes(topic))interests=[topic,...interests].slice(0,6);
-    let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[];
+    let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
     const root=h('div',{class:'st'});v.append(root);
     const prevT=App.teardown;App.teardown=()=>{alive=false;clearInterval(timer);try{S&&!S.ended&&rpc('st_skip',{p_session:S.id});}catch(e){}try{rpc('st_leave_queue');}catch(e){}prevT&&prevT();};
     const head=()=>h('div',{class:'st-top'},h('button',{class:'st-brand',onclick:()=>{go(Auth.user&&!Auth.guest?'#/wall':'#/');}},'OpenWalls'),
@@ -61,15 +61,15 @@ const OWStranger=(()=>{
     }
     /* ---- searching ---- */
     async function search(){
-      mode='search';S=null;lastId=0;msgs=[];
+      mode='search';S=null;lastId=0;gver=0;G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-status'},'Looking for someone to talk to…')),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase())});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
     }
     function open(s){
-      S=s;mode='chat';lastId=0;msgs=[];
+      S=s;mode='chat';lastId=0;gver=0;G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
-      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-msgs',id:'st-msgs'},
+      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),h('div',{class:'st-msgs',id:'st-msgs'},
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));
       clearInterval(timer);timer=setInterval(poll,1200);poll();
       try{const f=sessionStorage.getItem('ow_first');if(f){sessionStorage.removeItem('ow_first');rpc('st_send',{p_session:s.id,p_kind:'text',p_body:f}).catch(()=>{});}}catch(e){}
@@ -78,6 +78,60 @@ const OWStranger=(()=>{
       curve('st-curve2','0 0 300 40','M2 10 C 90 40, 210 40, 298 10',3),
       h('div',{class:'st-p'},h('span',{class:'st-fl'+(s?'':' dim')},s?flag(s.them_country):''),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
     let inp=null,sendBtn=null,skipBtn=null;
+    const GL=[['mindmeld','Mind meld','\u{1F91D}'],['connect4','Connect 4','\u{1F534}'],['tictactoe','Tic-tac-toe','#'],['rps','Rock paper scissors','\u2702\uFE0F'],['wyr','Would you rather','\u2696\uFE0F'],['question','Question','\u2753'],['memory','Memory','\u{1F0CF}'],['wordduel','Word duel','\u{1F524}'],['drawit','Draw it','\u270F\uFE0F']];
+    const READY=['mindmeld','connect4','tictactoe','rps','wyr','question'];
+    const gamesBar=h('div',{class:'st-games',style:{display:'none'}},GL.map(([k,n,ic])=>h('button',{class:READY.includes(k)?'':'soon',onclick:()=>startGame(k)},h('i',null,ic),h('span',null,n))));
+    const gamesBtn=()=>{if(!S||S.ended)return;gamesBar.style.display=gamesBar.style.display==='none'?'flex':'none';};
+    async function startGame(k){
+      if(!S||S.ended)return;if(!READY.includes(k)){toast('Coming soon');return;}
+      gamesBar.style.display='none';
+      try{const g=await rpc('st_game_start',{p_session:S.id,p_type:k});gver=Math.max(gver,g.ver);setGame(g);poll();}catch(e){toast(friendlyError(e),'err');}
+    }
+    /* ---- game cards in the timeline ---- */
+    function gameSlot(id){const e=G.get(id)||{};if(!e.el){e.el=h('div',{class:'st-card'},h('p',{class:'st-cl'},'Loading game\u2026'));G.set(id,e);}if(e.data)paintGame(e);return e.el;}
+    function setGame(g){const e=G.get(g.id)||{};e.data=g;G.set(g.id,e);if(e.el)paintGame(e);}
+    async function move(g,mv){try{const r=await rpc('st_game_move',{p_game:g.id,p_move:mv});gver=Math.max(gver,r.ver);setGame(r);}catch(e){toast(friendlyError(e),'err');poll();}}
+    const btn=(t,fn,cls)=>h('button',{class:'st-gb '+(cls||''),onclick:fn},t);
+    function paintGame(e){
+      const g=e.data,st=g.state,me=g.role,opp=me==='a'?'b':'a',el=e.el;let kids=[];
+      const again=lbl=>h('button',{class:'st-again',onclick:()=>move(g,{again:true})},lbl||'Play again');
+      if(g.type==='tictactoe'){
+        const mark=st.marks[me];
+        const t=st.status==='play'?(st.turn===me?'Your turn. You\u2019re '+mark+'.':'Their turn.'):st.status==='won'?(st.winner===me?'You won!':'They won.'):'It\u2019s a draw.';
+        kids=[h('h4',null,'Tic-tac-toe'),h('p',{class:'st-cl'},t),h('div',{class:'st-ttt'},st.board.map((c,i)=>h('button',{class:c==='X'?'x':c==='O'?'o':'',disabled:c!==''||st.status!=='play'||st.turn!==me,onclick:()=>move(g,{i})},c==='X'?'\u2715':c==='O'?'\u25EF':''))),st.status!=='play'?again():null];
+      }else if(g.type==='connect4'){
+        const mine=me==='a'?1:2,t=st.status==='play'?(st.turn===me?'Your turn. You\u2019re '+(mine===1?'red':'yellow')+'.':'Their turn.'):st.status==='won'?(st.winner===me?'You won!':'They won.'):'It\u2019s a draw.';
+        const grid=h('div',{class:'st-c4'},st.board.map((c,i)=>h('button',{class:c===1?'r':c===2?'y':'','aria-label':'Column '+(i%7+1),disabled:st.status!=='play'||st.turn!==me,onclick:()=>move(g,{c:i%7})})));
+        kids=[h('h4',null,'Connect 4'),h('p',{class:'st-cl'},t),grid,st.status!=='play'?again():null];
+      }else if(g.type==='rps'){
+        const L={r:'\u270A',p:'\u270B',s:'\u270C\uFE0F'};
+        if(st.status==='pick'){const my=st[me];kids=[h('h4',null,'Rock paper scissors'),h('p',{class:'st-cl'},my?(st[opp]===true?'Revealing\u2026':'Waiting for them\u2026'):(st[opp]===true?'They have chosen. Your turn.':'Choose one')),
+          h('div',{class:'st-rps'},['r','p','s'].map(k=>h('button',{class:my===k?'on':'',disabled:!!my,onclick:()=>move(g,{pick:k})},L[k])))];}
+        else{const res=st.result==='draw'?'It\u2019s a draw.':st.result===me?'You win this round!':'They win this round.';
+          kids=[h('h4',null,'Rock paper scissors'),h('div',{class:'st-rev'},h('span',null,L[st[me]]),h('i',null,'vs'),h('span',null,L[st[opp]])),h('p',{class:'st-cl'},res+' You '+st.score[me]+', them '+st.score[opp]+'.'),again('Another round')];}
+      }else if(g.type==='wyr'){
+        const my=st[me],th=st[opp],rev=st.status==='reveal';
+        kids=[h('h4',null,'Would you rather'),h('div',{class:'st-wyr'},st.q.map((o,i)=>h('button',{class:(my===i?'mine ':'')+(rev&&th===i?'theirs':''),disabled:my!==null&&my!==undefined||rev,onclick:()=>move(g,{pick:i})},o,rev&&my===i&&th===i?h('em',null,'You both'):my===i?h('em',null,'You'):rev&&th===i?h('em',null,'Them'):null))),
+          h('p',{class:'st-cl'},rev?(my===th?'You picked the same.':'You picked differently.'):(my!==null&&my!==undefined?'Waiting for them\u2026':'Pick one')),rev?again('Another one'):null];
+      }else if(g.type==='mindmeld'){
+        const my=st[me],hist=st.rounds||[];
+        const lines=hist.map(r=>h('div',{class:'st-mm'},h('span',null,r[me==='a'?0:1]),h('i',null,'\u00B7'),h('span',null,r[me==='a'?1:0])));
+        let body;
+        if(st.status==='matched'){const w=hist[hist.length-1][0];body=[h('p',{class:'st-cl big'},'You both said \u201C'+w+'\u201D!'),again('Play again')];}
+        else if(st.status==='reveal')body=[h('p',{class:'st-cl'},'Not the same. Try to meet in the middle.'),again('Next round')];
+        else{const inp=h('input',{class:'st-gi',maxlength:'30',placeholder:my?'Waiting for them\u2026':'Your word',disabled:!!my});const send=h('button',{class:'st-gb',disabled:!!my,onclick:()=>{if(inp.value.trim())move(g,{word:inp.value.trim()});}},'Send a word');
+          inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();send.onclick();}});body=[h('div',{class:'st-row'},inp,send)];}
+        kids=[h('h4',null,'Mind meld'),h('p',{class:'st-cl'},'Both think of: '+st.prompt+'. Send a word, then meet in the middle until you send the same one.'),...lines,...body];
+      }else if(g.type==='question'){
+        const my=st[me],rev=st.status==='reveal';
+        let body;
+        if(rev)body=[h('div',{class:'st-qa'},h('b',null,'You'),h('p',null,st[me])),h('div',{class:'st-qa'},h('b',null,'Them'),h('p',null,st[opp])),again('Another question')];
+        else{const ta=h('input',{class:'st-gi',maxlength:'300',placeholder:my?'Waiting for them\u2026':'Your answer',disabled:!!my});const send=h('button',{class:'st-gb',disabled:!!my,onclick:()=>{if(ta.value.trim())move(g,{text:ta.value.trim()});}},'Answer');
+          ta.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();send.onclick();}});body=[h('div',{class:'st-row'},ta,send)];}
+        kids=[h('h4',null,'Question'),h('p',{class:'st-cl big'},st.q),...body];
+      }
+      el.replaceChildren(...kids.filter(Boolean));
+    }
     function composer(disabled){
       inp=h('input',{type:'text',class:'st-in',maxlength:'2000',placeholder:disabled?'One moment':'Say something','aria-label':'Message',disabled:!!disabled,autocomplete:'off'});
       sendBtn=h('button',{class:'st-send','aria-label':'Send',disabled:!!disabled},'↑');
@@ -86,12 +140,13 @@ const OWStranger=(()=>{
       const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';
         try{await rpc('st_send',{p_session:S.id,p_kind:'text',p_body:t});poll();}catch(e){toast(friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
-      return h('div',{class:'st-comp'},skipBtn,inp,sendBtn);
+      return h('div',{class:'st-compwrap'},gamesBar,h('div',{class:'st-comp'},skipBtn,inp,sendBtn));
     }
     function addMsgs(list){
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;
       list.forEach(m=>{lastId=Math.max(lastId,m.id);
         if(m.kind==='text')box.append(h('div',{class:'st-m '+(m.mine?'me':'them')},m.body));
+        else if(m.kind==='game')box.append(gameSlot(m.body));
         else if(m.kind==='room')box.append(roomCard(m));
         else if(m.kind==='system')box.append(h('div',{class:'st-note'},m.body));});
       if(stick||list.some(m=>m.mine))box.scrollTop=box.scrollHeight;
@@ -105,7 +160,8 @@ const OWStranger=(()=>{
         if(mode==='chat'&&S){
           if(st.session&&st.session.id===S.id&&st.session.ended&&!S.ended){S.ended=true;ended(true);}
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
-          if(!S.ended||true){const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);}
+          const gs=await rpc('st_games_since',{p_session:S.id,p_ver:gver});gs.forEach(g=>{gver=Math.max(gver,g.ver);setGame(g);});
+          const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
       }catch(e){}
     }
