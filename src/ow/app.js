@@ -592,7 +592,7 @@ async function editorView(cslug){
   /* cslug: building the 3D room of a community instead of your own room */
   let CM=null;const backTo=cslug?'#/c/'+cslug:'#/me';
   let data;try{
-    if(cslug){let g=await Store.communityRoom(cslug);if(!g||!g.is_me)throw new Error('Only the owner can build this room');
+    if(cslug){let g=await Store.communityRoom(cslug);if(!g||!(g.is_me||g.can_build))throw new Error('Only the owner or a moderator can build this room');
       if(!g.room){await Store.communityRoomEnsure(g.community.id);g=await Store.communityRoom(cslug);}
       CM=g.community;data={room:g.room,items:g.items||[]};}
     else data=await Store.mine();
