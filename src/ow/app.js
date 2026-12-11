@@ -292,7 +292,7 @@ async function exploreView(){
       codeRow,
       [h('h2',{class:'sec'},'Rooms'),h('p',{class:'sec-sub'},'Walk into someone\u2019s room and look around.'),chips],
       f.length?[h('h2',{class:'sec'},'Featured rooms'),h('div',{class:'trend'},f.map(tcard))]:null,
-      t.length?[h('h2',{class:'sec'},'Trending rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
+      t.length?[h('h2',{class:'sec'},'People\u2019s rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
       rows.length?[h('h2',{class:'sec'},'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null].flat().filter(Boolean));
   };
   v.append(h('div',{class:'xp-head'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/wall')},icon('back')),h('div',{class:'xp-field'},icon('search'),qi)),sr,sec);
@@ -551,13 +551,21 @@ function setupSheet(done){
     un.addEventListener('input',()=>{un.value=slugify(un.value);clearTimeout(t);if(un.value.length<3){hint.textContent='3 to 24 letters, numbers or underscores. This is what everyone sees.';return;}t=setTimeout(async()=>{const r=await sb.rpc('username_available',{p_username:un.value});hint.textContent=r.error?'':(r.data?'\u2713 Available':'Already taken');},350);});
     const go1=h('button',{class:'btn primary block',onclick:()=>guard(go1,async()=>{err.textContent='';if(un.value.length<3){err.textContent='Choose a username (3+ characters).';return;}
       const r=await Auth.saveProfile({display_name:dn.value.trim()||null,username:un.value});if(r.error){err.textContent=/duplicate|unique/i.test(r.error.message||'')?'That username is taken.':(r.error.message||'Could not save.');return;}close();done&&done();})},'Continue');
-    body.append(h('p',{class:'tag',style:{marginBottom:'12px'}},'Choose your username, then style your avatar.'),field('Name',dn),h('label',{class:'field'},h('span',{class:'f-label'},'Username'),un,hint),err,go1);
+    body.append(h('p',{class:'tag',style:{marginBottom:'12px'}},'Choose your username. Making an avatar comes next, and it is optional.'),field('Name',dn),h('label',{class:'field'},h('span',{class:'f-label'},'Username'),un,hint),err,go1);
   });
 }
 async function onboard(){
   if(onboarding||!Auth.user||!Auth.profile)return;onboarding=true;
   try{
-    const avatarStep=async()=>{await ensureRoom();const cfg=await Store.loadAvatar();if(!cfg){App.avBack='#/discover';chooseAvatar();}};
+    const avatarStep=async()=>{await ensureRoom();const cfg=await Store.loadAvatar();if(cfg)return;
+      /* an avatar is optional: ask once, never force it. They can make one later from Profile, or when they first want to walk in a room. */
+      let skipped=false;try{skipped=!!localStorage.getItem('ow_av_skip_'+Auth.user.id);}catch(e){}if(skipped)return;
+      sheet('Want an avatar?',(body,close)=>{
+        const later=()=>{try{localStorage.setItem('ow_av_skip_'+Auth.user.id,'1');}catch(e){}close();};
+        body.append(h('p',{class:'tag',style:{marginBottom:'14px'}},'An avatar lets you walk around rooms and sit with others. It is optional. You can browse, join and chat without one, and make one any time from Profile.'),
+          h('button',{class:'btn primary block',onclick:()=>{later();App.avBack='#/discover';chooseAvatar();}},'Create my avatar'),
+          h('button',{class:'btn ghost block',style:{marginTop:'8px'},onclick:later},'Skip for now'));
+      });};
     if(needsSetup())setupSheet(()=>{onboarding=false;avatarStep();});else{await avatarStep();onboarding=false;}
   }catch(e){onboarding=false;}
 }
