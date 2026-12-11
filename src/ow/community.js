@@ -100,6 +100,8 @@ const OWCommunity=(()=>{
       if(!owner)btn.append(join);
       if(!c.locked){const fol=h('button',{class:'btn'+(c.following?'':' ghost')},c.following?'Following':'Follow');
         fol.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to follow');return;}guard(fol,async()=>{await rpc('community_follow',{p_id:c.id,p_on:!c.following});c=await rpc('community_get',{p_key:key});render();});};btn.append(fol);}
+      if(!c.locked&&c.room_id)btn.append(h('button',{class:'btn coral',onclick:()=>go('#/c/'+c.slug+'/room')},icon('room'),'Enter the room'));
+      if(owner)btn.append(h('button',{class:'btn'+(c.room_id?'':' coral'),onclick:()=>go('#/c/'+c.slug+'/edit')},icon('room'),c.room_id?'Edit the 3D room':'Build the 3D room'));
       if(owner)btn.append(h('button',{class:'btn coral',onclick:()=>manage(c,async()=>{c=await rpc('community_get',{p_key:key});render();})},'Manage'));
       if(!owner)btn.append(h('button',{class:'btn ghost',onclick:()=>OWMod.report('community',c.id,c.owner?{user:c.owner}:null)},'Report'));
       const share=h('button',{class:'btn ghost','aria-label':'Share this room',onclick:async()=>{const url=location.origin+'/#/c/'+c.slug;try{if(navigator.share){await navigator.share({title:c.name,url});return;}}catch(e){return;}if(await copyText(url))toast('Link copied','ok');}},icon('share')||'Share');btn.append(share);

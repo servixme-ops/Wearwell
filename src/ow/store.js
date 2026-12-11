@@ -3,7 +3,7 @@ const ITEM_COLS=['id','kind','type','x','y','z','rot','scale','width','height','
 const Store={
   /* the ceiling light is switched off only while the owner hosts a Gist & Paint session (it comes back by itself after 35 minutes) */
   async hostLight(off){
-    try{if(!Auth.user)return;const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).maybeSingle();if(r.error||!r.data)return;
+    try{if(!Auth.user)return;const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).is('community_id',null).maybeSingle();if(r.error||!r.data)return;
       const th=Object.assign({},r.data.theme),hide=Object.assign({},th.hide);
       if(off){hide.light=1;hide.until=Date.now()+35*60000;}else{delete hide.light;delete hide.until;}
       th.hide=hide;await sb.from('rooms').update({theme:th}).eq('id',r.data.id);}catch(e){}
@@ -11,18 +11,20 @@ const Store={
   /* the owner's speaker queue is remembered, so the same songs are ready next time and play in their Gist & Paint sessions */
   savePlaylist(q){
     clearTimeout(this._plT);this._plT=setTimeout(async()=>{
-      try{if(!Auth.user)return;const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).maybeSingle();if(r.error||!r.data)return;
+      try{if(!Auth.user)return;const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).is('community_id',null).maybeSingle();if(r.error||!r.data)return;
         const list=(q||[]).slice(0,50).map(x=>({k:x.k,id:x.id,u:x.u,t:String(x.t||'').slice(0,120)}));
         const th=Object.assign({},r.data.theme,{playlist:list});await sb.from('rooms').update({theme:th}).eq('id',r.data.id);}catch(e){}
     },1500);
   },
   async hostNeon(c){
-    try{if(!Auth.user||!/^#[0-9a-f]{6}$/i.test(c))return;const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).maybeSingle();if(r.error||!r.data)return;
+    try{if(!Auth.user||!/^#[0-9a-f]{6}$/i.test(c))return;const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).is('community_id',null).maybeSingle();if(r.error||!r.data)return;
       const th=Object.assign({},r.data.theme,{neon:c});await sb.from('rooms').update({theme:th}).eq('id',r.data.id);}catch(e){}
   },
+  async communityRoom(slug){const r=await sb.rpc('community_room_get',{p_slug:slug});if(r.error)throw r.error;return r.data;},
+  async communityRoomEnsure(id){const r=await sb.rpc('community_room_ensure',{p_id:id});if(r.error)throw r.error;return r.data;},
   async mine(){
     if(!Auth.user)return null;
-    const r=await sb.from('rooms').select('*').eq('owner_id',Auth.user.id).maybeSingle();if(r.error)throw r.error;if(!r.data)return null;
+    const r=await sb.from('rooms').select('*').eq('owner_id',Auth.user.id).is('community_id',null).maybeSingle();if(r.error)throw r.error;if(!r.data)return null;
     const i=await sb.from('room_items').select('*').eq('room_id',r.data.id).order('z_index').order('created_at');if(i.error)throw i.error;
     return{room:r.data,items:i.data||[]};
   },

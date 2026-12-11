@@ -12,13 +12,13 @@ Object.assign(Store,{
   _av:null,
   async loadAvatar(force){
     if(Store._av&&!force)return Store._av;let local=null;try{const own=localStorage.getItem('ow_avatar_uid')||'';/* a saved copy only counts for the account that made it (or for a guest) */if(!own||(Auth.user&&own===Auth.user.id))local=JSON.parse(localStorage.getItem('ow_avatar')||'null');}catch(e){}
-    if(Auth.user){try{const r=await sb.from('rooms').select('theme').eq('owner_id',Auth.user.id).maybeSingle();const a=r.data&&r.data.theme&&r.data.theme.avatar;
+    if(Auth.user){try{const r=await sb.from('rooms').select('theme').eq('owner_id',Auth.user.id).is('community_id',null).maybeSingle();const a=r.data&&r.data.theme&&r.data.theme.avatar;
       if(a){Store._av=OWA.migrate(a);try{localStorage.setItem('ow_avatar',JSON.stringify(Store._av));localStorage.setItem('ow_avatar_uid',Auth.user.id);}catch(e){}return Store._av;}
       if(local){Store._av=OWA.migrate(local);Store.saveAvatar(Store._av).catch(()=>{});return Store._av;}}catch(e){}}
     if(local){Store._av=OWA.migrate(local);return Store._av;}return null;},
   async saveAvatar(cfg){
     Store._av=cfg;try{localStorage.setItem('ow_avatar',JSON.stringify(cfg));localStorage.setItem('ow_avatar_uid',Auth.user?Auth.user.id:'');}catch(e){}if(!Auth.user)return;
-    const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).maybeSingle();if(r.error)throw r.error;if(!r.data)return;
+    const r=await sb.from('rooms').select('id,theme').eq('owner_id',Auth.user.id).is('community_id',null).maybeSingle();if(r.error)throw r.error;if(!r.data)return;
     const theme=Object.assign({},r.data.theme||{},{avatar:cfg});const u=await sb.from('rooms').update({theme}).eq('id',r.data.id);if(u.error)throw u.error;},
   async uploadPortrait(cfg){
     const url=await OWA.thumb(cfg,'bust',320,320),blob=await (await fetch(url)).blob(),path=await uploadFile('avatars',blob,'jpg','image/jpeg');
