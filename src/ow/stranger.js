@@ -21,6 +21,7 @@ const OWStranger=(()=>{
     try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);return true;}
     catch(e){console.warn(e);return false;}
   }
+  const curve=(cls,vb,d,w)=>{const e=h('span',{class:cls});e.innerHTML='<svg viewBox="'+vb+'" preserveAspectRatio="none" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#e5262b" stroke-width="'+w+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
   const ago=t=>{const s=Math.max(0,Math.round((Date.now()-new Date(t))/1000));return s<60?s+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h';};
 
   async function view(preset){
@@ -41,7 +42,7 @@ const OWStranger=(()=>{
       mode='start';
       const age=h('input',{type:'checkbox',id:'st-age'});
       const chips=h('div',{class:'st-chips'});
-      const dc=()=>chips.replaceChildren(...INTERESTS.map(k=>h('button',{type:'button',class:'chip'+(interests.includes(k)?' on':''),onclick:()=>{interests=interests.includes(k)?interests.filter(x=>x!==k):[...interests,k].slice(0,6);store.set('ow_interests',JSON.stringify(interests));dc();}},k)));dc();
+      const dc=()=>chips.replaceChildren(...INTERESTS.map(k=>h('button',{type:'button',class:'st-chip'+(interests.includes(k)?' on':''),onclick:()=>{interests=interests.includes(k)?interests.filter(x=>x!==k):[...interests,k].slice(0,6);store.set('ow_interests',JSON.stringify(interests));dc();}},k)));dc();
       const go1=h('button',{class:'st-go'},'Start chatting');
       go1.onclick=async()=>{
         if(!age.checked){toast('Please confirm you are 18 or older');return;}
@@ -52,7 +53,7 @@ const OWStranger=(()=>{
       root.replaceChildren(head(),h('div',{class:'st-body'},
         h('h1',{class:'st-h1'},preset?'Let’s find someone to talk about '+preset.toLowerCase()+' with':'Meet someone new'),
         h('p',{class:'st-sub'},'You get paired with a real person somewhere in the world, and you talk. Not feeling it? Skip to the next one.'),
-        h('div',{class:'st-line'},h('span',{class:'st-fl',onclick:()=>pickCountry(drawStart)},flag(country)),h('svg',{viewBox:'0 0 300 60',class:'st-curve'},h('path',{d:'M4 12 C 80 70, 220 70, 296 12',fill:'none',stroke:'#e5262b','stroke-width':'3.5','stroke-linecap':'round'})),h('span',{class:'st-fl dim'},'?')),
+        h('div',{class:'st-line'},h('span',{class:'st-fl',onclick:()=>pickCountry(drawStart)},flag(country)),curve('st-curve','0 0 300 60','M4 12 C 80 70, 220 70, 296 12',3.5),h('span',{class:'st-fl dim'},'?')),
         h('div',{class:'f-label',style:{margin:'4px 0 6px'}},'Interests (optional)'),chips,
         go1,
         h('label',{class:'st-age'},age,h('span',null,'I am 18 or older')),
@@ -71,9 +72,10 @@ const OWStranger=(()=>{
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-msgs',id:'st-msgs'},
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));
       clearInterval(timer);timer=setInterval(poll,1200);poll();
+      try{const f=sessionStorage.getItem('ow_first');if(f){sessionStorage.removeItem('ow_first');rpc('st_send',{p_session:s.id,p_kind:'text',p_body:f}).catch(()=>{});}}catch(e){}
     }
     const topLine=s=>h('div',{class:'st-vs'},h('div',{class:'st-p'},h('span',{class:'st-fl'},flag(country)),h('b',null,'You')),
-      h('svg',{viewBox:'0 0 300 40',class:'st-curve2'},h('path',{d:'M2 10 C 90 40, 210 40, 298 10',fill:'none',stroke:'#e5262b','stroke-width':'3','stroke-linecap':'round'})),
+      curve('st-curve2','0 0 300 40','M2 10 C 90 40, 210 40, 298 10',3),
       h('div',{class:'st-p'},h('span',{class:'st-fl'+(s?'':' dim')},s?flag(s.them_country):''),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
     let inp=null,sendBtn=null,skipBtn=null;
     function composer(disabled){
