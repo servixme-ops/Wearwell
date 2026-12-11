@@ -70,7 +70,7 @@ async function create(){
       row('people','Community room','Start a room around an interest',()=>OWCommunity.createFlow()),
       row('mic','Start an activity','Host something in one of your rooms',()=>startActivityPicker()),
       row('list','Create a list','Top 10s, favourites, collections',()=>OWFeed.listForm()),
-      row('palette','Publish artwork','Share a painting or picture',()=>OWFeed.artForm()),
+      row('palette','Publish artwork','Share one of your paintings',()=>OWFeed.artForm()),
       row('topics','Discussion','Start a topic for an interest',()=>OWForum.newTopic(null))));
   });
 }
