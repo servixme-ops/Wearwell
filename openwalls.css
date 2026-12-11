@@ -1220,3 +1220,6 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .actdock .bar{max-width:calc(100vw - 16px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start}
 .actdock .bar::-webkit-scrollbar{display:none}
 .actdock .bar .dk{flex:0 0 auto;min-width:64px}
+.pub{padding:0 16px}.pub .seg{margin-bottom:10px}.pub-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+.pub-t{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--card,#fff);border:1px solid rgba(0,0,0,.08);border-radius:14px;padding:8px;min-width:0}
+.pub-i{display:block;width:100%;aspect-ratio:4/3;border-radius:10px}.pub-t b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pub-t i{font-style:normal;font-size:11px;opacity:.65}
