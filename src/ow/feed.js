@@ -117,15 +117,14 @@ const OWFeed=(()=>{
       mine=[...(p.data||[]),...(f.data||[]),...(q.data||[])].filter(x=>x.image_path);}catch(e){}
     sheet('Publish artwork',(body,close)=>{
       let src=null,cat='Art';const prev=h('div',{class:'ap-prev'}),title=h('input',{type:'text',maxlength:'80',placeholder:'Title (optional)'}),cap=h('textarea',{rows:'2',maxlength:'500',placeholder:'Say something about it (optional)'});
-      const setPrev=()=>{prev.replaceChildren(src?h('img',{src:src.url,alt:'Preview'}):h('span',{class:'f-hint'},'Pick a picture below'));};setPrev();
-      const up=h('button',{type:'button',class:'btn block'},'Upload a picture');up.onclick=()=>guard(up,async()=>{const f=await pickFile('image/jpeg,image/png,image/webp');if(!f)return;const r=await Store.uploadPicture(f);src={path:r.path,url:img(r.path)};setPrev();});
+      const setPrev=()=>{prev.replaceChildren(src?h('img',{src:src.url,alt:'Preview'}):h('span',{class:'f-hint'},'Pick one of your paintings below'));};setPrev();
       const grid=mine.length?h('div',{class:'ap-grid'},mine.map(x=>h('button',{type:'button',onclick:()=>{src={copy:x.image_path,url:img(x.image_path)};setPrev();}},h('img',{src:img(x.image_path),alt:'',loading:'lazy'})))):null;
       const chips=h('div',{class:'chips'}),dc=()=>chips.replaceChildren(...CATS.map(k=>h('button',{type:'button',class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;dc();}},k)));dc();
       const err=h('p',{class:'f-hint',style:{color:'#b3261e',minHeight:'18px'}}),go1=h('button',{class:'btn primary block',type:'button'},'Publish');
-      go1.onclick=()=>guard(go1,async()=>{err.textContent='';try{if(!src)throw new Error('Pick a picture first');let path=src.path;
+      go1.onclick=()=>guard(go1,async()=>{err.textContent='';try{if(!src)throw new Error('Pick a painting first');let path=src.path;
         if(src.copy){const b=await (await fetch(src.url)).blob();path=await uploadFile('room-images',b,(b.type.split('/')[1]||'jpg').replace('jpeg','jpg'),b.type||'image/jpeg');}
         const id=await rpc('art_publish',{p_image:path,p_title:title.value,p_caption:cap.value,p_category:cat});close();toast('Published','ok');go('#/art/'+id);}catch(e){err.textContent=friendlyError(e);}});
-      body.append(prev,up,grid?h('div',null,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Or pick from your artworks'),grid):null,field('Title',title),field('Caption',cap),h('div',{class:'f-label',style:{margin:'4px 0 6px'}},'Category'),chips,err,go1);
+      body.append(prev,grid?h('div',null,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Your paintings and artworks'),grid):h('p',{class:'f-hint',style:{margin:'10px 0'}},'You have no paintings yet. Paint one in the Paint studio (or turn a photo into art), then come back to publish it.'),field('Title',title),field('Caption',cap),h('div',{class:'f-label',style:{margin:'4px 0 6px'}},'Category'),chips,err,go1);
     });
   }
   async function items(filter,cat,limit,offset){return rpc('feed_items',{p_filter:filter||'all',p_category:cat||null,p_limit:limit||6,p_offset:offset||0});}
