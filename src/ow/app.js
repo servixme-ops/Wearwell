@@ -543,10 +543,10 @@ function starterRoom(){
 
 /* every account gets a room of its own the first time it signs in (it only reaches the Wall once a picture is hung) */
 let ensuring=false;
-async function ensureRoom(){if(ensuring||!Auth.user||needsSetup())return;ensuring=true;try{const m=await Store.mine();if(!m){const st=starterRoom();await Store.createRoom(st.room,st.items);if(App.route==='me')route();}}catch(e){console.warn('ensureRoom',e);}ensuring=false;}
+async function ensureRoom(){if(ensuring||!Auth.user||Auth.guest||needsSetup())return;ensuring=true;try{const m=await Store.mine();if(!m){const st=starterRoom();await Store.createRoom(st.room,st.items);if(App.route==='me')route();}}catch(e){console.warn('ensureRoom',e);}ensuring=false;}
 /* ---------- first-time setup: username (never generated), then avatar ---------- */
 let onboarding=false;
-const needsSetup=()=>!!(Auth.user&&Auth.profile&&(!Auth.profile.username||/^lukks_/.test(Auth.profile.username)));
+const needsSetup=()=>!!(Auth.user&&!Auth.guest&&Auth.profile&&(!Auth.profile.username||/^lukks_/.test(Auth.profile.username)));
 function setupSheet(done){
   sheet('Set up your profile',(body,close)=>{
     const p=Auth.profile||{};
@@ -559,7 +559,7 @@ function setupSheet(done){
   });
 }
 async function onboard(){
-  if(onboarding||!Auth.user||!Auth.profile)return;onboarding=true;
+  if(onboarding||!Auth.user||Auth.guest||!Auth.profile)return;onboarding=true;
   try{
     const avatarStep=async()=>{await ensureRoom();const cfg=await Store.loadAvatar();if(cfg)return;
       /* an avatar is optional: ask once, never force it. They can make one later from Profile, or when they first want to walk in a room. */
@@ -1085,7 +1085,8 @@ function route(){
   if(App.parked&&hs==='space/'+App.parked.id){const P=App.parked;App.parked=null;document.querySelectorAll('.sp-park').forEach(e=>e.remove());$view().replaceWith(P.view);$nav().classList.add('hide');App.route=hs;App.hadRoute=true;App.teardown=P.teardown;App.keep=P;try{P.resume();}catch(e){}requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));return;}
   App.hadRoute=App.route!=='';App.route=hs||'wall';
   document.title="OpenWalls · Discover what's on everyone's walls";
-  if(!Auth.user){App.route='welcome';return introView();}
+  if(hs==='meet'||hs.startsWith('meet/')){App.route='meet';return OWStranger.view(hs.slice(5)?decodeURIComponent(hs.slice(5)):null);}
+  if(!Auth.user||Auth.guest){App.route='welcome';return introView();}
   if(hs==='welcome'){history.replaceState(null,'','#/wall');App.route='wall';return wallView?wallView():discoverView();}
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());
@@ -1121,7 +1122,7 @@ window.addEventListener('hashchange',route);
   /* opened fresh (no page in the address): go back to where the person was */
   if(!location.hash||/^#\/?$/.test(location.hash)){try{const l=localStorage.getItem('ow_last');if(l&&/^#\/\S+/.test(l)&&!new URLSearchParams(location.search).get('room'))history.replaceState(null,'',location.pathname+location.search+l);}catch(e){}}
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
-  Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|space\/)/.test(App.route))route();});
+  Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|meet|space\/)/.test(App.route))route();});
   Auth.on(ev=>{if(ev==='signout')setAppBadge(0);});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshUnread();});
   Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);setTimeout(()=>{try{OWPaint.photoArtReturn();}catch(e){}},700);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
