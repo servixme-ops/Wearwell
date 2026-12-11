@@ -316,7 +316,7 @@ async function discoverView(){
   try{OWArena.card().then(c=>{if(c&&arenaHost.isConnected)arenaHost.replaceChildren(c);}).catch(()=>{});}catch(e){}
   if(Auth.user){
     OWCommunity.strip().then(n=>{if(n&&commHost.isConnected)commHost.replaceChildren(n);}).catch(()=>{});
-    sb.rpc('community_list',{p_filter:'mine',p_limit:10}).then(r=>{const rows=r.data||[];if(!rows.length||!mineHost.isConnected)return;mineHost.replaceChildren(h('h2',{class:'sec'},'Your community rooms'),h('div',{class:'cm-strip'},rows.map(OWCommunity.card)));}).catch(()=>{});
+    sb.rpc('community_list',{p_filter:'mine',p_limit:10}).then(r=>{const rows=r.data||[];if(!rows.length||!mineHost.isConnected)return;mineHost.replaceChildren(h('h2',{class:'sec'},'Communities'),h('div',{class:'cm-strip'},rows.map(OWCommunity.card)));}).catch(()=>{});
   }
   Store.trending(10).then(tr=>{if(!tr||!tr.length)return;trendHost.replaceChildren(h('h2',{class:'sec'},'Personal rooms'),h('div',{class:'trend'},tr.map(tcard)),h('button',{class:'btn block',style:{marginTop:'10px'},onclick:()=>go('#/explore')},'Explore all rooms'));}).catch(()=>{});
   App.teardown=()=>{OWAds.stop();};
