@@ -40,6 +40,7 @@ const Auth={
   on(fn){this._ls.push(fn);return()=>{this._ls=this._ls.filter(f=>f!==fn);};},
   emit(ev){this._ls.forEach(f=>{try{f(ev);}catch(e){console.error(e);}});},
   get signedIn(){return !!this.user;},
+  get guest(){return !!(this.user&&this.user.is_anonymous);},
   async init(){
     if(!sb){this.ready=true;return;}
     try{
