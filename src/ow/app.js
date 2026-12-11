@@ -562,12 +562,33 @@ async function onboard(){
   }catch(e){onboarding=false;}
 }
 /* ---------- ROOM EDITOR ---------- */
-async function editorView(){
+const TPL_FOR={football:'football',anime:'anime',music:'music',movie:'movies',art:'art',gaming:'gaming',book:'books'};
+const NEEDS={watch_together:'tv',watch_recaps:'tv',match_highlights:'tv',listening_party:'speaker',open_hangout:'speaker',discussion:'mic_stand',debate:'mic_stand',gist_paint:'paint_table'};
+function communityStart(R,CM,room,saved){
+  sheet('Start your room',(body,close)=>{
+    body.append(h('p',{class:'f-hint',style:{margin:'0 0 12px'}},'Pick a starting look. It is only a starting point: move, remove or add anything afterwards.'));
+    const apply=key=>{close();let ok=false;if(key)ok=R.applyTemplate(key);
+      /* make sure the room has what its activities need: a TV for videos, a speaker for music, a stand for talking, a paint table */
+      try{const have=new Set((R.items||[]).map(i=>i.type));
+        [...(CM.activity_keys||[]),...(CM.activity_types||[])].forEach(k=>{const t=NEEDS[k];if(t&&!have.has(t)){have.add(t);R.addFurniture(t);}});}catch(e){}
+      saved&&saved();toast(ok?'Room furnished. Make it yours.':'Empty room ready. Add furniture from the dock.','ok');};
+    const grid=h('div',{class:'tpl-grid'},...OW.TEMPLATES.map(t=>h('button',{class:'tpl-card'+(TPL_FOR[CM.template]===t.key?' on':''),onclick:()=>apply(t.key)},h('b',null,t.tag),h('span',null,t.name))));
+    body.append(grid,h('button',{class:'btn block',style:{marginTop:'12px'},onclick:()=>apply(null)},'Start empty'));
+  });
+}
+async function editorView(cslug){
   if(!Auth.user){go('#/me');authSheet('signin','Sign in to edit your room');return;}
   const v=setView(true);const host=h('div',{class:'room'});v.append(host);
   if(!OWRoom.supported()){host.append(empty('3D is not available on this device','Try another browser or device to build your room.',h('button',{class:'btn',onclick:()=>go('#/me')},'Back')));return;}
   host.append(spinner('Opening your room…'));
-  let data;try{data=await Store.mine();}catch(e){host.replaceChildren(empty('Could not open your room',friendlyError(e),h('button',{class:'btn',onclick:()=>go('#/me')},'Back')));return;}
+  /* cslug: building the 3D room of a community instead of your own room */
+  let CM=null;const backTo=cslug?'#/c/'+cslug:'#/me';
+  let data;try{
+    if(cslug){let g=await Store.communityRoom(cslug);if(!g||!g.is_me)throw new Error('Only the owner can build this room');
+      if(!g.room){await Store.communityRoomEnsure(g.community.id);g=await Store.communityRoom(cslug);}
+      CM=g.community;data={room:g.room,items:g.items||[]};}
+    else data=await Store.mine();
+  }catch(e){host.replaceChildren(empty('Could not open your room',friendlyError(e),h('button',{class:'btn',onclick:()=>go(backTo)},'Back')));return;}
   let fresh=false;if(!data){const st=starterRoom();data={room:st.room,items:st.items};fresh=true;}
   host.replaceChildren();
   let room=data.room,dirty=fresh,saving=false,savedIds=new Set(fresh?[]:data.items.map(i=>i.id)),timer=0,panel=null,statusEl=h('span',{class:'save'},fresh?'Not saved yet':'Saved'),titleEl=h('b',null,room.name||'Open room');
@@ -575,7 +596,7 @@ async function editorView(){
   window.__room=R;
   R.load(room,data.items);
   /* brand-new accounts only: offer the interest rooms the first time they open their room (they can cancel and build their own) */
-  try{const uid=Auth.user.id,seen=localStorage.getItem('ow_intro_'+uid)||(room.theme&&room.theme.intro),isNew=Auth.user.created_at&&Auth.user.created_at>='2026-12-08';
+  try{const uid=Auth.user.id,seen=CM||localStorage.getItem('ow_intro_'+uid)||(room.theme&&room.theme.intro),isNew=Auth.user.created_at&&Auth.user.created_at>='2026-12-08';
     if(isNew&&!seen&&(fresh||data.items.length<=14))setTimeout(()=>{const mark=()=>{try{localStorage.setItem('ow_intro_'+uid,'1');}catch(e){}R.room.theme=Object.assign({},R.room.theme,{intro:1});};
       sheet('What is your room about?',(body,close)=>{
         body.append(h('p',{class:'f-hint',style:{margin:'0 0 12px'}},'Pick an interest and we will furnish your room for it. You can change anything afterwards, or skip this and build it your own way.'));
@@ -611,11 +632,13 @@ async function editorView(){
     room=Object.assign(room,R.room);const ok=await persist(room,R.items.map(i=>({...i})),withPreview,true);if(ok){dirty=false;if(!withPreview){stale=true;clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(R.alive&&!dirty)save(true);},12000);}}else dirty=true;
     saving=false;
   }
-  const finish=async()=>{statusEl.textContent='Saving…';await save(true);go('#/me');};
+  const finish=async()=>{statusEl.textContent='Saving…';await save(true);go(backTo);};
   const onHide=()=>{if(document.visibilityState==='hidden'&&dirty)save();};document.addEventListener('visibilitychange',onHide);
   App.teardown=()=>{clearTimeout(timer);clearTimeout(previewTimer);document.removeEventListener('visibilitychange',onHide);clearInterval(loadIv);
     /* leaving any other way (browser back, a nav tab): still save the latest room and refresh its preview */
     const rm=Object.assign(room,R.room),items=R.items.map(i=>({...i})),need=dirty||stale;R.destroy();window.__room=null;if(need&&room.id!==undefined)persist(rm,items,true,false);else if(need)persist(rm,items,true,false);};
+  /* a brand-new community room: start from a template (a starting point only, everything stays editable) */
+  if(CM&&!data.items.length)setTimeout(()=>communityStart(R,CM,room,()=>{dirty=true;save();}),500);
   /* loading bar while pictures arrive */
   const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);let loadIv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);
   const undoB=h('button',{class:'rbtn','aria-label':'Undo',onclick:()=>R.undo()},icon('undo')),redoB=h('button',{class:'rbtn','aria-label':'Redo',onclick:()=>R.redo()},icon('redo'));
@@ -789,17 +812,18 @@ async function editorView(){
 }
 
 /* ---------- VISITOR VIEW ---------- */
-async function visitView(hs0){
+async function visitView(hs0,cslug){
   const pp=hs0.split('/'),username=pp[0],code=(pp[1]||'').toLowerCase();
+  const cm=!!cslug,selfHash=cm?'#/c/'+cslug+'/room':'#/@'+hs0;
   const v=setView(true);const host=h('div',{class:'room'});v.append(host,h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>{if(history.length>1&&App.hadRoute)history.back();else go('#/wall');}},icon('back'))));host.append(spinner('Opening room…'));
-  let d,ci;try{d=await Store.byUsername(username,code);}catch(e){host.replaceChildren(empty('Could not open this room',friendlyError(e),h('button',{class:'btn',onclick:()=>go('#/wall')},'Back to the Wall')));return;}
+  let d,ci;try{d=cm?await Store.communityRoom(cslug):await Store.byUsername(username,code);}catch(e){host.replaceChildren(empty('Could not open this room',friendlyError(e),h('button',{class:'btn',onclick:()=>go('#/wall')},'Back to the Wall')));return;}
   if(!d){host.replaceChildren(empty('Room not found','This room is private or does not exist. If you were given an invite code, enter it here.',h('div',{class:'row',style:{gap:'8px',justifyContent:'center',flexWrap:'wrap'}},ci=h('input',{type:'text',maxlength:'20',placeholder:'Invite code',autocapitalize:'none',style:{maxWidth:'180px'}}),h('button',{class:'btn coral',onclick:()=>{const c=ci.value.trim().toLowerCase();if(c)go('#/@'+username+'/'+encodeURIComponent(c));}},'Enter'),h('button',{class:'btn',onclick:()=>go('#/wall')},'Back to the Wall'))));return;}
   const o=d.owner;
-  if(!d.room){host.replaceChildren(empty('@'+o.username+' has not built a room yet',d.is_me?'Build yours now.':'Check back soon.',d.is_me?h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Build my open room'):h('button',{class:'btn',onclick:()=>go('#/wall')},'Back to the Wall')));return;}
-  host.replaceChildren();document.title=d.room.name+' · @'+o.username+' · OpenWalls';
+  if(!d.room){host.replaceChildren(empty(cm?'This room has no 3D space yet':'@'+o.username+' has not built a room yet',d.is_me?(cm?'Build it from a template.':'Build yours now.'):'Check back soon.',d.is_me?h('button',{class:'btn coral',onclick:()=>go(cm?'#/c/'+cslug+'/edit':'#/edit')},cm?'Build the room':'Build my open room'):h('button',{class:'btn',onclick:()=>go('#/wall')},'Back to the Wall')));return;}
+  host.replaceChildren();document.title=d.room.name+(cm?'':' · @'+o.username)+' · OpenWalls';
   let R=null;
   let hud=null;
-  if(OWRoom.supported()){R=new OWRoom(host,{edit:false,onOpen:openItem,onNear:n=>hud&&hud.setAction(n),onLook:()=>{App.avBack='#/@'+hs0;go('#/avatar');},onToast:t=>toast(t),onMusicHold:on=>{HM&&HM.hold&&HM.hold(on);}});R.load(d.room,d.items);try{OWTv.unpark();}catch(e){}App.teardown=()=>{OWTv.close(d.room.id);OWTv.park();hud&&hud.destroy();R.destroy();document.title="OpenWalls · Discover what's on everyone's walls";};
+  if(OWRoom.supported()){R=new OWRoom(host,{edit:false,onOpen:openItem,onNear:n=>hud&&hud.setAction(n),onLook:()=>{App.avBack=selfHash;go('#/avatar');},onToast:t=>toast(t),onMusicHold:on=>{HM&&HM.hold&&HM.hold(on);}});R.load(d.room,d.items);try{OWTv.unpark();}catch(e){}App.teardown=()=>{OWTv.close(d.room.id);OWTv.park();hud&&hud.destroy();R.destroy();document.title="OpenWalls · Discover what's on everyone's walls";};
     R.liveStart({roomId:d.room.id,uid:Auth.user&&Auth.user.id,ownerId:o.id,cb:{onTap:info=>info.owner?ownerSheet(o,cn):sheet(info.name,(b,close)=>{b.append(info.username?h('button',{class:'btn coral block',onclick:()=>{close();go('#/@'+info.username);}},'View profile'):h('p',{class:'tag'},'Visiting this room'));})}});}
   else{host.append(fallback(d));}
   if(!App.visited[d.room.id]&&!d.is_me){App.visited[d.room.id]=1;Store.visit(d.room.id);}
@@ -807,18 +831,18 @@ async function visitView(hs0){
   if(!host.isConnected){try{R&&R.destroy();}catch(e){}return;} /* left the page while it was still loading */
   const fol=h('button',{class:'rbtn '+(cn.iFollow?'':'coral'),onclick:()=>{if(!Auth.user){authSheet('signin','Sign in to follow '+o.username);return;}guard(fol,async()=>{await Store.follow(o.id,!cn.iFollow);cn.iFollow=!cn.iFollow;fol.textContent=cn.iFollow?'Following':'Follow';fol.classList.toggle('coral',!cn.iFollow);});}},cn.iFollow?'Following':'Follow');
   const cntPill=h('span',{class:'live-n',style:{display:'none'},'aria-label':'People in this room'});if(R)R.onCount=n=>{cntPill.style.display=n>0?'':'none';cntPill.replaceChildren(h('i'),String(n));};
-  const top=h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go(d.is_me?'#/me':'#/wall')},icon('back')),
-    h('button',{class:'owner',onclick:()=>ownerSheet(o,cn)},avatarEl(o,'sm'),h('div',{class:'who'},h('b',null,d.room.name,o.verified?vfy():null),h('span',{class:'s'},'@'+o.username+(cn.followers?' · '+cn.followers+' followers':'')))),
+  const top=h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go(cm?'#/c/'+cslug:(d.is_me?'#/me':'#/wall'))},icon('back')),
+    h('button',{class:'owner',onclick:()=>cm?go('#/c/'+cslug):ownerSheet(o,cn)},avatarEl(o,'sm'),h('div',{class:'who'},h('b',null,d.room.name,o.verified?vfy():null),h('span',{class:'s'},cm?'Community room · by @'+o.username:'@'+o.username+(cn.followers?' · '+cn.followers+' followers':'')))),
     cntPill,
-    d.is_me?h('button',{class:'rbtn dark',onclick:()=>go('#/edit')},icon('edit'),'Edit'):fol,
-    h('button',{class:'rbtn','aria-label':'Share room',onclick:()=>{if(d.room.visibility==='private'&&!d.is_me){toast('Only the owner can share a private room');return;}shareRoom(o.username,d.room.name,d.room.visibility);}},icon('share')),
-    h('button',{class:'rbtn','aria-label':'Activities',onclick:()=>OWActivity.personalSheet({id:o.id||(d.is_me&&Auth.user?Auth.user.id:null),username:o.username},!!d.is_me)},icon('people')),
+    d.is_me?h('button',{class:'rbtn dark',onclick:()=>go(cm?'#/c/'+cslug+'/edit':'#/edit')},icon('edit'),'Edit'):(cm?h('button',{class:'rbtn coral',onclick:()=>go('#/c/'+cslug)},'Join'):fol),
+    h('button',{class:'rbtn','aria-label':'Share room',onclick:()=>{if(d.room.visibility==='private'&&!d.is_me){toast('Only the owner can share a private room');return;}if(cm){(async()=>{const url=location.origin+'/#/c/'+cslug+'/room';try{if(navigator.share){await navigator.share({title:d.room.name,url});return;}}catch(e){return;}if(await copyText(url))toast('Link copied','ok');})();return;}shareRoom(o.username,d.room.name,d.room.visibility);}},icon('share')),
+    h('button',{class:'rbtn','aria-label':'Activities',onclick:()=>cm?go('#/c/'+cslug):OWActivity.personalSheet({id:o.id||(d.is_me&&Auth.user?Auth.user.id:null),username:o.username},!!d.is_me)},icon('people')),
     R?h('button',{class:'rbtn','aria-label':'Take a photo',onclick:()=>photoSheet(R,d.room.name,!!R.me)},icon('cam')):null,
     R?h('button',{class:'rbtn','aria-label':'Reset camera',onclick:()=>R.resetCamera()},icon('reset')):null,
     R?h('button',{class:'rbtn walkbtn','aria-label':'Walk around or overview',onclick:()=>hud?leaveWalk():enterWalk(true)},icon('walk')):null);
   v.querySelector('.rtop').replaceWith(top);
   const walkBtn=()=>v.querySelector('.walkbtn');
-  async function enterWalk(manual){if(!R||hud)return;const cfg=await Store.loadAvatar();if(!cfg){if(manual){App.avBack='#/@'+username;chooseAvatar();}return;}R.startWalk(cfg);hud=walkHud(host,R);if(Auth.user){const pf=Auth.profile||{};R.liveTrack({uid:Auth.user.id,name:pf.username||pf.display_name||'Guest',username:pf.username||'',cfg});}const b=walkBtn();b&&b.classList.add('on');host.classList.add('walking');
+  async function enterWalk(manual){if(!R||hud)return;const cfg=await Store.loadAvatar();if(!cfg){if(manual){App.avBack=selfHash;chooseAvatar();}return;}R.startWalk(cfg);hud=walkHud(host,R);if(Auth.user){const pf=Auth.profile||{};R.liveTrack({uid:Auth.user.id,name:pf.username||pf.display_name||'Guest',username:pf.username||'',cfg});}const b=walkBtn();b&&b.classList.add('on');host.classList.add('walking');
     const hn=host.querySelector('.hint');hn&&hn.remove();host.append(h('div',{class:'hint'},'Joystick to walk · tap the floor to go there · drag to look'));setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);}
   function leaveWalk(){if(!hud)return;hud.destroy();hud=null;R.liveUntrack();R.stopWalk();const b=walkBtn();b&&b.classList.remove('on');host.classList.remove('walking');}
   /* the official gallery plays its own music for everyone; only admins can change it */
@@ -902,6 +926,7 @@ function socialBar(d,o){
   cm.onclick=()=>commentsSheet(d,n=>{soc.comments=n;paint();});
   ms.onclick=()=>{if(d.is_me){toast('This is your own room');return;}if(!needAuth('Sign in to send a message'))return;go('#/chat/'+o.username);};
   tp.onclick=()=>OWForum.userSheet(room.owner_id,o.username,!!d.is_me,n=>{tpN=n;paintTp();});
+  if(d.community)tp.style.display='none';
   if(d.is_me)ms.style.display='none';
   return h('div',{class:'dock social'},h('div',{class:'bar'},rx,cm,ms,tp));
 }
@@ -1063,6 +1088,8 @@ function route(){
   if(hs.startsWith('list/'))return OWFeed.listView(hs.slice(5));
   if(hs.startsWith('art/'))return OWFeed.artView(hs.slice(4));
   if(hs.startsWith('activity/'))return OWActivity.thread(hs.slice(9));
+  if(/^c\/[^/]+\/room$/.test(hs))return visitView('',hs.split('/')[1]);
+  if(/^c\/[^/]+\/edit$/.test(hs))return editorView(hs.split('/')[1]);
   if(hs.startsWith('c/')){const m=hs.slice(2).split('/a/');return OWCommunity.view(m[0],m[1]);}
   if(hs==='battles')return OWBattle.list();
   if(hs.startsWith('battle/'))return OWBattle.view(hs.slice(7));

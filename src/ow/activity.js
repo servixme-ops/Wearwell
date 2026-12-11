@@ -46,7 +46,7 @@ const OWActivity=(()=>{
       if(a.status==='live'||a.status==='upcoming'&&a.manage){
         if(threadish(a)){go('#/activity/'+a.id);return;}
         if(a.space_id&&a.status==='live'){go('#/space/'+a.space_id);return;}
-        if(a.venue_username&&a.status==='live'){App.joinAct=a.id;go('#/@'+a.venue_username);return;}
+        if((a.venue_slug||a.venue_username)&&a.status==='live'){App.joinAct=a.id;go(a.venue_slug?'#/c/'+a.venue_slug+'/room':'#/@'+a.venue_username);return;}
       }
       if(a.status==='upcoming'&&a.manage&&a.space_id){go('#/space/'+a.space_id);return;}
       if(a.status==='upcoming'&&!a.manage){toast('This starts '+fmtWhen(a.scheduled_start)+'.');return;}
@@ -59,7 +59,7 @@ const OWActivity=(()=>{
       const L=LIB[a.type];
       const finish=async()=>{
         const g=await rpc('activity_get',{p_id:a.id});
-        if(g&&g.venue_username){App.joinAct=a.id;toast('Started. People can join in your room.','ok');go('#/@'+g.venue_username);}else{toast('Started','ok');done&&done();}
+        if(g&&(g.venue_slug||g.venue_username)){App.joinAct=a.id;toast('Started. People can join in the room.','ok');go(g.venue_slug?'#/c/'+g.venue_slug+'/room':'#/@'+g.venue_username);}else{toast('Started','ok');done&&done();}
         res();};
       guard(null,async()=>{
         try{
