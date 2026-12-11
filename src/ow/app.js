@@ -190,7 +190,7 @@ async function loadActs(kinds){
 async function wallView(){
   const v=setView(false);drawNav('wall');
   let chip='for',gen=0,shown=0;const chipsEl=h('div',{class:'fd-chips scrollx'}),nowBox=h('div',{class:'fd-now'});
-  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),h('button',{class:'wall-search','aria-label':'Search and explore',onclick:()=>go('#/explore')},icon('search'))),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},nowBox,grid,more));
+  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),null),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},nowBox,grid,more));
   v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0,nextAd=null;const PAGE=16;
   more.append(spinner());
   let foff=0,roomsDone=false,feedDone=false;
@@ -421,7 +421,11 @@ async function meView(){
     h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,p.display_name||p.username||'You'),h('div',{class:'un'},'@'+(p.username||'')),p.bio?h('p',null,p.bio):null,h('div',{class:'counts'},h('button',{onclick:()=>followSheet(Auth.user.id,'followers')},h('b',null,cn.followers),h('span',null,'followers')),h('button',{onclick:()=>followSheet(Auth.user.id,'following')},h('b',null,cn.following),h('span',null,'following')),h('div',null,h('b',null,room?room.visits:0),h('span',null,'room visits'))),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your room'):h('div',{class:'pshot ph'},'Your room is not built yet'),
       activeSpaces(Auth.user.id),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},room?'Edit room':'Build my open room'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
-    h('div',{class:'list'},h('button',{onclick:()=>{App.avBack='#/me';go('#/avatar');}},icon('body'),h('span',{class:'grow'},'My avatar')),room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Room settings')):null,
+    OWFeed.mine(),
+    h('div',{class:'list'},
+      h('button',{onclick:()=>sheet('My communities',(body,close)=>{body.append(spinner());sb.rpc('community_list',{p_filter:'mine',p_limit:50}).then(r=>{const rows=r.data||[];body.replaceChildren(rows.length?h('div',{class:'cm-strip',style:{flexWrap:'wrap'}},rows.map(c=>OWCommunity.card(c))):empty('No communities yet','Join or start one from the Rooms tab.'));}).catch(()=>body.replaceChildren(empty('Could not load','Try again.')));})},icon('people'),h('span',{class:'grow'},'My communities')),
+      h('button',{onclick:()=>go('#/inbox')},icon('inbox'),h('span',{class:'grow'},'Inbox and messages')),
+      h('button',{onclick:()=>{App.avBack='#/me';go('#/avatar');}},icon('body'),h('span',{class:'grow'},'My avatar')),room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Room settings')):null,
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       h('button',{onclick:()=>OWPlans.walletSheet()},icon('star'),h('span',{class:'grow'},'My wallet')),
