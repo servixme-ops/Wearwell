@@ -420,7 +420,7 @@ async function meView(){
       h('button',{onclick:()=>{App.avBack='#/me';go('#/avatar');}},icon('body'),h('span',{class:'grow'},'My avatar')),room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Room settings')):null,
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
-      h('button',{onclick:()=>OWHome.artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
+      h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
       h('button',{onclick:()=>sheet('Lists and topics',b=>{b.append(OWFeed.mine());})},icon('list'),h('span',{class:'grow'},'Lists and topics')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
     null));

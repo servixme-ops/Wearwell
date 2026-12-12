@@ -119,5 +119,5 @@ const OWHome=(()=>{
       h('div',{class:'ap-comp'},h('div',{class:'ap-box'},first,h('button',{class:'ap-meet',onclick:go1},'Meet'))),
       h('p',{class:'ap-fine'},'Everyone you meet here is a real person.')));
   }
-  return{landing,app,safetySheet,openMenu,roomsSheet,artworksHub};
+  return{landing,app,safetySheet,openMenu,roomsSheet};
 })();
