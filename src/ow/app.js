@@ -34,7 +34,7 @@ const roomUrl=u=>CFG.pretty?CFG.site+'r/'+u:CFG.site+'#/@'+u;
 const ytId=u=>{try{const x=new URL(u);if(/youtu\.be$/.test(x.hostname))return x.pathname.slice(1);if(/youtube\.com$/.test(x.hostname)){if(x.searchParams.get('v'))return x.searchParams.get('v');const m=x.pathname.match(/\/(embed|shorts)\/([\w-]+)/);if(m)return m[2];}}catch(e){}return null;};
 const go=hash=>{if(location.hash===hash)route();else location.hash=hash;};
 /* every page gets a brand new #view element: a slow page that finishes loading after you have moved on writes into the old, removed element, so two pages can never end up joined together */
-function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(v);v.classList.toggle('full',!!full);[...v.classList].forEach(c=>{if(/^(sp-|pt-|intro-|ar-|bt-|ui-)/.test(c))v.classList.remove(c);}); /* nothing from the previous page (a Gist & Paint space, an intro, a painting end page) may stay on the new one */v.scrollTop=0;v.replaceChildren();$nav().classList.toggle('hide',!!full);return v;}
+function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(v);v.classList.toggle('full',!!full);[...v.classList].forEach(c=>{if(/^(sp-|pt-|intro-|ar-|bt-|ui-|lp-|ap-|st-)/.test(c))v.classList.remove(c);}); /* nothing from the previous page (a Gist & Paint space, an intro, a painting end page) may stay on the new one */v.scrollTop=0;v.replaceChildren();$nav().classList.toggle('hide',!!full);return v;}
 function teardown(){if(App.teardown){try{App.teardown();}catch(e){}App.teardown=null;}}
 
 /* ---------- navigation ---------- */
@@ -182,8 +182,8 @@ function creatorsStrip(){
   return box;
 }
 /* ---------- Discover feed: activities (real live and upcoming sessions) + topic chips ---------- */
-const FEED_CHIPS=[['for','For you'],['interests','Interests'],['lists','Lists'],['Art','Artwork',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i],['Fashion','Fashion',/fashion|style|outfit|design/i],['Travel','Travel',/travel|trip|tour/i],['Technology','Technology',/tech|code|gadget|ai\b/i],['Food','Food',/food|cook|recipe|kitchen/i]];
-const PRIM_CHIPS=['for','interests','lists','Art'],INT_CHIPS=['Music','Movies','Football','Anime','Fashion','Travel','Technology','Food'];
+const FEED_CHIPS=[['for','For you'],['act','Activities'],['rooms','Rooms'],['interests','Interests'],['lists','Lists'],['Art','Artwork',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i],['Fashion','Fashion',/fashion|style|outfit|design/i],['Travel','Travel',/travel|trip|tour/i],['Technology','Technology',/tech|code|gadget|ai\b/i],['Food','Food',/food|cook|recipe|kitchen/i]];
+const PRIM_CHIPS=['for','act','rooms','interests','lists','Art'],INT_CHIPS=['Music','Movies','Football','Anime','Fashion','Travel','Technology','Food'];
 async function loadActs(kinds){
   const out=[];
   for(const k of kinds){try{const r=await sb.rpc('activity_feed',{p_filter:k,p_limit:30});if(Array.isArray(r.data))out.push(...r.data);}catch(e){}}
@@ -839,8 +839,10 @@ async function visitView(hs0,cslug){
     h('button',{class:'owner',onclick:()=>cm?go('#/c/'+cslug):ownerSheet(o,cn)},avatarEl(o,'sm'),h('div',{class:'who'},h('b',null,d.room.name,o.verified?vfy():null),h('span',{class:'s'},cm?'Community room · by @'+o.username:'@'+o.username+(cn.followers?' · '+cn.followers+' followers':'')))),
     cntPill,
     (d.is_me||d.can_build)?h('button',{class:'rbtn dark',onclick:()=>go(cm?'#/c/'+cslug+'/edit':'#/edit')},icon('edit'),'Edit'):null,
+    cm?null:h('button',{class:'rbtn','aria-label':'Activities in this room',onclick:()=>OWActivity.personalSheet({id:o.id||(d.is_me&&Auth.user?Auth.user.id:null),username:o.username},!!d.is_me)},icon('sparkle')),
     h('button',{class:'rbtn','aria-label':'Share room',onclick:()=>{if(d.room.visibility==='private'&&!d.is_me){toast('Only the owner can share a private room');return;}if(cm){(async()=>{const url=location.origin+'/#/c/'+cslug+'/room';try{if(navigator.share){await navigator.share({title:d.room.name,url});return;}}catch(e){return;}if(await copyText(url))toast('Link copied','ok');})();return;}shareRoom(o.username,d.room.name,d.room.visibility);}},icon('share')),
     R?h('button',{class:'rbtn','aria-label':'Take a photo',onclick:()=>photoSheet(R,d.room.name,!!R.me)},icon('cam')):null,
+    R?(()=>{let on=true;try{on=localStorage.getItem('ow_near')!=='0';}catch(e){}const b=h('button',{class:'rbtn near'+(on?' on':''),'aria-label':'People near me','aria-pressed':String(on),title:'People near me'},icon('user'));b.onclick=()=>{on=!on;R.setNearPeople(on);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));toast(on?'People near me: on':'People near me: off');};return b;})():null,
     R?h('button',{class:'rbtn','aria-label':'Reset camera',onclick:()=>R.resetCamera()},icon('reset')):null,
     R?h('button',{class:'rbtn walkbtn','aria-label':'Walk around or overview',onclick:()=>hud?leaveWalk():enterWalk(true)},icon('walk')):null);
   v.querySelector('.rtop').replaceWith(top);
