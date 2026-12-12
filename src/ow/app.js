@@ -52,15 +52,9 @@ async function refreshUnread(){const n=await Store.unread();setAppBadge(n);if(n>
 setInterval(()=>{if(Auth.user&&!document.hidden)refreshUnread();},20000);
 async function startActivityPicker(){
   if(!Auth.user){authSheet('signin','Sign in to host an activity');return;}
-  let mine=[],me=null;try{const r=await sb.rpc('community_list',{p_filter:'mine',p_limit:30});mine=(r.data||[]).filter(c=>/owner|mod/.test((c.me||'').split(':')[0]));me=await Store.mine();}catch(e){}
-  sheet('Where will it happen?',(body,close)=>{
-    const row=(t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
-    const rows=[];
-    if(me)rows.push(row('My personal room','Friends join you here',()=>OWActivity.addFlow({owner:{id:Auth.user.id}},()=>OWActivity.personalSheet({id:Auth.user.id},true))));
-    mine.forEach(c=>rows.push(row(c.name,'Community room',()=>OWActivity.addFlow({community:c},()=>go('#/c/'+c.slug)))));
-    if(!rows.length)rows.push(empty('You need a room first','Build your room or start a community room, then add activities to it.',h('button',{class:'btn coral',onclick:()=>{close();OWCommunity.createFlow();}},'Create a community room')));
-    body.append(h('div',{class:'cr-list'},rows));
-  });
+  let me=null;try{me=await Store.mine();}catch(e){}
+  if(me)return OWActivity.addFlow({owner:{id:Auth.user.id}},()=>OWActivity.personalSheet({id:Auth.user.id},true));
+  sheet('You need a room first',(body,close)=>body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'Build your room, then host activities in it.'),h('button',{class:'btn coral block',onclick:()=>{close();go('#/edit');}},'Build my room')));
 }
 async function create(){
   if(!Auth.user){authSheet('signup','Create an account to build your room');return;}
@@ -68,8 +62,7 @@ async function create(){
     const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
     body.append(h('div',{class:'cr-list'},
       row('house','Personal room','Build or edit your own room',()=>go('#/edit')),
-      row('people','Community room','Start a room around an interest',()=>OWCommunity.createFlow()),
-      row('mic','Start an activity','Host something in one of your rooms',()=>startActivityPicker()),
+      row('mic','Start an activity','Host something in your room',()=>startActivityPicker()),
       row('list','Create a list','Top 10s, favourites, collections',()=>OWFeed.listForm()),
       row('palette','Publish artwork','Share one of your paintings',()=>OWFeed.artForm()),
       row('topics','Discussion','Start a topic for an interest',()=>OWForum.newTopic(null))));
