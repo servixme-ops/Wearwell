@@ -1335,3 +1335,22 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .lp-near{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px;font:600 16px var(--body)}
 :root[data-theme="dark"] .lp-chips button.on{background:#f1f2f7;color:#0b0f1d;border-color:#f1f2f7}
 .lp-ask{font:600 17px var(--body);margin:18px 0 10px;text-align:center}
+/* stranger chat follows the dark theme */
+:root[data-theme="dark"] .st,:root[data-theme="dark"] .st-comp,:root[data-theme="dark"] .st-compwrap{background:#0b0f1d;color:#f1f2f7}
+:root[data-theme="dark"] .st-sub,:root[data-theme="dark"] .st-h1,:root[data-theme="dark"] .st-age,:root[data-theme="dark"] .st-met,:root[data-theme="dark"] .st-stats b,:root[data-theme="dark"] .st-skip,:root[data-theme="dark"] .st-cl.big,:root[data-theme="dark"] .st-card,:root[data-theme="dark"] .st-brand,:root[data-theme="dark"] .st-p b,:root[data-theme="dark"] .st-nearrow{color:#f1f2f7}
+:root[data-theme="dark"] .st-met{border-color:#f1f2f7}
+:root[data-theme="dark"] .st-skip{border-color:#f1f2f7}
+:root[data-theme="dark"] .st-on,:root[data-theme="dark"] .st-fine,:root[data-theme="dark"] .st-rep,:root[data-theme="dark"] .st-status,:root[data-theme="dark"] .st-cl,:root[data-theme="dark"] .st-again,:root[data-theme="dark"] .st-stats,:root[data-theme="dark"] .st-qcard span{color:#a4a9bd}
+:root[data-theme="dark"] .st-fl{background:#1b2038}
+:root[data-theme="dark"] .st-m.them,:root[data-theme="dark"] .st-in,:root[data-theme="dark"] .st-gi,:root[data-theme="dark"] .st-games button,:root[data-theme="dark"] .st-wyr button,:root[data-theme="dark"] .st-ttt button,:root[data-theme="dark"] .st-rps button,:root[data-theme="dark"] .st-c4,:root[data-theme="dark"] .st-mm span,:root[data-theme="dark"] .st-qa,:root[data-theme="dark"] .st-sugs button,:root[data-theme="dark"] .st-chip,:root[data-theme="dark"] .st-sel{background:#1b2038;color:#f1f2f7;border-color:#2a3050}
+:root[data-theme="dark"] .st-in::placeholder,:root[data-theme="dark"] .st-gi::placeholder{color:#8f95ab}
+:root[data-theme="dark"] .st-m.me,:root[data-theme="dark"] .st-send,:root[data-theme="dark"] .st-chip.on{background:#e8ebf7;color:#0b0f1d}
+:root[data-theme="dark"] .st-note{background:rgba(241,242,247,.1);color:#b4b9cc}
+:root[data-theme="dark"] .st-card,:root[data-theme="dark"] .st-qcard{background:rgba(255,255,255,.05)}
+:root[data-theme="dark"] .st-qcard{border-color:#2a3050}
+:root[data-theme="dark"] .st-c4 button{background:#0b0f1d}
+:root[data-theme="dark"] .st-ttt button.o{color:#f1f2f7;box-shadow:inset 0 0 0 3px #f1f2f7}
+:root[data-theme="dark"] .st-back{background:rgba(241,242,247,.12);color:#f1f2f7}
+:root[data-theme="dark"] .st-tog{background:#3a4166}
+:root[data-theme="dark"] .st-tog.on{background:#1e9e5a}
+:root[data-theme="dark"] .st-fl.dim{border-color:#6b7191}
