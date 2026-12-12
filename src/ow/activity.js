@@ -14,6 +14,8 @@ const OWActivity=(()=>{
     listening_party:{name:'Listening party',blurb:'Share music together in the room while you chat',ic:'music',mode:'room',cat:'music'}
   };
   const KEYS=Object.keys(LIB);
+  /* activities that no longer exist as choices: old ones still render so nothing crashes, and they can be removed */
+  LIB.ranking={name:'List & ranking',blurb:'',ic:'star',mode:'thread',cat:'talk'};LIB.debate={name:'Debate room',blurb:'',ic:'people',mode:'thread',cat:'talk'};LIB.open_hangout={name:'Open hangout',blurb:'',ic:'people',mode:'thread',cat:'chill'};
   const threadish=a=>LIB[a.type]&&LIB[a.type].mode==='thread';
   const WATCH=['watch_together','watch_recaps','match_highlights'],MUSIC=['listening_party'];
   const ytId=u=>{u=String(u||'').trim();if(!u)return null;const m=u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)||(/^[A-Za-z0-9_-]{11}$/.test(u)?[0,u]:null);return m?m[1]:null;};
@@ -119,7 +121,7 @@ const OWActivity=(()=>{
       save.onclick=()=>guard(save,async()=>{err.textContent='';try{
         const newId=await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():isWatch?watchCfg():null});
         if(!E&&!when.value&&!ctx.community&&LIB[type]&&LIB[type].mode==='room'&&newId){try{await rpc('activity_start_inroom',{p_id:newId});}catch(e){}}
-        close();toast(E?'Saved':(LIB[type]&&LIB[type].mode==='room'&&!when.value?'Activity is live in your room':'Activity added'),'ok');done&&done();}catch(e){err.textContent=friendlyError(e);}});
+        close();toast(E?'Saved':(LIB[type]&&LIB[type].mode==='room'&&!when.value?'Activity is live in your room':'Activity added'),'ok');done&&setTimeout(done,320);}catch(e){err.textContent=friendlyError(e);}});
       body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,isWatch?field(MUSIC.includes(E?E.type:type)?'Music':'Video',vid):null,isWatch?h('p',{class:'f-hint'},MUSIC.includes(E?E.type:type)?'Needs a Speaker item in your room.':'Needs a TV item in your room. The video plays in a TV window.'):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
     });
     if(existing)form(existing.type,existing);else pick();
@@ -131,15 +133,15 @@ const OWActivity=(()=>{
     const render=async(body,close)=>{
       try{rows=await rpc('activity_list',{p_community:ctx.community?ctx.community.id:null,p_owner:ctx.owner?ctx.owner.id:null});}catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
       const refresh=()=>render(body,close);
-      body.replaceChildren(h('button',{class:'btn coral block',style:{marginBottom:'12px'},onclick:()=>{close();addFlow(ctx,()=>dashboard(ctx,done));}},icon('plus'),' Add an activity'),
+      body.replaceChildren(h('button',{class:'btn coral block',style:{marginBottom:'12px'},onclick:()=>{close();setTimeout(()=>addFlow(ctx,()=>dashboard(ctx,done)),300);}},icon('plus'),' Add an activity'),
         ...(rows.length?rows.map((a,i)=>{
           const mv=d=>guard(null,async()=>{const ids=rows.map(x=>x.id);const j=i+d;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];await rpc('activity_reorder',{p_ids:ids});refresh();});
           return h('div',{class:'ac-row'},h('div',{class:'ac-rt'},h('b',null,a.title),h('span',{class:'f-hint'},LIB[a.type].name+' · '+(a.status==='live'?'Live':a.status==='upcoming'?'Scheduled':a.status==='ended'?'Ended':'Not started')+(a.audience==='members'?' · Members':''))),
             h('div',{class:'ac-ra'},
               h('button',{class:'btn small','aria-label':'Move up',disabled:i===0,onclick:()=>mv(-1)},'↑'),h('button',{class:'btn small','aria-label':'Move down',disabled:i===rows.length-1,onclick:()=>mv(1)},'↓'),
               h('button',{class:'btn small'+(a.pinned?' coral':''),onclick:e=>guard(e.currentTarget,async()=>{await rpc('activity_pin',{p_id:a.id,p_on:!a.pinned});refresh();})},a.pinned?'Unpin':'Pin'),
-              h('button',{class:'btn small',onclick:()=>{close();addFlow(ctx,()=>dashboard(ctx,done),a);}},'Edit'),
-              a.status==='live'?h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{try{if(a.space_id)await rpc('space_end',{p_space:a.space_id});}catch(x){}await rpc('activity_end',{p_id:a.id});refresh();})},'End'):h('button',{class:'btn small coral',onclick:()=>{close();startSheet(a,()=>dashboard(ctx,done));}},a.status==='ended'?'Restart':'Start'),
+              h('button',{class:'btn small',onclick:()=>{close();setTimeout(()=>addFlow(ctx,()=>dashboard(ctx,done),a),300);}},'Edit'),
+              a.status==='live'?h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{try{if(a.space_id)await rpc('space_end',{p_space:a.space_id});}catch(x){}await rpc('activity_end',{p_id:a.id});refresh();})},'End'):h('button',{class:'btn small coral',onclick:()=>{close();setTimeout(()=>startSheet(a,()=>dashboard(ctx,done)),300);}},a.status==='ended'?'Restart':'Start'),
               h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Remove this activity?','It disappears from the room.','Remove')))return;await guard(null,async()=>{await rpc('activity_remove',{p_id:a.id});refresh();});}},'Remove')));}):[empty('No activities yet','Add one from the library.')]));
     };
     sheet('Manage activities',(body,close)=>{render(body,close);if(done)setTimeout(()=>{const ov=body.closest('.sheet-ov');if(!ov||!ov.isConnected)return;let fired=false;const mo=new MutationObserver(()=>{if(fired||ov.isConnected)return;fired=true;mo.disconnect();setTimeout(done,0);});mo.observe(document.body,{childList:true});},60);});
