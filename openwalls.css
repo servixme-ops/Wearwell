@@ -1330,3 +1330,7 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .rtop .owner{flex:none;min-width:0;margin-right:auto;padding:0}.rtop .owner .who{display:none}
 .rtop .cnt,.rtop .pill{flex:none;padding:0 8px}
 .st-statwrap{padding:0 20px 8px}.st-statwrap .st-status{padding:10px 0}
+.lp-h2s{font:800 22px/1.2 var(--disp);margin:18px 0 6px;text-align:center}.lp-hero .lp-lead{margin:0 0 14px}
+.lp-chips button.on{background:#15161f;color:#fff;border-color:#15161f}
+.lp-near{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px;font:600 16px var(--body)}
+:root[data-theme="dark"] .lp-chips button.on{background:#f1f2f7;color:#0b0f1d;border-color:#f1f2f7}
