@@ -1083,7 +1083,7 @@ function route(){
   if(Auth.guest&&hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* the old Wall, Rooms tab, communities, activities, forums, spaces and arena are hidden: the app is chat first */
-  if(/^(welcome|discover|explore|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|forum.*|topic\/.*|inbox|chat\/.*|plans|ads|wallet)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
+  if(/^(welcome|discover|explore|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|forum.*|topic\/.*|plans|ads|wallet)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
   if(hs==='')return OWHome.app();
   if(hs==='wall')return wallView();
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
