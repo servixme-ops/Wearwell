@@ -79,5 +79,6 @@ const Store={
   async markRead(peer){await sb.from('messages').update({read_at:new Date().toISOString()}).eq('sender_id',peer).eq('recipient_id',Auth.user.id).is('read_at',null);},
   async notifs(){const r=await sb.from('notifications').select('*').eq('user_id',Auth.user.id).eq('app','openwalls').order('created_at',{ascending:false}).limit(60);if(r.error)throw r.error;return r.data||[];},
   async readNotifs(){await sb.from('notifications').update({read:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false);},
+  async unreadParts(){if(!Auth.user)return{msgs:0,notes:0};try{const [a,b]=await Promise.all([sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false),sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',Auth.user.id).is('read_at',null)]);return{msgs:b.count||0,notes:a.count||0};}catch(e){return{msgs:0,notes:0};}},
   async unread(){if(!Auth.user)return 0;try{const [a,b]=await Promise.all([sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false),sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',Auth.user.id).is('read_at',null)]);return(a.count||0)+(b.count||0);}catch(e){return 0;}}
 };

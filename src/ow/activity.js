@@ -9,8 +9,8 @@ const OWActivity=(()=>{
     discussion:{name:'Discussion room',blurb:'A topic with a thread of replies',ic:'topics',mode:'thread'},
     gist_paint:{name:'Talk and paint',blurb:'Friends sit at easels in your room and paint the same picture',ic:'palette',mode:'room'},
     watch_together:{name:'Watch together',blurb:'Watch together in the room while you chat',ic:'people',mode:'room',cat:'movies'},
-    watch_recaps:{name:'Watch recaps',blurb:'Anime, movie and series recaps with live chat',ic:'cam',mode:'room',cat:'movies'},
-    match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, with live chat',ic:'play',mode:'room',cat:'football'},
+    watch_recaps:{name:'Watch recaps',blurb:'Anime, movie and series recaps with chat',ic:'cam',mode:'room',cat:'movies'},
+    match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, with chat',ic:'play',mode:'room',cat:'football'},
     listening_party:{name:'Listening party',blurb:'Share music together in the room while you chat',ic:'music',mode:'room',cat:'music'}
   };
   const KEYS=Object.keys(LIB);

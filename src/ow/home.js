@@ -57,7 +57,9 @@ const OWHome=(()=>{
   /* ===== menu drawer and Rooms sheet (shared by every page) ===== */
   let drawer=null;
   const closeD=()=>{if(drawer){drawer.remove();drawer=null;}};
-  const item=(ic,t,fn)=>h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},icon(ic),h('span',null,t));
+  const bdg={};
+  const item=(ic,t,fn,k)=>{const b=h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},icon(ic),h('span',{class:'grow'},t));if(k){const n=h('i',{class:'badge on',style:{display:'none'}});bdg[k]=n;b.append(n);}return b;};
+  Store.unreadParts().then(u=>{[['msgs',u.msgs],['notes',u.notes]].forEach(([k,n])=>{const e=bdg[k];if(e&&n>0){e.textContent=n>99?'99+':String(n);e.style.display='';}});}).catch(()=>{});
   const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:fn},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)));
   function soloSheet(){
     sheet('New solo painting',(b,close)=>{const t=h('input',{type:'text',maxlength:'80',placeholder:'Name your painting (optional)'}),go1=h('button',{class:'btn coral block'},'Start painting');
@@ -92,8 +94,9 @@ const OWHome=(()=>{
       h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
       item('plus','New chat',()=>meet()),
       item('compass','Wall',()=>go('#/wall')),
-      item('chat','Inbox',()=>{try{sessionStorage.setItem('ow_inbox_tab','msg');}catch(e){}go('#/inbox');}),
-      item('sparkle','Activities',()=>{try{sessionStorage.setItem('ow_inbox_tab','act');}catch(e){}go('#/inbox');}),
+      item('chat','Inbox',()=>{try{sessionStorage.setItem('ow_inbox_tab','msg');}catch(e){}go('#/inbox');},'msgs'),
+      item('sparkle','Activities',()=>{try{sessionStorage.setItem('ow_inbox_tab','act');}catch(e){}go('#/inbox');},'notes'),
+      item('megaphone','Advertise on OpenWalls',()=>go('#/ads')),
       item('plus','Create',()=>create()),
       item('user','Profile',()=>go('#/me')),
       h('div',{class:'ap-sec'},'Recent'),recent,

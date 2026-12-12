@@ -24,9 +24,10 @@ const OWGlobe=(()=>{
     let drag=null,sel=null,rot=home?-rad(LL[home][1])+.4:0,raf=0,last=0;const light=()=>document.documentElement.dataset.theme!=='dark'||o.light;
     function proj(v,lift){const c=Math.cos(rot),s=Math.sin(rot);let x=v[0]*c+v[2]*s,z=-v[0]*s+v[2]*c,y=v[1];const tilt=.35,ct=Math.cos(tilt),st=Math.sin(tilt);const y2=y*ct-z*st,z2=y*st+z*ct;const k=1+(lift||0);return[cx+x*R*k,cy-y2*R*k,z2];}
     function frame(ts){
-      if(!cv.isConnected){cancelAnimationFrame(raf);return;}
+      if(!cv.isConnected){cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',vis);return;}
+      if(document.hidden){raf=0;return;}
       raf=requestAnimationFrame(frame);if(ts-last<33)return;last=ts;if(!drag)rot+=.0035;
-      ctx.clearRect(0,0,size,size);
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);ctx.lineCap='round';ctx.lineWidth=1;
       const dark=!light();
       ctx.strokeStyle=dark?'rgba(255,255,255,.22)':'rgba(21,22,31,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
       for(const v of pts){const p=proj(v);if(p[2]<=0)continue;ctx.fillStyle=dark?'rgba(255,255,255,'+(.15+.5*p[2])+')':'rgba(70,76,92,'+(.18+.55*p[2])+')';ctx.fillRect(p[0]-1.2,p[1]-1.2,2.4,2.4);}
@@ -38,6 +39,7 @@ const OWGlobe=(()=>{
         if(A.t<=1){const p=proj(slerp(A.a,A.b,A.t),.28*Math.sin(Math.PI*A.t));if(p[2]>0){ctx.fillStyle='#e5262b';ctx.beginPath();ctx.arc(p[0],p[1],2.6,0,7);ctx.fill();}}}
       if(sel&&Date.now()<sel.until){const p=proj(vec(...LL[sel.c]),0);if(p[2]>0){ctx.fillStyle='#e5262b';ctx.beginPath();ctx.arc(p[0],p[1],5,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();const t=sel.t;ctx.font='700 15px sans-serif';const w=ctx.measureText(t).width+20,x=Math.max(4,Math.min(size-w-4,p[0]-w/2)),y=Math.max(4,p[1]-40);ctx.fillStyle=dark?'#f1f2f7':'#15161f';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,28,14):ctx.rect(x,y,w,28);ctx.fill();ctx.fillStyle=dark?'#15161f':'#fff';ctx.fillText(t,x+10,y+19);}}else sel=null;
     }
+    function vis(){if(!document.hidden&&!raf)raf=requestAnimationFrame(frame);}document.addEventListener('visibilitychange',vis);
     cv.style.touchAction='pan-y';cv.style.cursor='grab';
     const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*size/r.width,(e.clientY-r.top)*size/r.height];};
     const pick=(px,py)=>{const x=(px-cx)/R,y2=-(py-cy)/R,q=1-x*x-y2*y2;if(q<0)return;const z2=Math.sqrt(q),tilt=.35,ct=Math.cos(tilt),st=Math.sin(tilt);const y=y2*ct+z2*st,z=-y2*st+z2*ct,c=Math.cos(rot),sn=Math.sin(rot);const v0=x*c-z*sn,v2=x*sn+z*c;
