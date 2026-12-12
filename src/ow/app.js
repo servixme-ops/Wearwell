@@ -41,6 +41,7 @@ function teardown(){if(App.teardown){try{App.teardown();}catch(e){}App.teardown=
 const NAV=[['wall','Wall','compass'],['discover','Rooms','room'],['create','Create','plus'],['inbox','Inbox','inbox'],['me','Profile','user']];
 let unreadN=0;
 function drawNav(active){
+  $nav().replaceChildren();$nav().classList.add('hide');return;
   $nav().replaceChildren(...NAV.map(([k,l,ic])=>h('button',{class:'nv'+(k==='create'?' plus':'')+(k===active?' on':''),'aria-label':l+(k==='inbox'&&unreadN?' ('+unreadN+' unread)':''),'aria-current':k===active?'page':null,onclick:()=>k==='create'?create():go('#/'+k)},icon(ic),k==='create'?null:h('span',{class:'l'},l),k==='inbox'&&unreadN?h('i',{class:'badge'},unreadN>9?'9+':String(unreadN)):null)));
 }
 let unreadReady=false;
@@ -181,7 +182,8 @@ function creatorsStrip(){
   return box;
 }
 /* ---------- Discover feed: activities (real live and upcoming sessions) + topic chips ---------- */
-const FEED_CHIPS=[['for','For You'],['rooms','Rooms'],['act','Activities'],['lists','Lists'],['Art','Art',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i]];
+const FEED_CHIPS=[['for','For you'],['interests','Interests'],['lists','Lists'],['Art','Artwork',/art|paint|draw|design/i],['Music','Music',/music|afro|song|beat|dj/i],['Movies','Movies',/movie|film|nollywood|cinema|series|tv/i],['Football','Football',/football|soccer|chelsea|arsenal|premier|league/i],['Anime','Anime',/anime|manga|otaku/i],['Fashion','Fashion',/fashion|style|outfit|design/i],['Travel','Travel',/travel|trip|tour/i],['Technology','Technology',/tech|code|gadget|ai\b/i],['Food','Food',/food|cook|recipe|kitchen/i]];
+const PRIM_CHIPS=['for','interests','lists','Art'],INT_CHIPS=['Music','Movies','Football','Anime','Fashion','Travel','Technology','Food'];
 async function loadActs(kinds){
   const out=[];
   for(const k of kinds){try{const r=await sb.rpc('activity_feed',{p_filter:k,p_limit:30});if(Array.isArray(r.data))out.push(...r.data);}catch(e){}}
@@ -189,12 +191,12 @@ async function loadActs(kinds){
 }
 async function wallView(){
   const v=setView(false);drawNav('wall');
-  let chip='for',gen=0,shown=0;const chipsEl=h('div',{class:'fd-chips scrollx'}),nowBox=h('div',{class:'fd-now'});
-  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},logoEl(38),h('b',null,'OpenWalls')),null),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},nowBox,grid,more));
+  let chip='for',gen=0,shown=0;const chipsEl=h('div',{class:'fd-chipwrap'}),nowBox=h('div',{class:'fd-now'});
+  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},h('button',{class:'ap-menu','aria-label':'Menu',style:{marginRight:'8px'},onclick:()=>OWHome.openMenu()},icon('menu')),h('b',null,'Wall')),null),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},nowBox,grid,more));
   v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0,nextAd=null;const PAGE=16;
   more.append(spinner());
   let foff=0,roomsDone=false,feedDone=false;
-  const CFG=k=>k==='for'?{rooms:1,feed:'all'}:k==='rooms'?{rooms:1}:k==='lists'?{feed:'lists'}:k==='Art'?{rooms:1,feed:'art'}:{rooms:1,feed:'all',cat:k};
+  const CFG=k=>k==='for'||k==='interests'?{rooms:1,feed:'all'}:k==='rooms'?{rooms:1}:k==='lists'?{feed:'lists'}:k==='Art'?{rooms:1,feed:'art'}:{rooms:1,feed:'all',cat:k};
   const load=async()=>{if(busy||done)return;busy=true;const g0=gen;
     try{const cfg=CFG(chip),T=FEED_CHIPS.find(c=>c[0]===chip);let rows=[],fi=[];
       if(cfg.rooms&&!roomsDone){const all=await Store.feed(PAGE,offset,WALL_SEED);if(g0!==gen)return;offset+=all.length;if(all.length<PAGE)roomsDone=true;rows=T&&T[2]?all.filter(r=>(r.categories||[]).some(c=>T[2].test(c))):all;}
@@ -232,7 +234,7 @@ async function wallView(){
     if(!acts.length){nowBox.replaceChildren();return;}
     nowBox.replaceChildren(h('div',{class:'fd-h'},'Happening now'),h('div',{class:'fd-strip'},acts.slice(0,8).map(x=>OWActivity.card(x))));
   };
-  const setChip=k=>{chip=k;gen++;chipsEl.replaceChildren(...FEED_CHIPS.map(([key,l])=>h('button',{class:'fd-chip'+(key===k?' on':''),onclick:()=>{if(chip!==key)setChip(key);}},l)));
+  const setChip=k=>{chip=k;gen++;const isInt=k==='interests'||INT_CHIPS.includes(k);const mk=keys=>h('div',{class:'fd-chips scrollx'},keys.map(key=>{const l=FEED_CHIPS.find(c=>c[0]===key)[1];return h('button',{class:'fd-chip'+((key===k||(key==='interests'&&isInt))?' on':''),onclick:()=>{if(chip!==key)setChip(key);}},l);}));chipsEl.replaceChildren(mk(PRIM_CHIPS),...(isInt?[mk(['interests',...INT_CHIPS])]:[]));
     grid.replaceChildren();more.replaceChildren(spinner());offset=0;foff=0;roomsDone=false;feedDone=false;shown=0;done=false;busy=false;count=0;slots=0;nextAd=null;showNow();
     if(k==='act'){more.replaceChildren();return;}load();};
   setChip('for');
@@ -242,8 +244,8 @@ let FLAGS=null,FLAGS_AT=0;
 async function appFlags(){if(FLAGS&&Date.now()-FLAGS_AT<60000)return FLAGS;try{const r=await sb.rpc('app_flags_get');FLAGS=(r.data&&typeof r.data==='object')?r.data:{};}catch(e){FLAGS=FLAGS||{};}FLAGS_AT=Date.now();return FLAGS;}
 /* ---------- appearance: light or dark, remembered on this phone ---------- */
 const Theme={
-  get(){try{return localStorage.getItem('ow_theme')==='light'?'light':'dark';}catch(e){return 'dark';}},
-  apply(t){document.documentElement.dataset.theme=t;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0b0f1d':'#6c4bff');}catch(e){}},
+  get(){try{return localStorage.getItem('ow_theme')==='dark'?'dark':'light';}catch(e){return 'light';}},
+  apply(t){document.documentElement.dataset.theme=t;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0b0f1d':'#ffffff');}catch(e){}},
   set(t){try{localStorage.setItem('ow_theme',t);}catch(e){}this.apply(t);},
   toggle(){const t=this.get()==='dark'?'light':'dark';this.set(t);return t;}
 };
@@ -391,7 +393,6 @@ function settingsSheet(){
       (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),
       h('button',{onclick:()=>msg('suggestion','Suggestion','What would make OpenWalls better?')},icon('sliders'),h('span',{class:'grow'},'Suggestions')),
       h('button',{onclick:()=>msg('complaint','Complaint','Tell us what went wrong')},icon('lock'),h('span',{class:'grow'},'Complaint')),
-      h('button',{onclick:()=>{close();OWPlans.mySheet();}},icon('star'),h('span',{class:'grow'},'My Gist & Paint Plan')),
       h('button',{onclick:()=>OWMod.blockedSheet()},icon('lock'),h('span',{class:'grow'},'Blocked people')),
       Auth.isAdmin?h('button',{onclick:()=>OWMod.adminSheet()},icon('lock'),h('span',{class:'grow'},'Reports (admin)')):null,
       h('button',{onclick:pw},icon('lock'),h('span',{class:'grow'},'Change password')),
@@ -417,7 +418,7 @@ async function meView(){
   const p=Auth.profile||{};
   let mine=null,cn={followers:0,following:0};try{[mine,cn]=await Promise.all([Store.mine(),Store.counts(Auth.user.id)]);}catch(e){console.warn(e);}
   const room=mine&&mine.room,prev=room&&Store.previewUrl(room.theme,room.updated_at);
-  v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},h('b',null,'Me'))),
+  v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},h('button',{class:'ap-menu','aria-label':'Menu',style:{marginRight:'8px'},onclick:()=>OWHome.openMenu()},icon('menu')),h('b',null,'Profile'))),
     h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,p.display_name||p.username||'You'),h('div',{class:'un'},'@'+(p.username||'')),p.bio?h('p',null,p.bio):null,h('div',{class:'counts'},h('button',{onclick:()=>followSheet(Auth.user.id,'followers')},h('b',null,cn.followers),h('span',null,'followers')),h('button',{onclick:()=>followSheet(Auth.user.id,'following')},h('b',null,cn.following),h('span',null,'following')),h('div',null,h('b',null,room?room.visits:0),h('span',null,'room visits'))),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your room'):h('div',{class:'pshot ph'},'Your room is not built yet'),
       activeSpaces(Auth.user.id),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},room?'Edit room':'Build my open room'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
@@ -425,14 +426,8 @@ async function meView(){
       h('button',{onclick:()=>{App.avBack='#/me';go('#/avatar');}},icon('body'),h('span',{class:'grow'},'My avatar')),room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Room settings')):null,
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
-      h('button',{onclick:()=>OWPlans.walletSheet()},icon('star'),h('span',{class:'grow'},'My wallet')),
-      h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'Artworks')),
-      h('button',{onclick:()=>go('#/ads')},icon('megaphone'),h('span',{class:'grow'},'Advertise on OpenWalls')),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
-      h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
-      h('button',{onclick:()=>{location.href='privacy.html';}},icon('lock'),h('span',{class:'grow'},'Privacy Policy')),
-      h('button',{onclick:()=>{location.href='terms.html';}},icon('frame'),h('span',{class:'grow'},'Terms of Service')),
-      h('button',{onclick:async()=>{await Auth.signOut();try{OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/wall');}},icon('lock'),h('span',{class:'grow'},'Sign out'))));
+      null));
 }
 function followSheet(uid,kind){
   sheet(kind==='followers'?'Followers':'Following',(body,close)=>{
@@ -1086,7 +1081,7 @@ function route(){
   if(Auth.guest&&hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* the old Wall, Rooms tab, communities, activities, forums, spaces and arena are hidden: the app is chat first */
-  if(/^(wall|welcome|discover|explore|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|list\/.*|art\/.*|activity\/.*|forum.*|topic\/.*|inbox|chat\/.*|paint|gist|solo|photo-art)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
+  if(/^(welcome|discover|explore|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|forum.*|topic\/.*|inbox|chat\/.*|plans|ads|wallet)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
   if(hs==='')return OWHome.app();
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());

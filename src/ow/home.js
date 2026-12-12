@@ -42,41 +42,63 @@ const OWHome=(()=>{
       h('p',null,'OpenWalls is for adults, 18 and older. Reports are reviewed and repeat offenders are banned.'));});
   }
 
+  /* ===== menu drawer and Rooms sheet (shared by every page) ===== */
+  let drawer=null;
+  const closeD=()=>{if(drawer){drawer.remove();drawer=null;}};
+  const item=(ic,t,fn)=>h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},icon(ic),h('span',null,t));
+  const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:fn},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)));
+  function soloSheet(){
+    sheet('New solo painting',(b,close)=>{const t=h('input',{type:'text',maxlength:'80',placeholder:'Name your painting (optional)'}),go1=h('button',{class:'btn coral block'},'Start painting');
+      go1.onclick=()=>guard(go1,async()=>{const id=await rpc('solo_create',{p_title:t.value});Store.hostLight&&Store.hostLight(true);close();go('#/space/'+id);});
+      b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Just you. No timer and no one else in the room. Your painting is saved as you go, so you can come back and continue any time.'),go1);});
+  }
+  function roomsSheet(){
+    const prof=Auth.profile||{};
+    sheet('Rooms',async(body,close)=>{
+      body.append(spinner());let m=null;try{m=await Store.mine();}catch(e){}
+      const has=m&&m.room,c=fn=>()=>{close();setTimeout(fn,180);};
+      body.replaceChildren(has?h('div',{class:'cr-list'},
+        row('room','Enter my room','See it the way visitors do',c(()=>go('#/@'+prof.username))),
+        row('edit','Customize my room','Furniture, walls, colours and artwork',c(()=>go('#/edit'))),
+        row('star','Activities','Host a watch party, listening party, poll, trivia or ranking in your room',c(()=>OWActivity.personalSheet({id:Auth.user.id},true))),
+        row('brush','Solo painting','Paint on your own, continue any time',c(soloSheet)),
+        row('cam','My artworks and portraits','Paintings, photo art and portraits you made',c(()=>artworksHub())),
+        row('music','Music and video','Add a speaker or TV, then play from your room',c(()=>musicVideoSheet(prof))))
+        :h('div',{style:{textAlign:'center'}},h('h3',{style:{font:'800 22px var(--disp)',margin:'4px 0 6px'}},'Your world deserves a space.'),
+          h('p',{class:'f-hint',style:{marginBottom:'14px'}},'Create your personal room, showcase your artwork, music, videos and interests, and invite people you\u2019ve met to explore.'),
+          h('button',{class:'btn coral block',onclick:()=>{close();go('#/edit');}},'CREATE MY ROOM'),h('button',{class:'btn block',style:{marginTop:'8px'},onclick:close},'MAYBE LATER')));
+    });
+  }
+  function musicVideoSheet(prof){
+    sheet('Music and video',(body,close)=>{const c=fn=>()=>{close();setTimeout(fn,180);};
+      body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'Music plays from a speaker in your room and videos play on its TV. Add them from Activity items, then tap them in your room to play a link.'),
+        h('div',{class:'cr-list'},row('edit','Add a speaker or TV','Open the room editor, Activity items tab',c(()=>go('#/edit'))),row('room','Play in my room','Tap the speaker or TV to play',c(()=>go('#/@'+prof.username)))));});
+  }
+  function openMenu(){
+    closeD();const prof=Auth.profile||{};
+    if(!Auth.user||Auth.guest){go('#/');return;}
+    drawer=h('div',{class:'ap-ov',onclick:e=>{if(e.target===drawer)closeD();}},h('aside',{class:'ap-dr'},
+      h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
+      item('plus','New chat',()=>meet()),
+      item('compass','Wall',()=>go('#/wall')),
+      item('room','Rooms',roomsSheet),
+      item('plus','Create',()=>create()),
+      item('user','Profile',()=>go('#/me')),
+      h('div',{class:'ap-sec'},'Recent'),h('p',{class:'ap-none'},'Conversations with strangers are not stored, so nothing shows here yet.'),
+      h('div',{class:'ap-sp'}),
+      item('sliders','Settings',()=>settingsSheet()),
+      item('lock','Help and safety',()=>safetySheet()),
+      item('lock','Privacy Policy',()=>{location.href='privacy.html';}),
+      item('frame','Terms',()=>{location.href='terms.html';}),
+      item('lock','Sign out',async()=>{await Auth.signOut();try{OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/');})));
+    document.body.append(drawer);
+  }
+
   /* ===== signed-in home, chat first ===== */
   function app(){
     const v=setView(true);v.classList.add('ap-view');document.title='OpenWalls';
-    const prof=Auth.profile||{};let drawer=null;
-    const closeD=()=>{if(drawer){drawer.remove();drawer=null;}};
-    const item=(ic,t,fn)=>h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},icon(ic),h('span',null,t));
-    function roomsSheet(){
-      sheet('Rooms',async(body,close)=>{
-        body.append(spinner());let m=null;try{m=await Store.mine();}catch(e){}
-        const has=m&&m.room;
-        body.replaceChildren(has?h('div',{class:'cr-list'},
-          h('button',{class:'cr-row',onclick:()=>{close();go('#/@'+prof.username);}},h('span',{class:'cr-ic'},icon('room')),h('span',{class:'cr-tx'},h('b',null,'Enter my room'),h('span',null,'See it the way visitors do'))),
-          h('button',{class:'cr-row',onclick:()=>{close();go('#/edit');}},h('span',{class:'cr-ic'},icon('edit')),h('span',{class:'cr-tx'},h('b',null,'Customize my room'),h('span',null,'Furniture, walls, colours and artwork'))))
-          :h('div',{style:{textAlign:'center'}},h('h3',{style:{font:'800 22px var(--disp)',margin:'4px 0 6px'}},'Your world deserves a space.'),
-            h('p',{class:'f-hint',style:{marginBottom:'14px'}},'Create your personal room, showcase your artwork, music, videos and interests, and invite people you’ve met to explore.'),
-            h('button',{class:'btn coral block',onclick:()=>{close();go('#/edit');}},'CREATE MY ROOM'),h('button',{class:'btn block',style:{marginTop:'8px'},onclick:close},'MAYBE LATER')));
-      });
-    }
-    function menu(){
-      closeD();
-      drawer=h('div',{class:'ap-ov',onclick:e=>{if(e.target===drawer)closeD();}},h('aside',{class:'ap-dr'},
-        h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
-        item('plus','New chat',()=>meet()),
-        h('div',{class:'ap-sec'},'Recent'),h('p',{class:'ap-none'},'Conversations with strangers are not stored, so nothing shows here yet.'),
-        h('div',{class:'ap-sp'}),
-        item('room','Rooms',roomsSheet),
-        item('frame','Wall',()=>{prof.username?go('#/@'+prof.username):roomsSheet();}),
-        item('user','Profile',()=>go('#/me')),
-        item('sliders','Settings',()=>settingsSheet()),
-        item('lock','Help and safety',()=>safetySheet()),
-        item('lock','Privacy Policy',()=>{location.href='privacy.html';}),
-        item('frame','Terms',()=>{location.href='terms.html';}),
-        item('lock','Sign out',async()=>{await Auth.signOut();toast('Signed out');go('#/');})));
-      document.body.append(drawer);
-    }
+    const prof=Auth.profile||{};
+    const menu=openMenu;
     const first=h('input',{type:'text',class:'ap-in',maxlength:'500',placeholder:'Say hello to start meeting someone','aria-label':'Message'});
     const go1=()=>{const t=first.value.trim();try{if(t)sessionStorage.setItem('ow_first',t);}catch(e){}meet();};
     first.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go1();}});
@@ -89,5 +111,5 @@ const OWHome=(()=>{
       h('div',{class:'ap-comp'},h('div',{class:'ap-box'},first,h('button',{class:'ap-meet',onclick:go1},'Meet'))),
       h('p',{class:'ap-fine'},'Everyone you meet here is a real person.')));
   }
-  return{landing,app,safetySheet};
+  return{landing,app,safetySheet,openMenu,roomsSheet};
 })();
