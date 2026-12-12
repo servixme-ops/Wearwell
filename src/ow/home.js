@@ -17,28 +17,34 @@ const OWHome=(()=>{
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
     const step=(n,t,d)=>h('div',{class:'lp-step'},h('span',null,n),h('b',null,t),h('p',null,d));
     const lsg=k=>{try{return localStorage.getItem(k)==='1';}catch(e){return false;}},member=lsg('ow_member'),chatted=lsg('ow_chatted');
+    const how=()=>sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
+        step('1','Meet someone','Connect with another real person from anywhere in the world.'),
+        step('2','Enjoy the conversation','Chat and share your interests together.'),
+        step('3','Open your world','Create a personal room, showcase your interests and invite people you’ve met to explore.')));
+    let picked=[];try{picked=JSON.parse(localStorage.getItem('ow_interests')||'[]');}catch(e){}
+    const nearRow=()=>{let on=false;try{on=localStorage.getItem('ow_near_chat')==='1';}catch(e){}const t=h('button',{type:'button',class:'st-tog'+(on?' on':''),role:'switch','aria-checked':String(on)},h('i'));t.onclick=()=>{on=!on;try{localStorage.setItem('ow_near_chat',on?'1':'0');}catch(e){}t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));};return h('div',{class:'lp-near'},t,h('span',null,'People near me'));};
     const toTop=id=>()=>{const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth'});};
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),
-        member?h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-about')},'About'),chatted?h('button',{onclick:toTop('lp-how')},'How it works'):null):null,
+        member?h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-about')},'About'),h('button',{onclick:toTop('lp-how')},'How it works')):null,
         h('div',{class:'lp-acts'},themeButton('dsc-ic'),member?h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'):null,member?h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'):null)),
       sec('lp-hero',h('h1',null,'There’s someone out there you’d enjoy talking to.'),
         h('p',null,'Meet new people, discover shared interests, play together and enjoy conversations beyond your usual circle.'),
-        h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE'),chatted?h('button',{class:'lp-ghost',onclick:toTop('lp-how')},'HOW IT WORKS'):null),
+        h('h2',{class:'lp-h2s'},'Find someone who enjoys the same things you do.'),
+        h('p',{class:'lp-lead'},'Pick a few interests if you like. We try to pair you with someone who shares them, and we tell you what you have in common.'),
+        h('div',{class:'lp-chips'},TOPICS.map(t=>{const b=h('button',{class:picked.includes(t)?'on':'',onclick:()=>{const i=picked.indexOf(t);if(i>=0)picked.splice(i,1);else if(picked.length<6)picked.push(t);b.classList.toggle('on',picked.includes(t));try{localStorage.setItem('ow_interests',JSON.stringify(picked));}catch(e){}}},t);return b;})),
+        nearRow(),
+        h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE')),
         lpLine(),OWGlobe.create({size:320,light:true,label:c=>OWStranger.flag(c)+' '+OWStranger.cname(c)}),
         h('small',null,'No sign-up needed. You must be 18 or older.')),
-      !chatted?null:sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
-        step('1','Meet someone','Connect with another real person from anywhere in the world.'),
-        step('2','Enjoy the conversation','Chat and share your interests together.'),
-        step('3','Open your world','Create a personal room, showcase your interests and invite people you’ve met to explore.'))),
+      chatted?null:how(),
       GAMES_LIVE?sec('lp-alt',h('h2',null,'Play inside the conversation'),h('p',{class:'lp-lead'},'Games are played with the person you are chatting with. No separate app, no lobby.'),
         h('div',{class:'lp-games'},GAMES.map(([t,d])=>h('div',{class:'lp-game'},h('b',null,t),h('span',null,d))))):null,
-      sec('',h('h2',null,'Find someone who enjoys the same things you do.'),h('p',{class:'lp-lead'},'Pick a few interests if you like. We try to pair you with someone who shares them, and we tell you what you have in common.'),
-        h('div',{class:'lp-chips'},TOPICS.map(t=>h('button',{onclick:()=>meet(t)},t)))),
       sec('lp-alt',h('div',{id:'lp-about'}),h('h2',null,'Your world deserves a space.'),
         h('p',{class:'lp-lead'},'Create your own room, showcase your artwork, favourite music, videos and interests, and invite people you’ve met to explore. Rooms are optional and you can make one any time after you join.'),
         h('div',{class:'lp-room'},h('span',null,'\u{1F6CB}️'),h('span',null,'\u{1F5BC}️'),h('span',null,'\u{1F4FA}'),h('span',null,'\u{1F3B5}'),h('span',null,'\u{1F6CF}️')),
         member?h('button',{class:'lp-pill dark',onclick:()=>authSheet('signup')},'Create a free account'):null),
+      chatted?how():null,
       sec('lp-final',h('h2',null,'Ready to meet someone?'),h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE')),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact'),h('button',{onclick:()=>safetySheet()},'Safety')),h('small',null,'© OpenWalls. Meet people. Discover interests. Open your world.'))));
   }
