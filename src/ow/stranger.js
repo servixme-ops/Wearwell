@@ -97,7 +97,7 @@ const OWStranger=(()=>{
       return h('div',{class:'st-nearrow'},t,h('span',null,'People near me'));};
     async function search(){
       mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;G.clear();msgs=[];
-      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'),nearRow())),composer(true));
+      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'))),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
