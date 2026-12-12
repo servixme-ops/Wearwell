@@ -94,7 +94,6 @@ const OWHome=(()=>{
       item('compass','Wall',()=>go('#/wall')),
       item('chat','Inbox',()=>{try{sessionStorage.setItem('ow_inbox_tab','msg');}catch(e){}go('#/inbox');}),
       item('sparkle','Activities',()=>{try{sessionStorage.setItem('ow_inbox_tab','act');}catch(e){}go('#/inbox');}),
-      item('room','Rooms',roomsSheet),
       item('plus','Create',()=>create()),
       item('user','Profile',()=>go('#/me')),
       h('div',{class:'ap-sec'},'Recent'),recent,
