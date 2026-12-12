@@ -1286,3 +1286,8 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .st-wyr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st-wyr button{border:2px solid transparent;border-radius:16px;background:#fff;padding:18px 8px;font:500 16px/1.25 var(--body);color:#15161f;display:flex;flex-direction:column;gap:4px;min-height:96px;align-items:center;justify-content:center}.st-wyr button.mine,.st-wyr button.theirs{border-color:#e5262b}.st-wyr em{font-style:normal;color:#e5262b;font-weight:800}
 .st-row{display:flex;gap:8px}.st-gi{flex:1;min-width:0;height:44px;border:0;border-radius:99px;padding:0 16px;font-size:16px;background:#fff;color:#15161f}.st-row .st-gb{margin:0}
 .st-mm{display:flex;justify-content:center;gap:10px;font-size:17px;margin:4px 0}.st-mm span{background:#fff;border-radius:99px;padding:5px 14px}.st-qa{text-align:left;background:#fff;border-radius:14px;padding:10px 14px;margin:6px 0}.st-qa p{margin:2px 0 0}
+/* landing + stranger pages are always light, whatever theme the app uses, and the landing scrolls */
+#view.full.lp-view{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#fff;color:#15161f;color-scheme:light;--ink:#15161f;--ink2:#4b5062;--paper:#fff;--paper2:#f3f4f8;--line:rgba(21,22,31,.14)}
+.lp-view h1,.lp-view h2,.lp-view h3,.lp-view b,.lp-view p,.lp-view span,.lp-view small,.lp-view a,.lp-view button{color:inherit}
+.lp-view .lp-hero p,.lp-view .lp-lead,.lp-view .lp-step p{color:#4b5062}.lp-view .lp-big{color:#fff}.lp-view .lp-pill{color:#fff}.lp-view .lp-step span{color:#fff}.lp-view .lp-hero small,.lp-view .lp-foot small{color:#6b7084}
+#view.full.st-view{overflow:hidden}

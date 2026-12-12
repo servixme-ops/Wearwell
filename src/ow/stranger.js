@@ -25,7 +25,7 @@ const OWStranger=(()=>{
   const ago=t=>{const s=Math.max(0,Math.round((Date.now()-new Date(t))/1000));return s<60?s+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h';};
 
   async function view(preset){
-    const v=setView(true);document.title='OpenWalls · Meet someone';
+    const v=setView(true);v.classList.add('st-view');document.title='OpenWalls · Meet someone';
     let country=await detectCountry(),interests=(()=>{try{return JSON.parse(store.get('ow_interests')||'[]');}catch(e){return[];}})(),topic=preset||null;
     if(topic&&!interests.includes(topic))interests=[topic,...interests].slice(0,6);
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
@@ -47,7 +47,7 @@ const OWStranger=(()=>{
       go1.onclick=async()=>{
         if(!age.checked){toast('Please confirm you are 18 or older');return;}
         if(!country){pickCountry(()=>go1.onclick());return;}
-        go1.disabled=true;if(!await ensureSession()){go1.disabled=false;toast('Could not start. Check your connection and try again.','err');return;}
+        go1.disabled=true;if(!await ensureSession()){go1.disabled=false;authSheet('signup','Create a free account to start chatting');return;}
         store.set('ow_18','1');search();};
       if(store.get('ow_18')==='1')age.checked=true;
       root.replaceChildren(head(),h('div',{class:'st-body'},
