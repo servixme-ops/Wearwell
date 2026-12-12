@@ -89,8 +89,6 @@ const OWHome=(()=>{
       item('compass','Wall',()=>go('#/wall')),
       item('chat','Inbox',()=>{try{sessionStorage.setItem('ow_inbox_tab','msg');}catch(e){}go('#/inbox');}),
       item('sparkle','Activities',()=>{try{sessionStorage.setItem('ow_inbox_tab','act');}catch(e){}go('#/inbox');}),
-      item('cam','My artworks and portraits',()=>artworksHub()),
-      item('list','Lists and topics',()=>sheet('Lists and topics',(b)=>{b.append(OWFeed.mine());})),
       item('room','Rooms',roomsSheet),
       item('plus','Create',()=>create()),
       item('user','Profile',()=>go('#/me')),
@@ -121,5 +119,5 @@ const OWHome=(()=>{
       h('div',{class:'ap-comp'},h('div',{class:'ap-box'},first,h('button',{class:'ap-meet',onclick:go1},'Meet'))),
       h('p',{class:'ap-fine'},'Everyone you meet here is a real person.')));
   }
-  return{landing,app,safetySheet,openMenu,roomsSheet};
+  return{landing,app,safetySheet,openMenu,roomsSheet,artworksHub};
 })();
