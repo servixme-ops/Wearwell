@@ -53,7 +53,7 @@ const OWStranger=(()=>{
     if(topic&&!interests.includes(topic))interests=[topic,...interests].slice(0,6);
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
     const root=h('div',{class:'st'});v.append(root);
-    const prevT=App.teardown;App.teardown=()=>{alive=false;clearInterval(timer);try{S&&!S.ended&&rpc('st_skip',{p_session:S.id});}catch(e){}try{rpc('st_leave_queue');}catch(e){}prevT&&prevT();};
+    const prevT=App.teardown;App.teardown=()=>{alive=false;clearInterval(timer);try{OWAds.stop();}catch(e){}try{S&&!S.ended&&rpc('st_skip',{p_session:S.id});}catch(e){}try{rpc('st_leave_queue');}catch(e){}prevT&&prevT();};
     const home=()=>{if(location.hash==='#/'||location.hash===''||location.hash==='#'){route();}else go('#/');};
     const head=()=>h('div',{class:'st-top'},h('button',{class:'st-back','aria-label':'Back to home',onclick:home},icon('back')),h('button',{class:'st-brand',onclick:home},'OpenWalls'),
       h('span',{class:'st-on'},h('i'),(online>0?online.toLocaleString():'')+(online>0?' online':'')),h('span',{class:'grow'}));
@@ -208,7 +208,7 @@ const OWStranger=(()=>{
     }
     function ended(byThem){
       clearInterval(timer);const box=document.getElementById('st-msgs');
-      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'));box.scrollTop=box.scrollHeight;}
+      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'));try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
       if(inp){inp.disabled=true;sendBtn.disabled=true;inp.placeholder='This chat has ended';}
     }
     function reportSheet(){

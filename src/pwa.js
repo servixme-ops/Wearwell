@@ -28,6 +28,7 @@ const PWA={
   /* a small banner that offers to install the app: not inside the installed app, not again for 7 days after "Not now" */
   nudge(){
     try{
+      if(!window.Auth||!Auth.user||Auth.guest)return;
       if(this.isStandalone()||document.getElementById('inst-bar'))return;
       let t=0;try{t=+localStorage.getItem('ow_inst_snooze')||0;}catch(e){}
       if(Date.now()-t<7*864e5)return;

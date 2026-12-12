@@ -945,7 +945,7 @@ function commentsSheet(d,onCount){
 async function inboxView(){
   const v=setView(false);drawNav('inbox');let tab='msg';try{tab=sessionStorage.getItem('ow_inbox_tab')==='act'?'act':'msg';sessionStorage.removeItem('ow_inbox_tab');}catch(e){}
   if(!Auth.user){v.append(h('div',{class:'pg-head'},h('div',{class:'brand'},h('b',null,'Inbox'))),empty('Sign in to see your inbox','Messages, reactions and comments show up here.',h('button',{class:'btn coral',onclick:()=>authSheet('signin')},'Sign in')));return;}
-  const tabs=h('div',{class:'scrollx'}),body=h('div');const snd=h('button',{class:'chip',style:{marginLeft:'auto'},onclick:()=>{OWSound.set(!OWSound.enabled());snd.textContent=OWSound.enabled()?'🔔 Sound on':'🔕 Sound off';if(OWSound.enabled())OWSound.play('note');}},OWSound.enabled()?'🔔 Sound on':'🔕 Sound off');v.append(h('div',{class:'pg-head',style:{display:'flex',alignItems:'center'}},h('div',{class:'brand'},h('b',null,tab==='act'?'Activity':'Inbox')),snd),body);
+  const tabs=h('div',{class:'scrollx'}),body=h('div');const snd=h('button',{class:'chip',style:{marginLeft:'auto'},onclick:()=>{OWSound.set(!OWSound.enabled());snd.textContent=OWSound.enabled()?'🔔 Sound on':'🔕 Sound off';if(OWSound.enabled())OWSound.play('note');}},OWSound.enabled()?'🔔 Sound on':'🔕 Sound off');v.append(h('div',{class:'pg-head',style:{display:'flex',alignItems:'center'}},h('div',{class:'brand'},h('button',{class:'rbtn',style:{position:'static',marginRight:'10px'},'aria-label':'Back',onclick:()=>go('#/')},icon('back')),h('b',null,tab==='act'?'Activity':'Inbox')),snd),body);
   const paint=async()=>{
     body.replaceChildren(spinner());
     try{
@@ -1076,7 +1076,7 @@ function route(){
   if(Auth.guest&&hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* the old Wall, Rooms tab, communities, activities, forums, spaces and arena are hidden: the app is chat first */
-  if(/^(welcome|discover|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|forum.*|topic\/.*|plans|ads|wallet)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
+  if(/^(welcome|discover|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|forum.*|topic\/.*|plans|wallet)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
   if(hs==='')return OWHome.app();
   if(hs==='wall')return wallView();
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
