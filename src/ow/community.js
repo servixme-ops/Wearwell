@@ -1,7 +1,7 @@
 /* ---------- OWCommunity: interest/community rooms (browse, create from a template, join, follow, manage) ---------- */
 const OWCommunity=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
-  const ACTS={match_highlights:'Match highlights',watch_recaps:'Watch recaps',discussion:'Discussion room',watch_together:'Watch together',listening_party:'Listening party',trivia:'Trivia and games',gist_paint:'Gist & Paint',debate:'Debate room',rankings:'Lists and rankings',open_hangout:'Open hangout'};
+  const ACTS={match_highlights:'Match highlights',watch_recaps:'Watch recaps',discussion:'Discussion room',watch_together:'Watch together',listening_party:'Listening party',trivia:'Trivia and games',gist_paint:'Talk and paint',debate:'Debate room',rankings:'Lists and rankings',open_hangout:'Open hangout'};
   const ACCENTS=['#1fa35c','#e0457b','#7a4bff','#e8a21b','#ff5a3c','#2a8cff','#8a5a3b','#16b8c4','#6b6477'];
   let TPL=null;
   async function templates(){if(TPL)return TPL;try{TPL=await rpc('community_templates');}catch(e){TPL=[];}return TPL;}

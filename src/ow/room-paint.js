@@ -1,4 +1,4 @@
-/* ---------- OWRoomPaint: Gist & Paint inside a room. The host sets the paint table, friends sit at the easels and paint the same picture. ---------- */
+/* ---------- OWRoomPaint: Talk and paint inside a room. The host sets the paint table, friends sit at the easels and paint the same picture. ---------- */
 const OWRoomPaint=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const MINS=[[0,'No limit'],[15,'15 min'],[30,'30 min'],[60,'1 hour']];
@@ -11,7 +11,7 @@ const OWRoomPaint=(()=>{
       const skew=new Date(r.now).getTime()-Date.now(),end=r.ends_at?new Date(r.ends_at).getTime():0;
       const left=()=>end?Math.max(0,(end-(Date.now()+skew))/1000):0,locked=()=>!r.open||(end&&left()<=0)||locked.ended;
       if(typeof OWArenaPaint==='undefined'||typeof OWPaint==='undefined'){toast('Painting is not ready yet. Reload and try again.','err');return;}
-      OWArenaPaint.open({ops:r.ops||[],ref:r.ref||'',title:r.title||'Gist & Paint',locked,left,
+      OWArenaPaint.open({ops:r.ops||[],ref:r.ref||'',title:r.title||'Talk and paint',locked,left,
         save:async ops=>{const ok=await rpc('paint_room_save',{p_session:sess.id,p_ops:ops});if(ok===false&&!locked())throw new Error('not saved');},
         onClose:()=>{}});
       if(!end){const t=document.querySelector('.ap-ov .ap-timer');if(t)t.style.display='none';}
@@ -34,7 +34,7 @@ const OWRoomPaint=(()=>{
           const lead=tp>0&&(+r.votes||0)===tp;
           const vb=mine?h('span',{class:'f-hint'},(r.votes||0)+' votes'):h('button',{class:'btn small'+(myVote===r.user_id?' coral':'')},(myVote===r.user_id?'Voted · ':'Vote · ')+(r.votes||0));
           if(!mine)vb.onclick=()=>{if(!Auth.user){authSheet('signin','Sign in to vote');return;}guard(vb,async()=>{try{await rpc('paint_room_vote',{p_session:sess.id,p_painter:r.user_id});await refresh();}catch(e){toast(friendlyError(e),'err');}});};
-          grid.append(h('div',{class:'pt-gc'},lead?h('div',{class:'pt-win'},g.ended?'\u{1F451} Winner':'\u{1F451} Leading'):null,g.fastest===r.user_id?h('div',{class:'pt-win'},'\u26A1 Fastest painter'+(r.secs!=null?' · '+Math.floor(r.secs/60)+'m '+(r.secs%60)+'s':'')):null,h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Gist & Paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},vb,sv,dl)));});};
+          grid.append(h('div',{class:'pt-gc'},lead?h('div',{class:'pt-win'},g.ended?'\u{1F451} Winner':'\u{1F451} Leading'):null,g.fastest===r.user_id?h('div',{class:'pt-win'},'\u26A1 Fastest painter'+(r.secs!=null?' · '+Math.floor(r.secs/60)+'m '+(r.secs%60)+'s':'')):null,h('img',{src:url,alt:'Painting by @'+r.username}),h('div',{class:'pt-gw'},avatarEl(r,'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,g.title||'Talk and paint'))),h('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},vb,sv,dl)));});};
         paintAll();
       });
     }
@@ -71,11 +71,11 @@ const OWRoomPaint=(()=>{
       if(!Auth.user){authSheet('signin','Sign in to paint');return;}
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session,open=s&&s.state==='open';
-      sheet('Gist & Paint table',(body,close)=>{
+      sheet('Talk and paint table',(body,close)=>{
         if(!st.easels)body.append(h('p',{class:'f-hint'},st.host?'Place at least one Easel in your room so friends have somewhere to paint.':'The host has not put any easels in this room yet.'));
         if(st.host&&!open){
           let title='',ref='',mins=0,inv=false;
-          const ti=h('input',{type:'text',maxlength:'80',placeholder:'Session title',value:'Gist & Paint'}),rf=h('div',{style:{display:'flex',alignItems:'center',flexWrap:'wrap'}}),tm=h('div',{class:'chips'}),iv=h('div',{class:'seg'});
+          const ti=h('input',{type:'text',maxlength:'80',placeholder:'Session title',value:'Talk and paint'}),rf=h('div',{style:{display:'flex',alignItems:'center',flexWrap:'wrap'}}),tm=h('div',{class:'chips'}),iv=h('div',{class:'seg'});
           const dr=()=>{rf.replaceChildren(h('button',{type:'button',class:'btn small coral',onclick:()=>studio(ref,r=>{ref=r;dr();})},'Open the studio'),h('span',{class:'f-hint',style:{marginLeft:'8px'}},'Picture: '+refLabel(ref)));
             tm.replaceChildren(...MINS.map(([m,l])=>h('button',{type:'button',class:'chip'+(m===mins?' on':''),onclick:()=>{mins=m;dr();}},l)));
             iv.replaceChildren(h('button',{type:'button',class:!inv?'on':'',onclick:()=>{inv=false;dr();}},'Anyone in the room'),h('button',{type:'button',class:inv?'on':'',onclick:()=>{inv=true;dr();}},'Invited friends'));};dr();

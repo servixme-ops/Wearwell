@@ -10,7 +10,7 @@ OW.THEMES={
   forest:{name:'Forest',wall:'#9bc4a8',floor:'#8b6b4a',trim:'#f4efe2',ceil:'#e9f2e8',rug:['#2f6b4f','#f1e2c4','#d9a441']}
 };
 OW.CATS=[['activity','Activity items'],['bedroom','Bedroom'],['living','Living'],['gaming','Gaming'],['decor','Decoration'],['interest','Interests'],['wall','Wall decoration']];
-OW.INTERACT_HINT={paint_table:'Tap it to start or join a Gist & Paint session in your room',easel:'Friends sit here and paint the same picture',mic_stand:'Visitors tap it to listen. Tap it yourself to speak and let people on stage',speaker:'Visitors tap the speaker to play music together',tv:'Add a YouTube or Vimeo link, it plays for visitors',laptop:'Link to a website or project',record_player:'Link a song or album (Spotify, YouTube, SoundCloud, Apple Music) and visitors can listen',book_stack:'Book title, author and a reading link',poster:'Artist, song, player or team + link',music:'Artist or song + a music link',sports:'Player or team + a link',movie:'Movie or show + a trailer link',fashion:'Designer or brand + a link to the shop or page',album:'Song or album + music link',noticeboard:'Pinned notes (one per line)',frame:'Tap shows the full photo',collage:'Add up to 6 photos to the board'};
+OW.INTERACT_HINT={paint_table:'Tap it to start or join a Talk and paint session in your room',easel:'Friends sit here and paint the same picture',mic_stand:'Visitors tap it to listen. Tap it yourself to speak and let people on stage',speaker:'Visitors tap the speaker to play music together',tv:'Add a YouTube or Vimeo link, it plays for visitors',laptop:'Link to a website or project',record_player:'Link a song or album (Spotify, YouTube, SoundCloud, Apple Music) and visitors can listen',book_stack:'Book title, author and a reading link',poster:'Artist, song, player or team + link',music:'Artist or song + a music link',sports:'Player or team + a link',movie:'Movie or show + a trailer link',fashion:'Designer or brand + a link to the shop or page',album:'Song or album + music link',noticeboard:'Pinned notes (one per line)',frame:'Tap shows the full photo',collage:'Add up to 6 photos to the board'};
 OW.FPH={speaker:{t:'Playlist or vibe',d:'What visitors will hear',l:'SoundCloud, YouTube, Spotify or Audiomack link'},tv:{t:'What is on?',d:'About this video',l:'YouTube or Vimeo link'},laptop:{t:'Project or site name',d:'What visitors will find',l:'https://…'},record_player:{t:'Song or album',d:'Artist, why it matters to you',l:'Spotify, Apple Music, YouTube or SoundCloud link'},book_stack:{t:'Book title',d:'Author and what you thought',l:'Link to read or buy'}};
 OW.FRAMES={none:'None',black:'Black',white:'White',wood:'Wood',gold:'Gold',polaroid:'Polaroid'};
 OW.WALLS=['back','left','right','front'];
@@ -86,7 +86,7 @@ F('tv','living','Television',1.1,.2,.7,B.tv,{surface:true,link:true,hint:'tv'}),
 F('laptop','gaming','Laptop',.34,.25,.22,B.laptop,{surface:true,link:true,hint:'laptop'}),
 F('speaker','living','Speaker',.34,.3,.8,B.speaker,{link:true,hint:'speaker'}),
 F('mic_stand','living','Speaker stand (voice)',.3,.3,.45,B.mic_stand,{surface:true,hint:'mic_stand'}),
-F('paint_table','living','Gist & Paint table',1.3,.7,.78,B.paint_table,{top:.77,hint:'paint_table'}),
+F('paint_table','living','Talk and paint table',1.3,.7,.78,B.paint_table,{top:.77,hint:'paint_table'}),
 F('easel','living','Easel and canvas',.7,.5,1.5,B.easel,{hint:'easel'}),
 F('painter_stool','living','Painter\'s stool',.4,.4,.5,B.painter_stool),
 F('hangout_table','living','Round hangout table',1.2,1.2,.78,B.hangout_table,{top:.77}),
