@@ -1,6 +1,6 @@
 /* ---------- realistic plants, flowers and soft seating ----------
    Leaves are real curved, folded and veined surfaces; sofas and chairs have rounded, puffy cushions, piping, tufting and tapered legs.
-   Replaces the old blob plants/sofas everywhere (rooms and Gist & Paint spaces). Origin = floor centre, front faces +z. */
+   Replaces the old blob plants/sofas everywhere (rooms and Talk and paint spaces). Origin = floor centre, front faces +z. */
 (function(){
 if(typeof THREE==='undefined'||typeof OW==='undefined'||!OW.G)return;
 const T=THREE,{bx,cy,mat,canvas}=OW.G;
@@ -206,7 +206,7 @@ const reg=(id,cat,name,w,d,h,fn,o)=>{if(OW.FURN.find(f=>f.id===id))return;OW.FUR
 put('plant',(g,c)=>fiddleFig(g,'#f2efe8'),{name:'Fiddle-leaf fig',w:.6,d:.6,h:1.6,col:null});
 put('sofa',sofa(2.0,{piping:1,pillow:'#e8d2a8'}),{col:'#7a8a6a'});
 put('armchair',chair({w:.9,roll:1,piping:1}),{col:'#8a6a5a'});
-/* plants for the Gist & Paint spaces: same realistic builders, scaled for the room */
+/* plants for the Talk and paint spaces: same realistic builders, scaled for the room */
 const spaceKinds={bush:g=>fiddleFig(g,'#f2efe8'),tulip:g=>{const t=vase(g,'#e9f2f6',{glass:1});bouquetIn(g,'tulip',t-.06,['#e63946','#ffd23f','#ff7aa8','#fff']);g.scale.setScalar(1.9);},
   sunflower:g=>{sunflowerVase(g);g.scale.setScalar(1.7);},rose:g=>{const t=vase(g,'#e9f2f6',{glass:1});bouquetIn(g,'rose',t-.06,['#b11226','#d4213d','#e63946']);g.scale.setScalar(1.9);},
   cactus:g=>{cactus(g);g.scale.setScalar(1.3);},fern:g=>{fern(g);g.scale.setScalar(1.2);},lavender:g=>{lavender(g);g.scale.setScalar(1.2);}};

@@ -1,4 +1,4 @@
-/* ---------- Gist & Paint: a painting studio inside a Space ----------
+/* ---------- Talk and paint: a painting studio inside a Space ----------
    - every seated person has their own canvas (a 2D canvas used as the live texture of the 3D canvas)
    - strokes are batched over a realtime broadcast channel (pt:<space>) and saved to the database (paint_canvases)
    - the host chooses the reference picture, starts / pauses the session; everyone paints their own version */
@@ -834,7 +834,7 @@ async function galleryView(spaceId,title,opts){
     const cnt=h('span',{class:'pt-vc'}),bd=h('div',{class:'pt-awr'});let vb=null;
     if(prem&&!mine&&Auth.user){vb=h('button',{class:'btn small'},'Vote');vb.onclick=()=>guard(vb,async()=>{const was=!!r.my_vote;const x=await sb.rpc('paint_vote',{p_space:spaceId,p_artist:was?null:r.user_id});if(x.error)throw x.error;rows.forEach(o=>{if(o.my_vote){o.my_vote=false;o.votes=Math.max(0,(o.votes||0)-1);}});if(!was){r.my_vote=true;r.votes=(r.votes||0)+1;}refreshV();toast(was?'Vote removed':'Vote saved. You can change it any time.');});}
     cards.push({r,cnt,btn:vb,bd});
-    grid.append(h('div',{class:'pt-gc'},h('img',{src:url,alt:'Painting by @'+r.username}),bd,h('div',{class:'pt-gw'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,(r.done?'Completed':'In progress')+' · '+(title||'Gist & Paint')))),h('div',{class:'pt-vrow'},cnt,vb),save,dl));});
+    grid.append(h('div',{class:'pt-gc'},h('img',{src:url,alt:'Painting by @'+r.username}),bd,h('div',{class:'pt-gw'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,'@'+r.username),h('span',null,(r.done?'Completed':'In progress')+' · '+(title||'Talk and paint')))),h('div',{class:'pt-vrow'},cnt,vb),save,dl));});
   refreshV();
   return box;
 }
@@ -857,8 +857,8 @@ function openArtwork(a){
 async function myArtworks(){
   sheet('My artworks',async(body)=>{body.append(spinner());
     const r=await sb.from('paint_artworks').select('id,image_path,title,space_title,created_at').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);
-    if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No artworks yet','Finish a painting in a Gist & Paint space and save it here.'));return;}
-    body.replaceChildren(h('div',{class:'pt-gg'},r.data.map(a=>h('div',{class:'pt-gc',role:'button',tabindex:'0','aria-label':'Open artwork',style:{cursor:'pointer'},onclick:()=>openArtwork(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:a.title||'Artwork',loading:'lazy'}),h('div',{class:'pt-gw'},h('div',null,h('b',null,a.space_title||'Gist & Paint'),h('span',null,new Date(a.created_at).toLocaleDateString())))))));
+    if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No artworks yet','Finish a painting in a Talk and paint space and save it here.'));return;}
+    body.replaceChildren(h('div',{class:'pt-gg'},r.data.map(a=>h('div',{class:'pt-gc',role:'button',tabindex:'0','aria-label':'Open artwork',style:{cursor:'pointer'},onclick:()=>openArtwork(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:a.title||'Artwork',loading:'lazy'}),h('div',{class:'pt-gw'},h('div',null,h('b',null,a.space_title||'Talk and paint'),h('span',null,new Date(a.created_at).toLocaleDateString())))))));
   });
 }
 
@@ -1039,13 +1039,13 @@ function attach(R,ctx){
   const sign=document.createElement('canvas');sign.width=768;sign.height=300;
   const NEONS=['#ff3fd0','#3fa9ff','#3dff9a','#ffd23f','#ff8a1f','#ff4d4d','#a66bff','#ffffff'];
   let neonC=(R.room&&R.room.theme&&R.room.theme.neon)||NEONS[0];let signT=null;
-  let signTxt='Gist & Paint',tagTxt='Create \u00b7 Gist \u00b7 Connect';
+  let signTxt='Talk and paint',tagTxt='Create \u00b7 Talk \u00b7 Connect';
   function drawSign(col){neonC=col||neonC;const g=sign.getContext('2d');g.clearRect(0,0,768,300);g.textAlign='center';
     let fs=118;g.font='italic 800 '+fs+'px Georgia,serif';while(g.measureText(signTxt).width>700&&fs>40){fs-=4;g.font='italic 800 '+fs+'px Georgia,serif';}
     const y1=125-(118-fs)*.25;g.shadowColor=neonC;g.shadowBlur=28;g.fillStyle='#fff';g.fillText(signTxt,384,y1);g.shadowBlur=22;g.fillStyle=neonC;g.fillText(signTxt,384,y1);g.shadowBlur=0;g.fillStyle='#fff';g.fillText(signTxt,384,y1);
     let f2=40;g.font='italic 600 '+f2+'px Georgia,serif';while(g.measureText(tagTxt).width>700&&f2>18){f2-=2;g.font='italic 600 '+f2+'px Georgia,serif';}
     g.shadowColor=neonC;g.shadowBlur=12;g.fillText(tagTxt,384,200);g.shadowBlur=0;g.strokeStyle=neonC;g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(190,230);g.lineTo(580,222);g.stroke();if(signT)signT.needsUpdate=true;R.markDirty&&R.markDirty();}
-  function setSignText(a,b){const x=(a||'').trim().slice(0,18),y=(b||'').trim().slice(0,32);const nx=x||'Gist & Paint',ny=y||'Create \u00b7 Gist \u00b7 Connect';if(nx===signTxt&&ny===tagTxt)return;signTxt=nx;tagTxt=ny;drawSign();}
+  function setSignText(a,b){const x=(a||'').trim().slice(0,18),y=(b||'').trim().slice(0,32);const nx=x||'Talk and paint',ny=y||'Create \u00b7 Talk \u00b7 Connect';if(nx===signTxt&&ny===tagTxt)return;signTxt=nx;tagTxt=ny;drawSign();}
   drawSign();
   signT=new T.CanvasTexture(sign);signT.encoding=T.sRGBEncoding;const sm=new T.Mesh(new T.PlaneGeometry(1.7,.665),new T.MeshBasicMaterial({map:signT,transparent:true}));sm.position.set(0,2.62,SZ-1.31);backG.add(sm);
   /* reference screen */

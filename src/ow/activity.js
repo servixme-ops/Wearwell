@@ -4,21 +4,18 @@
 const OWActivity=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const LIB={
-    ranking:{name:'List & ranking',blurb:'Build a ranked list together. Members add items and vote',ic:'star',mode:'thread',cat:'talk'},
     poll:{name:'Poll',blurb:'Ask a question and let people vote',ic:'people',mode:'thread',cat:'talk'},
     trivia:{name:'Trivia quiz',blurb:'Multiple-choice questions with a leaderboard',ic:'star',mode:'thread',cat:'games'},
     discussion:{name:'Discussion room',blurb:'A topic with a thread of replies',ic:'topics',mode:'thread'},
     gist_paint:{name:'Talk and paint',blurb:'Friends sit at easels in your room and paint the same picture',ic:'palette',mode:'room'},
     watch_together:{name:'Watch together',blurb:'Watch together in the room while you chat',ic:'people',mode:'room',cat:'movies'},
     watch_recaps:{name:'Watch recaps',blurb:'Anime, movie and series recaps with live chat',ic:'cam',mode:'room',cat:'movies'},
-    match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, with live audio in the room',ic:'play',mode:'room',cat:'football'},
-    listening_party:{name:'Listening party',blurb:'Share music together in the room, with live audio',ic:'mic',mode:'room',cat:'music'},
-    debate:{name:'Debate room',blurb:'Raise a hand, take the mic, hear both sides',ic:'people',mode:'room',cat:'talk'},
-    open_hangout:{name:'Open hangout',blurb:'A relaxed hangout in the room, just chat',ic:'mic',mode:'room',cat:'chill'}
+    match_highlights:{name:'Match highlights',blurb:'Discuss the match with fans, with live chat',ic:'play',mode:'room',cat:'football'},
+    listening_party:{name:'Listening party',blurb:'Share music together in the room while you chat',ic:'music',mode:'room',cat:'music'}
   };
   const KEYS=Object.keys(LIB);
   const threadish=a=>LIB[a.type]&&LIB[a.type].mode==='thread';
-  const WATCH=['watch_together','watch_recaps','match_highlights'],MUSIC=['listening_party','open_hangout'];
+  const WATCH=['watch_together','watch_recaps','match_highlights'],MUSIC=['listening_party'];
   const ytId=u=>{u=String(u||'').trim();if(!u)return null;const m=u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)||(/^[A-Za-z0-9_-]{11}$/.test(u)?[0,u]:null);return m?m[1]:null;};
   const nm=u=>(u&&(u.display_name||(u.username&&'@'+u.username)))||'Someone';
   const fmtWhen=t=>t?new Date(t).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
