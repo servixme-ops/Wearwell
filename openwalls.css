@@ -1334,3 +1334,4 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .lp-chips button.on{background:#15161f;color:#fff;border-color:#15161f}
 .lp-near{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px;font:600 16px var(--body)}
 :root[data-theme="dark"] .lp-chips button.on{background:#f1f2f7;color:#0b0f1d;border-color:#f1f2f7}
+.lp-ask{font:600 17px var(--body);margin:18px 0 10px;text-align:center}
