@@ -52,6 +52,55 @@ const OWStranger=(()=>{
     let country=await detectCountry(),interests=(()=>{try{return JSON.parse(store.get('ow_interests')||'[]');}catch(e){return[];}})(),topic=preset||null;
     if(topic&&!interests.includes(topic))interests=[topic,...interests].slice(0,6);
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
+    /* ---- end-to-end encryption: ECDH P-256 key agreement, AES-GCM messages. The private key never leaves this device. ---- */
+    const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t);},unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+    let X=null,nText=0;const plain=[];
+    const lockChip=h('button',{type:'button',class:'st-lock wait',onclick:()=>lockSheet()},'\u{1F512} Securing\u2026');
+    function lockUI(){const st=X?X.state:'wait';lockChip.className='st-lock '+st;lockChip.textContent=st==='on'?'\u{1F512} Encrypted':st==='off'?'Not encrypted':'\u{1F512} Securing\u2026';}
+    async function secure(s){
+      const x={state:'wait',peer:null,aes:null,code:'',sid:s.id};x.ready=new Promise(r=>{x.res=r;});X=x;plain.length=0;nText=0;lockUI();
+      if(!(window.crypto&&crypto.subtle)){x.state='off';x.res();lockUI();return;}
+      try{
+        const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+        x.priv=kp.privateKey;x.pub=b64(new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey)));
+        await rpc('st_set_key',{p_session:s.id,p_key:x.pub});
+        await peerKey(s.them_key);
+      }catch(e){if(X===x&&x.state==='wait'){/* stays waiting for the other person's key */}}
+    }
+    async function peerKey(k){
+      const x=X;if(!x||!x.priv||!k||k===x.peer||k===x.pub)return;
+      try{
+        const their=await crypto.subtle.importKey('raw',unb64(k),{name:'ECDH',namedCurve:'P-256'},false,[]);
+        const bits=await crypto.subtle.deriveBits({name:'ECDH',public:their},x.priv,256);
+        const hk=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
+        x.aes=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:te.encode(x.sid),info:te.encode('openwalls-stranger-v1')},hk,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+        const two=[x.pub,k].sort().join('|'),dg=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(two)));
+        x.code=[0,1,2,3,4].map(i=>String((dg[i*2]*256+dg[i*2+1])%10000).padStart(4,'0')).join(' ');
+        x.peer=k;x.state='on';x.res();lockUI();
+      }catch(e){}
+    }
+    const waitReady=async()=>{const x=X;if(x&&x.state==='wait')await Promise.race([x.ready,new Promise(r=>setTimeout(r,6000))]);return x;};
+    async function sealText(t){const x=await waitReady();
+      if(!x||x.state==='off')return{body:t,nonce:null};
+      if(x.state!=='on')throw new Error('Securing this chat took too long. Try again in a moment.');
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(x.sid)},x.aes,te.encode(t));
+      return{body:b64(new Uint8Array(ct)),nonce:b64(iv)};}
+    async function openText(m){const x=await waitReady();
+      if(!x||x.state!=='on')return'\u{1F512} Encrypted message';
+      try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.nonce),additionalData:te.encode(x.sid)},x.aes,unb64(m.body));return td.decode(pt);}
+      catch(e){return'\u{1F512} Earlier message that can\u2019t be shown on this device';}}
+    async function sendText(t){
+      if(/(https?:\/\/|www\.)/i.test(t)&&nText<6)throw new Error('Links unlock after a few messages');
+      const c=await sealText(t);return rpc('st_send',{p_session:S.id,p_kind:'text',p_body:c.body,p_nonce:c.nonce});}
+    function lockSheet(){
+      sheet('Private chat',(body)=>{const st=X?X.state:'wait';
+        if(st==='on')body.append(h('p',null,'Your messages are locked on your device and can only be opened by you and the person you are chatting with. We cannot read them.'),
+          h('p',{class:'f-hint',style:{margin:'10px 0 4px'}},'To check nobody is in the middle, you and the other person can compare this code. It should be the same on both screens:'),h('p',{style:{font:'800 20px var(--disp)',letterSpacing:'1px',margin:'4px 0 12px'}},X.code));
+        else if(st==='wait')body.append(h('p',null,'Setting up a private lock with the other person. This takes a moment.'));
+        else body.append(h('p',null,'This browser cannot lock messages, so this chat is not encrypted. Do not share private details.'));
+        body.append(h('p',{class:'f-hint'},'Games and shared room cards are not locked. If you report someone, the last messages from this chat are sent to us so we can review the report.'));});
+    }
     const root=h('div',{class:'st'});v.append(root);
     const prevT=App.teardown;App.teardown=()=>{alive=false;clearInterval(timer);try{OWAds.stop();}catch(e){}try{S&&!S.ended&&rpc('st_skip',{p_session:S.id});}catch(e){}try{rpc('st_leave_queue');}catch(e){}prevT&&prevT();};
     const home=()=>{if(location.hash==='#/'||location.hash===''||location.hash==='#'){route();}else go('#/');};
@@ -105,11 +154,11 @@ const OWStranger=(()=>{
     function open(s){
       S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
-      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),h('div',{class:'st-msgs',id:'st-msgs'},
+      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-chiprow'},h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),lockChip),h('div',{class:'st-msgs',id:'st-msgs'},
         h('div',{class:'st-note'},'You found someone from '+cname(s.them_country)+'. Say hi, or start with this:'),h('div',{class:'st-qcard'},h('b',null,questionsFor(s,1)[0]),h('span',null,'You both see this question.')),
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));
       clearInterval(timer);timer=setInterval(poll,1200);poll();
-      try{const f=sessionStorage.getItem('ow_first');if(f){sessionStorage.removeItem('ow_first');rpc('st_send',{p_session:s.id,p_kind:'text',p_body:f}).catch(()=>{});}}catch(e){}
+      secure(s).then(()=>{try{const f=sessionStorage.getItem('ow_first');if(f){sessionStorage.removeItem('ow_first');sendText(f).catch(()=>{});}}catch(e){}});
     }
     const topLine=s=>h('div',{class:'st-vs'},h('div',{class:'st-p'},h('span',{class:'st-fl'},flag(country)),h('b',null,'You')),
       s?(()=>{const e=reach();e.classList.remove('reach');e.classList.add('done');return e;})():reach(),
@@ -210,7 +259,7 @@ const OWStranger=(()=>{
       skipBtn=h('button',{class:'st-skip'},'Skip');
       skipBtn.onclick=async()=>{skipBtn.disabled=true;try{if(S&&!S.ended)await rpc('st_skip',{p_session:S.id});else await rpc('st_leave_queue');}catch(e){}await search();};
       const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';const sg=document.querySelector('.st-sugs');if(sg)sg.remove();
-        try{await rpc('st_send',{p_session:S.id,p_kind:'text',p_body:t});poll();}catch(e){toast(friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
+        try{await sendText(t);poll();}catch(e){toast(e&&e.message&&!e.code?e.message:friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
       const sugs=(!disabled&&S)?h('div',{class:'st-sugs'},questionsFor(S,4).slice(1).map(q=>h('button',{type:'button',onclick:()=>{inp.value=q;inp.focus();}},q))):null;
       sendBtn.addEventListener('click',()=>{if(sugs&&inp.value==='')sugs.remove();});
@@ -221,7 +270,7 @@ const OWStranger=(()=>{
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;
       list.forEach(m=>{lastId=Math.max(lastId,m.id);
         if(m.kind==='text'){if(m.mine)sentOne=true;else gotOne=true;if(sentOne&&gotOne){try{localStorage.setItem('ow_chatted','1');}catch(e){}}}
-        if(m.kind==='text')box.append(h('div',{class:'st-m '+(m.mine?'me':'them')},m.body));
+        if(m.kind==='text'){nText++;const el=h('div',{class:'st-m '+(m.mine?'me':'them')},m.nonce?'\u2026':m.body);const sl={me:!!m.mine,t:m.nonce?'':m.body};plain.push(sl);if(plain.length>40)plain.shift();if(m.nonce)openText(m).then(t=>{el.textContent=t;sl.t=t;});box.append(el);}
         else if(m.kind==='game')box.append(gameSlot(m.body));
         else if(m.kind==='room')box.append(roomCard(m));
         else if(m.kind==='system')box.append(h('div',{class:'st-note'},m.body));});
@@ -236,6 +285,7 @@ const OWStranger=(()=>{
         if(mode==='chat'&&S){
           if(st.session&&st.session.id===S.id&&st.session.ended&&!S.ended){S.ended=true;ended(true);}
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
+          if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
           const gs=await rpc('st_games_since',{p_session:S.id,p_ver:gver});gs.forEach(g=>{gver=Math.max(gver,g.ver);setGame(g);});
           const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
@@ -250,8 +300,8 @@ const OWStranger=(()=>{
       if(!S)return;
       sheet('Report or block',(body,close)=>{
         const why=h('select',{class:'st-sel'},...['Spam or ads','Harassment or abuse','Sexual content','Under 18','Something else'].map(x=>h('option',null,x)));
-        body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'You will not be matched with this person again. Reports are reviewed.'),why,
-          h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>guard(null,async()=>{await rpc('st_report',{p_session:S.id,p_reason:why.value});await rpc('st_block',{p_session:S.id});close();toast('Reported and blocked','ok');await search();})},'Report and block'),
+        body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'You will not be matched with this person again. Reports are reviewed. The last messages from this chat are sent with your report so we can check it.'),why,
+          h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>guard(null,async()=>{await rpc('st_report',{p_session:S.id,p_reason:why.value,p_evidence:{msgs:plain.filter(x=>x.t).slice(-30).map(x=>({mine:x.me,t:String(x.t).slice(0,500)}))}});await rpc('st_block',{p_session:S.id});close();toast('Reported and blocked','ok');await search();})},'Report and block'),
           h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>guard(null,async()=>{await rpc('st_block',{p_session:S.id});close();toast('Blocked','ok');await search();})},'Just block'));});
     }
     /* pressing Meet someone anywhere opens the chat straight away: no start page */
