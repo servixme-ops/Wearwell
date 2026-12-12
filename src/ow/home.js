@@ -89,6 +89,8 @@ const OWHome=(()=>{
       h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
       item('plus','New chat',()=>meet()),
       item('compass','Wall',()=>go('#/wall')),
+      item('chat','Inbox',()=>go('#/inbox')),
+      item('sparkle','Activities',()=>OWActivity.personalSheet({id:Auth.user.id},true)),
       item('room','Rooms',roomsSheet),
       item('plus','Create',()=>create()),
       item('user','Profile',()=>go('#/me')),
