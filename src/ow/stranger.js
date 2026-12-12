@@ -22,6 +22,23 @@ const OWStranger=(()=>{
     catch(e){console.warn(e);return false;}
   }
   const curve=(cls,vb,d,w)=>{const e=h('span',{class:cls});e.innerHTML='<svg viewBox="'+vb+'" preserveAspectRatio="none" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#e5262b" stroke-width="'+w+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
+  /* a flag that keeps changing: the people you could meet are anywhere */
+  function rotFlag(mine,cls){
+    const pool=CODES.filter(c=>c!==mine);const e=h('span',{class:'st-fl rot '+(cls||'')});let n=0;
+    const set=()=>{e.textContent=flag(pool[(Math.random()*pool.length)|0]);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');};set();
+    const iv=setInterval(()=>{if(!e.isConnected&&n++>2){clearInterval(iv);return;}set();},1500);
+    return e;
+  }
+  async function countriesSheet(){
+    let met=[];try{met=Auth.user?await rpc('st_countries'):[];}catch(e){}
+    const seen=new Set(met.map(x=>x.c));
+    const tile=(c,on)=>h('div',{class:'ct'+(on?' on':'')},h('span',{class:'ct-f'},flag(c)),h('span',{class:'ct-n'},cname(c)));
+    sheet(seen.size?'You\u2019ve met people from '+seen.size+(seen.size===1?' country':' countries'):'Countries you\u2019ve met',(body)=>{
+      const rest=CODES.filter(c=>!seen.has(c)).map(c=>({c,n:cname(c)})).sort((a,b)=>a.n.localeCompare(b.n));
+      body.append(seen.size?h('div',{class:'ct-grid'},met.map(x=>tile(x.c,true))):h('p',{class:'f-hint',style:{marginBottom:'10px'}},'No one yet. Start a chat and the first country will light up here.'),
+        h('div',{class:'f-label',style:{margin:'16px 0 8px'}},'Still to meet'),h('div',{class:'ct-grid'},rest.map(x=>tile(x.c,false))));
+    });
+  }
   const ago=t=>{const s=Math.max(0,Math.round((Date.now()-new Date(t))/1000));return s<60?s+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h';};
 
   async function view(preset){
@@ -44,6 +61,10 @@ const OWStranger=(()=>{
       const chips=h('div',{class:'st-chips'});
       const dc=()=>chips.replaceChildren(...INTERESTS.map(k=>h('button',{type:'button',class:'st-chip'+(interests.includes(k)?' on':''),onclick:()=>{interests=interests.includes(k)?interests.filter(x=>x!==k):[...interests,k].slice(0,6);store.set('ow_interests',JSON.stringify(interests));dc();}},k)));dc();
       const go1=h('button',{class:'st-go'},'Start chatting');
+      const metLink=h('button',{class:'st-met',style:{display:'none'},onclick:countriesSheet});
+      const statsLine=h('p',{class:'st-stats'});
+      if(Auth.user&&!Auth.guest||Auth.guest)rpc('st_countries').then(m=>{if(m.length){metLink.textContent=m.length+(m.length===1?' country':' countries')+' so far';metLink.style.display='';}}).catch(()=>{});
+      try{sb.rpc('st_stats').then(r=>{const d=r.data;if(d&&d.people>0&&statsLine.isConnected)statsLine.replaceChildren(h('b',null,String(d.people)),' '+(d.people===1?'person':'people')+' talking in ',h('b',null,String(d.countries||1)),(d.countries===1?' country':' countries')+' right now');}).catch(()=>{});}catch(e){}
       go1.onclick=async()=>{
         if(!age.checked){toast('Please confirm you are 18 or older');return;}
         if(!country){pickCountry(()=>go1.onclick());return;}
@@ -53,11 +74,12 @@ const OWStranger=(()=>{
       root.replaceChildren(head(),h('div',{class:'st-body'},
         h('h1',{class:'st-h1'},preset?'Let’s find someone to talk about '+preset.toLowerCase()+' with':'Meet someone new'),
         h('p',{class:'st-sub'},'You get paired with a real person somewhere in the world, and you talk. Not feeling it? Skip to the next one.'),
-        h('div',{class:'st-line'},h('span',{class:'st-fl',onclick:()=>pickCountry(drawStart)},flag(country)),curve('st-curve','0 0 300 60','M4 12 C 80 70, 220 70, 296 12',3.5),h('span',{class:'st-fl dim'},'?')),
+        h('div',{class:'st-line'},h('span',{class:'st-fl',onclick:()=>pickCountry(drawStart)},flag(country)),curve('st-curve','0 0 300 60','M4 12 C 80 70, 220 70, 296 12',3.5),rotFlag(country)),
         h('div',{class:'f-label',style:{margin:'4px 0 6px'}},'Interests (optional)'),chips,
-        go1,
+        h('div',{class:'st-gorow'},go1,metLink),
         h('label',{class:'st-age'},age,h('span',null,'I am 18 or older')),
-        h('p',{class:'st-fine'},'No account needed. They see what country you are in and nothing else. People who get reported a lot are banned.')));
+        h('p',{class:'st-fine'},'No account needed. They see what country you are in and nothing else. People who get reported a lot are banned.'),
+        OWGlobe.create({size:340,me:country,light:true}),statsLine));
     }
     /* ---- searching ---- */
     async function search(){
@@ -76,7 +98,7 @@ const OWStranger=(()=>{
     }
     const topLine=s=>h('div',{class:'st-vs'},h('div',{class:'st-p'},h('span',{class:'st-fl'},flag(country)),h('b',null,'You')),
       curve('st-curve2','0 0 300 40','M2 10 C 90 40, 210 40, 298 10',3),
-      h('div',{class:'st-p'},h('span',{class:'st-fl'+(s?'':' dim')},s?flag(s.them_country):''),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
+      h('div',{class:'st-p'},s?h('span',{class:'st-fl'},flag(s.them_country)):rotFlag(country),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
     let inp=null,sendBtn=null,skipBtn=null;
     const GL=[['mindmeld','Mind meld','\u{1F91D}'],['connect4','Connect 4','\u{1F534}'],['tictactoe','Tic-tac-toe','#'],['rps','Rock paper scissors','\u2702\uFE0F'],['wyr','Would you rather','\u2696\uFE0F'],['question','Question','\u2753'],['memory','Memory','\u{1F0CF}'],['wordduel','Word duel','\u{1F524}'],['drawit','Draw it','\u270F\uFE0F']];
     const READY=['mindmeld','connect4','tictactoe','rps','wyr','question'];
@@ -181,5 +203,5 @@ const OWStranger=(()=>{
     drawStart();
     if(preset&&store.get('ow_18')==='1'&&country&&Auth.user){/* suggestion tapped by a signed-in person: go straight in */search();}
   }
-  return{view,flag,cname,INTERESTS};
+  return{view,flag,cname,INTERESTS,detectCountry,rotFlag,CODES};
 })();

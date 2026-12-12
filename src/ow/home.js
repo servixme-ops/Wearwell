@@ -6,6 +6,12 @@ const OWHome=(()=>{
   const meet=t=>go('#/meet'+(t?'/'+encodeURIComponent(t):''));
 
   /* ===== public homepage ===== */
+  function lpLine(){
+    const left=h('span',{class:'st-fl'},'\u{1F310}');
+    OWStranger.detectCountry().then(c=>{if(c){left.textContent=OWStranger.flag(c);}}).catch(()=>{});
+    const c=h('span',{class:'lp-cv'});c.innerHTML='<svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="100%"><path d="M4 12 C 80 70, 220 70, 296 12" fill="none" stroke="#e5262b" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+    return h('div',{class:'lp-line'},left,c,OWStranger.rotFlag(null));
+  }
   function landing(){
     const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls · Meet someone new';
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
@@ -18,7 +24,7 @@ const OWHome=(()=>{
       sec('lp-hero',h('h1',null,'There’s someone out there you’d enjoy talking to.'),
         h('p',null,'Meet new people, discover shared interests, play together and enjoy conversations beyond your usual circle.'),
         h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE'),h('button',{class:'lp-ghost',onclick:toTop('lp-how')},'HOW IT WORKS')),
-        h('div',{class:'lp-flags'},...['\u{1F1F3}\u{1F1EC}','\u{1F1E8}\u{1F1E6}','\u{1F1EC}\u{1F1ED}','\u{1F1EE}\u{1F1F3}','\u{1F1E7}\u{1F1F7}'].map((f,i)=>h('span',{style:{animationDelay:i*.3+'s'}},f))),
+        lpLine(),OWGlobe.create({size:320,light:true}),
         h('small',null,'No sign-up needed. You must be 18 or older.')),
       sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
         step('1','Meet someone','Connect with another real person from anywhere in the world.'),
