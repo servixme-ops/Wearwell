@@ -22,6 +22,7 @@ const OWStranger=(()=>{
     catch(e){console.warn(e);return false;}
   }
   const curve=(cls,vb,d,w)=>{const e=h('span',{class:cls});e.innerHTML='<svg viewBox="'+vb+'" preserveAspectRatio="none" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#e5262b" stroke-width="'+w+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
+  const reach=()=>{const e=h('span',{class:'st-curve2 reach'});e.innerHTML='<svg viewBox="0 0 300 40" preserveAspectRatio="none" width="100%" height="100%"><path id="stp" class="stp" d="M2 10 C 90 40, 210 40, 298 10" pathLength="100" fill="none" stroke="#e5262b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
   /* a flag that keeps changing: the people you could meet are anywhere */
   function rotFlag(mine,cls){
     const pool=CODES.filter(c=>c!==mine);const e=h('span',{class:'st-fl rotf '+(cls||'')});let n=0;
@@ -29,6 +30,11 @@ const OWStranger=(()=>{
     const iv=setInterval(()=>{if(!e.isConnected&&n++>2){clearInterval(iv);return;}set();},1500);
     return e;
   }
+  const GEN=['You can ban one thing worldwide. What goes?','What is the best thing that happened to you this week?','If you could live anywhere for a year, where would it be?','What is a small thing that always makes your day better?','What skill would you love to learn overnight?','What is the best meal you have ever had?','Which place in your country should everyone see once?','What is something you changed your mind about recently?','If you could have dinner with anyone, who would it be?','What song do you never skip?','What is the most useful thing you own?','What would your perfect Saturday look like?','What is a hobby you wish more people knew about?','What is the kindest thing a stranger has done for you?'];
+  const QS={music:['What song have you had on repeat lately?','Which artist should everyone listen to once?','What was the first concert or show you loved?','Which song takes you straight back to childhood?'],movies:['What movie can you watch again and again?','Which film ending surprised you most?','What is the best series you have watched this year?','Who is your favourite actor, and why?'],football:['Which club do you support, and how did that start?','Who is the best player you have ever watched?','What is the greatest match you remember?','Which team will surprise everyone this season?'],sports:['Which sport do you wish you were great at?','What is your best sports memory?','Which athlete inspires you most?','Would you rather win a medal or score the winning goal?'],fashion:['What is the one outfit you feel best in?','Which trend should never return?','Who has the best style you know of?','What is the best thing in your wardrobe?'],art:['What is the most beautiful thing you have seen made by hand?','Which artist do you admire most?','If you could paint one scene, what would it be?','Do you make anything creative yourself?'],travel:['What is the best trip you have ever taken?','Where is the next place on your list?','What is the best street food you have tried while travelling?','Mountains, beach or city?'],technology:['What gadget could you not live without?','Which app do you wish existed?','What will be normal in ten years that feels strange now?','Do you code, or would you like to learn?'],books:['What is the last book you could not put down?','Which book changed how you think?','Which character would you like to meet?','Paper, e-reader or audiobook?'],photography:['What is the best photo you have ever taken?','Which place would you most like to photograph?','Phone camera or real camera?','What makes a photo great to you?'],food:['What dish does your family make best?','What is the strangest food you have enjoyed?','Sweet or savoury?','What would your last meal be?'],culture:['What tradition from your culture do you love most?','What is a word from your language that is hard to translate?','Which festival should everyone experience?','What do people misunderstand about where you live?'],lifestyle:['What is your morning routine like?','What habit changed your life the most?','How do you relax after a hard day?','What does a good day look like for you?']};
+  const hashS=t=>{let x=0;for(const c of String(t))x=(x*31+c.charCodeAt(0))>>>0;return x;};
+  /* both people get the same questions: they depend only on the session and the shared interests */
+  function questionsFor(s,n){const sh=(s.shared||[]).map(x=>String(x).toLowerCase()).filter(k=>QS[k]);const pool=sh.length?sh.flatMap(k=>QS[k]).concat(GEN.slice(0,3)):GEN;const base=hashS(s.id),out=[];for(let i=0;out.length<n&&i<pool.length*2;i++){const q=pool[(base+i*7)%pool.length];if(!out.includes(q))out.push(q);}return out;}
   async function countriesSheet(){
     let met=[];try{met=Auth.user?await rpc('st_countries'):[];}catch(e){}
     const seen=new Set(met.map(x=>x.c));
@@ -97,13 +103,14 @@ const OWStranger=(()=>{
       S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),h('div',{class:'st-msgs',id:'st-msgs'},
+        h('div',{class:'st-note'},'You found someone from '+cname(s.them_country)+'. Say hi, or start with this:'),h('div',{class:'st-qcard'},h('b',null,questionsFor(s,1)[0]),h('span',null,'You both see this question.')),
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));
       clearInterval(timer);timer=setInterval(poll,1200);poll();
       try{const f=sessionStorage.getItem('ow_first');if(f){sessionStorage.removeItem('ow_first');rpc('st_send',{p_session:s.id,p_kind:'text',p_body:f}).catch(()=>{});}}catch(e){}
     }
     const topLine=s=>h('div',{class:'st-vs'},h('div',{class:'st-p'},h('span',{class:'st-fl'},flag(country)),h('b',null,'You')),
-      curve('st-curve2','0 0 300 40','M2 10 C 90 40, 210 40, 298 10',3),
-      h('div',{class:'st-p'},s?h('span',{class:'st-fl'},flag(s.them_country)):rotFlag(country),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
+      s?(()=>{const e=reach();e.classList.remove('reach');e.classList.add('done');return e;})():reach(),
+      h('div',{class:'st-p'},s?h('span',{class:'st-fl flp2'},flag(s.them_country)):h('span',{class:'st-fl dim'}),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
     let inp=null,sendBtn=null,skipBtn=null;
     const GL=[['mindmeld','Mind meld','\u{1F91D}'],['connect4','Connect 4','\u{1F534}'],['tictactoe','Tic-tac-toe','#'],['rps','Rock paper scissors','\u2702\uFE0F'],['wyr','Would you rather','\u2696\uFE0F'],['question','Question','\u2753'],['memory','Memory','\u{1F0CF}'],['wordduel','Word duel','\u{1F524}'],['drawit','Draw it','\u270F\uFE0F']];
     const READY=['mindmeld','connect4','tictactoe','rps','wyr','question'];
@@ -164,10 +171,12 @@ const OWStranger=(()=>{
       sendBtn=h('button',{class:'st-send','aria-label':'Send',disabled:!!disabled},'↑');
       skipBtn=h('button',{class:'st-skip'},'Skip');
       skipBtn.onclick=async()=>{skipBtn.disabled=true;try{if(S&&!S.ended)await rpc('st_skip',{p_session:S.id});else await rpc('st_leave_queue');}catch(e){}await search();};
-      const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';
+      const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';const sg=document.querySelector('.st-sugs');if(sg)sg.remove();
         try{await rpc('st_send',{p_session:S.id,p_kind:'text',p_body:t});poll();}catch(e){toast(friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
-      return h('div',{class:'st-compwrap'},gamesBar,h('div',{class:'st-comp'},skipBtn,inp,sendBtn));
+      const sugs=(!disabled&&S)?h('div',{class:'st-sugs'},questionsFor(S,4).slice(1).map(q=>h('button',{type:'button',onclick:()=>{inp.value=q;inp.focus();}},q))):null;
+      sendBtn.addEventListener('click',()=>{if(sugs&&inp.value==='')sugs.remove();});
+      return h('div',{class:'st-compwrap'},sugs,gamesBar,h('div',{class:'st-comp'},skipBtn,inp,sendBtn));
     }
     function addMsgs(list){
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;

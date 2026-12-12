@@ -1316,3 +1316,11 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .lp-acts .dsc-ic{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center}
 .st-nearrow{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-size:17px}.st-tog{width:52px;height:30px;border-radius:99px;border:0;background:#c9cde0;position:relative;padding:0;flex:none;transition:background .2s}.st-tog i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.st-tog.on{background:#1e9e5a}.st-tog.on i{left:25px}
 .st-back{width:40px;height:40px;border-radius:50%;border:0;background:rgba(21,22,31,.08);color:#15161f;display:grid;place-items:center;flex:none}.st-back svg{width:22px;height:22px}
+.st-curve2 .stp{stroke-dasharray:100;stroke-dashoffset:100}
+.st-curve2.reach .stp{animation:stReach 2s ease-in-out infinite}
+@keyframes stReach{0%{stroke-dashoffset:100;opacity:1}60%{stroke-dashoffset:0;opacity:1}85%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:100;opacity:0}}
+.st-curve2.done path{stroke-dasharray:100;stroke-dashoffset:100;animation:stDraw .9s ease-out forwards}
+@keyframes stDraw{to{stroke-dashoffset:0}}
+.st-fl.flp2{animation:stpop .5s ease .8s both}
+.st-qcard{align-self:center;max-width:88%;text-align:center;border:2px solid #c9cde0;border-radius:22px;padding:16px 20px;background:rgba(255,255,255,.5);display:flex;flex-direction:column;gap:6px;margin:6px 0}.st-qcard b{font:800 21px/1.2 var(--disp)}.st-qcard span{font-size:15px;color:#666c7e}
+.st-sugs{display:flex;gap:8px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none}.st-sugs::-webkit-scrollbar{display:none}.st-sugs button{flex:none;max-width:78vw;text-align:left;border:1.5px solid #c9cde0;background:#fff;color:#15161f;border-radius:16px;padding:9px 14px;font:500 15px/1.25 var(--body)}
