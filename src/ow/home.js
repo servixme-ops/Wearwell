@@ -29,7 +29,7 @@ const OWHome=(()=>{
         member?h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-about')},'About'),h('button',{onclick:toTop('lp-how')},'How it works')):null,
         h('div',{class:'lp-acts'},themeButton('dsc-ic'),member?h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'):null,member?h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'):null)),
       sec('lp-hero',h('h1',null,'There’s someone out there you’d enjoy talking to.'),
-        h('p',null,'Meet new people, discover shared interests, play together and enjoy conversations beyond your usual circle.'),
+        h('p',null,'Meet new people, discover shared interests, play games together and enjoy conversations beyond your usual circle.'),
         h('p',{class:'lp-ask'},'Anything you\u2019re into? (optional)'),
         h('div',{class:'lp-chips'},TOPICS.map(t=>{const b=h('button',{class:picked.includes(t)?'on':'',onclick:()=>{const i=picked.indexOf(t);if(i>=0)picked.splice(i,1);else if(picked.length<6)picked.push(t);b.classList.toggle('on',picked.includes(t));try{localStorage.setItem('ow_interests',JSON.stringify(picked));}catch(e){}}},t);return b;})),
         nearRow(),
