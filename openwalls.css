@@ -1315,3 +1315,4 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 :root[data-theme="dark"] .lp-foot{border-color:#2a3050}
 .lp-acts .dsc-ic{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center}
 .st-nearrow{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-size:17px}.st-tog{width:52px;height:30px;border-radius:99px;border:0;background:#c9cde0;position:relative;padding:0;flex:none;transition:background .2s}.st-tog i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.st-tog.on{background:#1e9e5a}.st-tog.on i{left:25px}
+.st-back{width:40px;height:40px;border-radius:50%;border:0;background:rgba(21,22,31,.08);color:#15161f;display:grid;place-items:center;flex:none}.st-back svg{width:22px;height:22px}

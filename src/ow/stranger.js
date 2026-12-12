@@ -48,7 +48,8 @@ const OWStranger=(()=>{
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
     const root=h('div',{class:'st'});v.append(root);
     const prevT=App.teardown;App.teardown=()=>{alive=false;clearInterval(timer);try{S&&!S.ended&&rpc('st_skip',{p_session:S.id});}catch(e){}try{rpc('st_leave_queue');}catch(e){}prevT&&prevT();};
-    const head=()=>h('div',{class:'st-top'},h('button',{class:'st-brand',onclick:()=>{go(Auth.user&&!Auth.guest?'#/wall':'#/');}},'OpenWalls'),
+    const home=()=>{if(location.hash==='#/'||location.hash===''||location.hash==='#'){route();}else go('#/');};
+    const head=()=>h('div',{class:'st-top'},h('button',{class:'st-back','aria-label':'Back to home',onclick:home},icon('back')),h('button',{class:'st-brand',onclick:home},'OpenWalls'),
       h('span',{class:'st-on'},h('i'),(online>0?online.toLocaleString():'')+(online>0?' online':'')),h('span',{class:'grow'}));
     const pickCountry=cb=>sheet('Where are you?',(body,close)=>{
       const sel=h('select',{class:'st-sel'},h('option',{value:''},'Choose your country'),...CODES.map(c=>({c,n:cname(c)})).sort((a,b)=>a.n.localeCompare(b.n)).map(x=>h('option',{value:x.c,selected:x.c===country},flag(x.c)+'  '+x.n)));
