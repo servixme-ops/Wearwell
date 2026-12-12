@@ -126,7 +126,7 @@ const OWRoomPaint=(()=>{
           t=new THREE.CanvasTexture(pc.cv);t.needsUpdate=true;tex.set(easels[i].id,t);
           const arr=Array.isArray(m.material);
           if(!m.userData.own){const nm=new THREE.MeshBasicMaterial({map:t});if(arr){m.material=m.material.slice();m.material[4]=nm;}else m.material=nm;m.userData.own=nm;}else{m.userData.own.map=t;m.userData.own.needsUpdate=true;}
-          R.markDirty&&R.markDirty(true);});};
+          R.markDirty&&R.markDirty(false);});};
       tick();sync=setInterval(tick,8000);
       return()=>{clearInterval(sync);};
     }

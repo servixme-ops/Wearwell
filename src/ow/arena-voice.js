@@ -1,5 +1,5 @@
 /* ---------- OWArenaVoice: raise hand, judge-granted speaking and judge-run music for the Art Arena.
-   Same engines as Gist & Paint (LiveKit voice, OWTv music). Judges (and admins) are the hosts: they control the music and who may speak.
+   Same engines as Talk and paint (LiveKit voice, OWTv music). Judges (and admins) are the hosts: they control the music and who may speak.
    OWArenaVoice.create({t, myId, isPainter}) -> {btn, destroy} ---------- */
 const OWArenaVoice=(()=>{
 function create(o){

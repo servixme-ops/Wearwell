@@ -1,7 +1,7 @@
 /* ---------- Live Spaces: audio rooms on LiveKit. Rules live in Supabase (RPCs + RLS); audio via livekit-client ---------- */
 const Spaces=(()=>{
-const CATS=[['talk','Talk'],['music','Music'],['sports','Sports'],['football','Football'],['basketball','Basketball'],['movies','Movies & TV'],['anime','Anime'],['gaming','Gaming'],['fashion','Fashion'],['art','Art & Design'],['sipandpaint','Gist & Paint'],['travel','Travel'],['photography','Photography'],['books','Books'],['tech','Tech'],['food','Food'],['lifestyle','Lifestyle'],['wellness','Wellness'],['business','Business'],['learning','Learning'],['chill','Just chatting']];
-const LCATS=CATS.filter(c=>c[0]!=='sipandpaint'); /* Gist & Paint is its own thing, not a Live Spaces category */
+const CATS=[['talk','Talk'],['music','Music'],['sports','Sports'],['football','Football'],['basketball','Basketball'],['movies','Movies & TV'],['anime','Anime'],['gaming','Gaming'],['fashion','Fashion'],['art','Art & Design'],['sipandpaint','Talk and paint'],['travel','Travel'],['photography','Photography'],['books','Books'],['tech','Tech'],['food','Food'],['lifestyle','Lifestyle'],['wellness','Wellness'],['business','Business'],['learning','Learning'],['chill','Just chatting']];
+const LCATS=CATS.filter(c=>c[0]!=='sipandpaint'); /* Talk and paint is its own thing, not a Live Spaces category */
 const catLabel=id=>(CATS.find(c=>c[0]===id)||[0,'Talk'])[1];
 const REACTS=['👏','❤️','🔥','😂','😮','🎉'];
 const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
@@ -131,7 +131,7 @@ function inviteSheet(space){
       let code='';const ce=h('div',{style:{font:'800 24px/1.1 ui-monospace,Menlo,monospace',letterSpacing:'.12em',padding:'12px 14px',borderRadius:'12px',background:'rgba(108,75,255,.1)',textAlign:'center',userSelect:'all',wordBreak:'break-all'}},'…');
       const ld=async reset=>{try{code=await rpc('space_code_get',{p_space:space.id,p_reset:!!reset});ce.style.fontSize='24px';ce.textContent=code;}catch(e){code='';ce.style.fontSize='15px';ce.textContent='Could not load the code. Tap to try again';}};
       ce.onclick=()=>{if(!code)ld(false);};ld(false);
-      codeBox=field('Private session code',h('div',null,ce,h('p',{class:'f-hint',style:{margin:'6px 0'}},'Share this code. People enter it on the Gist & Paint page under "Have a private session code?" to join. Anyone with it can come in, so send it only to people you trust.'),
+      codeBox=field('Private session code',h('div',null,ce,h('p',{class:'f-hint',style:{margin:'6px 0'}},'Share this code. People enter it on the Talk and paint page under "Have a private session code?" to join. Anyone with it can come in, so send it only to people you trust.'),
         h('div',{class:'row',style:{gap:'8px',flexWrap:'wrap'}},
           h('button',{class:'btn',onclick:async()=>{if(!code)await ld(false);if(!code){toast('Could not load the code','err');return;}if(await copyText(code))toast('Code copied','ok');else dialog({title:'Session code',body:code});}},'Copy code'),
           h('button',{class:'btn light',onclick:async()=>{if(!(await confirmBox('Make a new code?','The old code stops working. People already inside can stay.','New code')))return;await ld(true);toast('New code ready','ok');}},'New code'))));
@@ -305,14 +305,14 @@ async function room(id){
   }
   function lookSheet(){
     if(!isHost())return;const cur=D.space.look||{};let bg=cur.bg||'',chair=cur.chair||'',screen=cur.screen||'',plant=cur.plant||'bush';
-    sheet('Gist & Paint look',(b,close)=>{
+    sheet('Talk and paint look',(b,close)=>{
       const sw=(list,get,set,lab)=>{const w=h('div',{class:'chips'});const draw=()=>w.replaceChildren(...list.map(([c,n])=>h('button',{class:'sp-sw'+(get()===c?' on':''),style:{background:c||'linear-gradient(135deg,#ddd,#999)'},'aria-label':lab+' '+n,title:n,onclick:()=>{set(c);draw();}})));draw();return w;};
       const tt=h('input',{type:'text',maxlength:'80',value:D.space.title||'','aria-label':'Space title'});
       const dd=h('textarea',{rows:'3',maxlength:'400','aria-label':'Space description'});dd.value=D.space.description||'';
       const lim=(inp,max,msg)=>{const n=h('div',{class:'f-hint',style:{color:'#d33',margin:'4px 0 0',display:'none'}},msg);let was=false;const chk=()=>{const at=inp.value.length>=max;n.style.display=at?'':'none';if(at&&!was)toast(msg,'err');was=at;};inp.addEventListener('input',chk);return n;};
-      const sg=h('input',{type:'text',maxlength:'30',value:cur.sign||'',placeholder:'Gist & Paint','aria-label':'Neon sign text'});
-      const tg=h('input',{type:'text',maxlength:'32',value:cur.tag||'',placeholder:'Create \u00b7 Gist \u00b7 Connect','aria-label':'Neon sign description'});
-      b.append(h('p',{class:'tag',style:{marginBottom:'10px'}},'Premium look for this Gist & Paint space. Everyone in the space sees it.'),
+      const sg=h('input',{type:'text',maxlength:'30',value:cur.sign||'',placeholder:'Talk and paint','aria-label':'Neon sign text'});
+      const tg=h('input',{type:'text',maxlength:'32',value:cur.tag||'',placeholder:'Create \u00b7 Talk \u00b7 Connect','aria-label':'Neon sign description'});
+      b.append(h('p',{class:'tag',style:{marginBottom:'10px'}},'Premium look for this Talk and paint space. Everyone in the space sees it.'),
         h('div',{class:'f-label'},'Neon sign text'),sg,lim(sg,30,'That is the most the sign can show (30 letters). You cannot add more.'),h('div',{class:'f-label',style:{marginTop:'10px'}},'Neon sign description'),tg,lim(tg,32,'That is the most the description can show (32 letters). You cannot add more.'),h('div',{class:'f-hint',style:{margin:'4px 0 10px'}},'Leave blank to keep the default words.'),
         h('div',{class:'f-label'},'Space title'),tt,h('div',{class:'f-label',style:{marginTop:'10px'}},'Description'),dd,
         h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Plants'),(()=>{const w=h('div',{class:'chips'});const dr=()=>w.replaceChildren(...PLC.map(([k,n])=>h('button',{class:'chip'+(plant===k?' on':''),onclick:()=>{plant=k;dr();}},n)));dr();return w;})(),
@@ -354,10 +354,10 @@ async function room(id){
       const row=(l,ic,cb,danger)=>h('button',{class:'sp-menu'+(danger?' danger':''),onclick:()=>{close();cb();}},icon(ic),l);
       const vs=h('input',{type:'range',min:'0',max:'100',value:String(Math.round(audio.voiceVol()*100)),'aria-label':'Voices volume',style:{width:'100%'}});vs.addEventListener('input',()=>audio.setVoiceVol(vs.value/100));
       b.append(...[solo?null:h('div',{class:'sp-vv'},h('b',null,'Voices volume'),h('span',{class:'muted small-t',style:{display:'block',margin:'2px 0 6px'}},'Only changes how loud people speaking sound. Music has its own volume in the music player.'),vs),D.space.description?h('p',{class:'tag',style:{marginBottom:'12px'}},D.space.description):null,
-        solo||D.space.visibility==='private'?null:row('Share link','share',async()=>{const u=CFG.pretty?CFG.site+'s/'+id:CFG.site+'#/space/'+id;try{if(navigator.share)await navigator.share({title:D.space.title,text:(D.space.category==='sipandpaint'?'Join my Gist & Paint session':'Join my live space')+' "'+D.space.title+'" on OpenWalls'+(D.space.category==='sipandpaint'?' and paint along.':'.'),url:u});else{await navigator.clipboard.writeText(u);toast('Link copied');}}catch(e){}}),
+        solo||D.space.visibility==='private'?null:row('Share link','share',async()=>{const u=CFG.pretty?CFG.site+'s/'+id:CFG.site+'#/space/'+id;try{if(navigator.share)await navigator.share({title:D.space.title,text:(D.space.category==='sipandpaint'?'Join my Talk and paint session':'Join my live space')+' "'+D.space.title+'" on OpenWalls'+(D.space.category==='sipandpaint'?' and paint along.':'.'),url:u});else{await navigator.clipboard.writeText(u);toast('Link copied');}}catch(e){}}),
         paintMode()&&typeof OWTv!=='undefined'?row('Music','music',()=>{if(!OWTv.showMusic()&&startMusic)startMusic();}):null,
         R?row(camAuto?'Camera: stay wide':'Camera: follow speaker','eye',()=>{camAuto=!camAuto;R.stageAuto(camAuto);}):null,
-        paintMode()&&isHost()?row('Gist & Paint look: text and colours','palette',lookSheet):null,
+        paintMode()&&isHost()?row('Talk and paint look: text and colours','palette',lookSheet):null,
         isMgr()&&!solo?row(D.space.visibility==='private'?'Session code and invite people':'Invite people','people',()=>inviteSheet(D.space)):null,
         isHost()&&!solo?row('End space for everyone','close',endSpace,true):null,
         !isHost()?row('Report this space','flag',()=>reportSheet(id,null),true):null].filter(Boolean));
@@ -479,11 +479,11 @@ async function room(id){
 
 }
 
-/* Gist & Paint lives inside Discover: a banner to host, and the sessions that are live now */
-/* ================= scheduled Gist & Paint sessions (own page) ================= */
+/* Talk and paint lives inside Discover: a banner to host, and the sessions that are live now */
+/* ================= scheduled Talk and paint sessions (own page) ================= */
   const icsFor=r=>{const st=new Date(r.scheduled_start),en=new Date(st.getTime()+45*60000),f=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
-    const t=(r.title||'Gist & Paint').replace(/[\r\n,;]/g,' ');
-    const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OpenWalls//Gist and Paint//EN','BEGIN:VEVENT','UID:'+r.id+'@openwalls','DTSTAMP:'+f(new Date()),'DTSTART:'+f(st),'DTEND:'+f(en),'SUMMARY:Gist & Paint - '+t,'DESCRIPTION:Join the painting session: '+(CFG.pretty?CFG.site+'s/':CFG.site+'#/space/')+r.id,'URL:'+(CFG.pretty?CFG.site+'s/':CFG.site+'#/space/')+r.id,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Gist & Paint starts soon','TRIGGER:-PT10M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const t=(r.title||'Talk and paint').replace(/[\r\n,;]/g,' ');
+    const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OpenWalls//Talk and paint//EN','BEGIN:VEVENT','UID:'+r.id+'@openwalls','DTSTAMP:'+f(new Date()),'DTSTART:'+f(st),'DTEND:'+f(en),'SUMMARY:Talk and paint - '+t,'DESCRIPTION:Join the painting session: '+(CFG.pretty?CFG.site+'s/':CFG.site+'#/space/')+r.id,'URL:'+(CFG.pretty?CFG.site+'s/':CFG.site+'#/space/')+r.id,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Talk and paint starts soon','TRIGGER:-PT10M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
     return new Blob([txt],{type:'text/calendar'});};
   const dayLabel=t=>{const d=new Date(t),n=new Date(),tm=new Date(n.getTime()+86400000);return d.toDateString()===n.toDateString()?'Today':d.toDateString()===tm.toDateString()?'Tomorrow':d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});};
   const sr=r=>{const hs=r.host&&typeof r.host==='object'?r.host:null,mine=Auth.user&&hs&&hs.id===Auth.user.id,t=new Date(r.scheduled_start);
@@ -521,8 +521,8 @@ function scheduledPage(){
   const v=setView(false);drawNav('discover');
   const list=h('div',{class:'sc-list',style:{padding:'0 18px'}},spinner());
   const bk=h('button',{class:'fm-back','aria-label':'Back',onclick:()=>{if(history.length>1&&App.hadRoute)history.back();else go('#/discover');}},'\u2039');
-  const add=h('button',{class:'btn coral small',onclick:()=>{if(!needAuth('Sign in to host a Gist & Paint'))return;createSheet(()=>load(),'sipandpaint');}},icon('plus'),' Schedule');
-  v.append(h('div',{class:'pg-head sp-head'},h('div',{class:'row-flex'},bk,h('div',null,h('div',{class:'brand'},h('b',null,'Scheduled')),h('p',{class:'tag'},'Gist & Paint sessions coming up.'))),add),list);
+  const add=h('button',{class:'btn coral small',onclick:()=>{if(!needAuth('Sign in to host a Talk and paint'))return;createSheet(()=>load(),'sipandpaint');}},icon('plus'),' Schedule');
+  v.append(h('div',{class:'pg-head sp-head'},h('div',{class:'row-flex'},bk,h('div',null,h('div',{class:'brand'},h('b',null,'Scheduled')),h('p',{class:'tag'},'Talk and paint sessions coming up.'))),add),list);
   function load(){return rpc('space_discover',{p_filter:'upcoming',p_category:'sipandpaint'}).then(rows0=>{const rows=(rows0||[]).filter(r=>r.scheduled_start).sort((a,b)=>new Date(a.scheduled_start)-new Date(b.scheduled_start));
     const out=[];let last='';rows.forEach(r=>{const d=dayLabel(r.scheduled_start);if(d!==last){last=d;out.push(h('div',{class:'sc-day'},d));}out.push(sr(r));});
     list.replaceChildren(...(out.length?out:[empty('Nothing scheduled','Tap Schedule to plan a painting session with friends.')]));}).catch(e=>list.replaceChildren(empty('Could not load sessions',friendlyError(e))));}
@@ -551,8 +551,8 @@ function paintSection(o){o=o||{};
   const list=h('div',{class:'sp-list'},spinner()),inviteBox=h('div',{class:'gp-inv'});
   const liveH=h('h3',{class:'gp-h'},'Live now'),schCnt=h('span',{class:'gp-cnt calm'},'0'),schLink=h('button',{class:'sc-link',onclick:()=>go('#/scheduled')},icon('bell'),h('span',null,'Scheduled sessions'),schCnt,h('i',{class:'sc-arr'},'\u203a'));
   const el=h('div',{class:'gp-sec'},
-    h('div',{class:'ent2 paint gp-banner'},h('span',{class:'ent2-ic'},icon('palette')),h('span',{class:'ent2-tx'},h('b',null,'Gist & Paint'),h('span',null,'Paint the same picture with friends, then hang it on your wall')),
-      h('button',{class:'ent2-go',onclick:()=>{if(!needAuth('Sign in to host a Gist & Paint'))return;createSheet(()=>{load();loadSched();},'sipandpaint');}},'Host')),
+    h('div',{class:'ent2 paint gp-banner'},h('span',{class:'ent2-ic'},icon('palette')),h('span',{class:'ent2-tx'},h('b',null,'Talk and paint'),h('span',null,'Paint the same picture with friends, then hang it on your wall')),
+      h('button',{class:'ent2-go',onclick:()=>{if(!needAuth('Sign in to host a Talk and paint'))return;createSheet(()=>{load();loadSched();},'sipandpaint');}},'Host')),
     (()=>{const inp=h('input',{type:'text',class:'code-in',maxlength:'24',placeholder:'Private session code',autocapitalize:'none',autocomplete:'off','aria-label':'Private session code',style:{}}),jb=h('button',{class:'btn coral'},'Join');
       const run=()=>guard(jb,async()=>{const c=inp.value.trim().toLowerCase();if(c.length<6){toast('Enter the full code','err');return;}if(!needAuth('Sign in to join a private session'))return;
         let sid=null;try{sid=await rpc('space_join_by_code',{p_code:c});}catch(e){toast(friendlyError(e),'err');return;}
@@ -583,7 +583,7 @@ function paintSection(o){o=o||{};
   const iv=setInterval(()=>{if(!document.body.contains(el)){clearInterval(iv);return;}load();loadSched();},20000);
   return el;
 }
-/* the old Gist & Paint page is gone: send people to Discover */
+/* the old Talk and paint page is gone: send people to Discover */
 function paintPage(){history.replaceState(null,'','#/discover');return null;}
 function paintHub(){go('#/discover');}
 return{discover,room,createSheet,paintHub,paintPage,paintSection,soloBlock,scheduledPage,Voice:Audio,fn};

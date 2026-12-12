@@ -1,4 +1,4 @@
-/* ---------- Gist & Paint plans: pricing page, upgrade prompt, "My Gist & Paint Plan", payment return ----------
+/* ---------- Talk and paint plans: pricing page, upgrade prompt, "My Talk and paint Plan", payment return ----------
    Limits and entitlements live in Postgres (sp_* functions). Payments are created and verified by the
    plan-pay edge function with Paystack. Nothing here can switch Premium on: this file only asks the
    server and shows what it says. */
@@ -86,7 +86,7 @@ const OWPlans=(()=>{
       const [mine,plan]=await Promise.all([sb.from('spaces').select('id,title,status').eq('host_id',Auth.user.id).eq('category','sipandpaint').eq('solo',false).in('status',['live','scheduled']).order('created_at',{ascending:false}),rpc('sp_my_plan')]);
       const have=new Set((plan.sessions||[]).map(s=>s.space_id)),list=((mine.data)||[]).filter(s=>!have.has(s.id));
       if(!list.length){
-        sheet('Start a session first',(b,c)=>b.append(h('p',{class:'pl-p'},'Premium Session upgrades one Gist & Paint session you are hosting. Start or schedule one, then upgrade it from inside the room.'),h('button',{class:'btn coral block',onclick:()=>{c();go('#/discover');}},'Go to Gist & Paint')));
+        sheet('Start a session first',(b,c)=>b.append(h('p',{class:'pl-p'},'Premium Session upgrades one Talk and paint session you are hosting. Start or schedule one, then upgrade it from inside the room.'),h('button',{class:'btn coral block',onclick:()=>{c();go('#/discover');}},'Go to Talk and paint')));
         return;
       }
       if(list.length===1){await buy(kind,list[0].id);return;}
@@ -108,13 +108,13 @@ const OWPlans=(()=>{
     const session20Btn=h('button',{class:'btn coral block',onclick:e=>pickSession(e.currentTarget,'session20')},'Choose 12 to 20 people');
     const freeBtn=h('button',{class:'btn light block',onclick:()=>go('#/discover')},'Get Started');
     v.replaceChildren(h('div',{class:'pg-head pl-head'},h('div',{class:'row-flex'},bk,h('div',{class:'brand'},h('b',null,'Plans')))),
-      h('div',{class:'pl-wrap'},h('div',{class:'pl-hero'},h('h1',null,'Paint Together. Create More.'),h('p',null,'Choose how you want to host your Gist & Paint sessions. Start free, or unlock more room for creativity with Premium.')),
+      h('div',{class:'pl-wrap'},h('div',{class:'pl-hero'},h('h1',null,'Paint Together. Create More.'),h('p',null,'Choose how you want to host your Talk and paint sessions. Start free, or unlock more room for creativity with Premium.')),
         h('div',{class:'pl-cards'},
           card({name:'Free',price:'₦0',per:'forever',k:'free',btn:freeBtn}),
           card({name:'Premium · 5 to 11 people',price:fmtKobo(P.session_kobo),per:'one session',k:'session',btn:sessionBtn,note:'Pay once for one session. It never renews. Includes 1 free Photo to artwork.'}),
           card({name:'Premium · 12 to 20 people',price:fmtKobo(P.session20_kobo),per:'one session',k:'session20',btn:session20Btn,rec:true,note:'Pay once for one session. It never renews. Includes 1 free Photo to artwork.'})),
         h('p',{class:'pl-foot'},'Painting, saving, downloading and sharing your artwork stay free for everyone. Limits are checked on our servers.'),
-        h('button',{class:'btn light',style:{margin:'4px auto 24px',display:'block'},onclick:()=>mySheet()},'My Gist & Paint Plan')));
+        h('button',{class:'btn light',style:{margin:'4px auto 24px',display:'block'},onclick:()=>mySheet()},'My Talk and paint Plan')));
   }
 
   /* ---------- the prompt a Free host sees when seating a fifth painter ---------- */
@@ -166,10 +166,10 @@ const OWPlans=(()=>{
     result(d,ret,ref);return true;
   }
 
-  /* ---------- My Gist & Paint Plan ---------- */
+  /* ---------- My Talk and paint Plan ---------- */
   async function mySheet(){
     if(!needAuth('Sign in to see your plan'))return;
-    sheet('My Gist & Paint Plan',async(b,c)=>{
+    sheet('My Talk and paint Plan',async(b,c)=>{
       b.append(spinner());
       let m;try{m=await rpc('sp_my_plan');}catch(e){b.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
       const rows=[['Current plan','Free'],['Painters per session',String(m.limit)+', you included'],['Premium sessions open',String((m.sessions||[]).length)],['Free Photo to artwork',String(m.free_pictures||0)]];

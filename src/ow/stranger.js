@@ -92,9 +92,12 @@ const OWStranger=(()=>{
         OWGlobe.create({size:340,me:country,light:true,label:c=>flag(c)+' '+cname(c)}),statsLine));
     }
     /* ---- searching ---- */
+    const nearRow=()=>{let on=store.get('ow_near_chat')==='1';const t=h('button',{type:'button',class:'st-tog'+(on?' on':''),role:'switch','aria-checked':String(on)},h('i'));
+      t.onclick=async()=>{on=!on;store.set('ow_near_chat',on?'1':'0');t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));try{await rpc('st_leave_queue');}catch(e){}if(mode==='search')search();};
+      return h('div',{class:'st-nearrow'},t,h('span',null,'People near me'));};
     async function search(){
       mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;G.clear();msgs=[];
-      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-status'},'Looking for someone to talk to…')),composer(true));
+      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'),nearRow())),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
@@ -178,9 +181,11 @@ const OWStranger=(()=>{
       sendBtn.addEventListener('click',()=>{if(sugs&&inp.value==='')sugs.remove();});
       return h('div',{class:'st-compwrap'},sugs,gamesBar,h('div',{class:'st-comp'},skipBtn,inp,sendBtn));
     }
+    let sentOne=false,gotOne=false;
     function addMsgs(list){
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;
       list.forEach(m=>{lastId=Math.max(lastId,m.id);
+        if(m.kind==='text'){if(m.mine)sentOne=true;else gotOne=true;if(sentOne&&gotOne){try{localStorage.setItem('ow_chatted','1');}catch(e){}}}
         if(m.kind==='text')box.append(h('div',{class:'st-m '+(m.mine?'me':'them')},m.body));
         else if(m.kind==='game')box.append(gameSlot(m.body));
         else if(m.kind==='room')box.append(roomCard(m));
@@ -214,8 +219,23 @@ const OWStranger=(()=>{
           h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>guard(null,async()=>{await rpc('st_report',{p_session:S.id,p_reason:why.value});await rpc('st_block',{p_session:S.id});close();toast('Reported and blocked','ok');await search();})},'Report and block'),
           h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>guard(null,async()=>{await rpc('st_block',{p_session:S.id});close();toast('Blocked','ok');await search();})},'Just block'));});
     }
-    drawStart();
-    if(preset&&store.get('ow_18')==='1'&&country&&Auth.user){/* suggestion tapped by a signed-in person: go straight in */search();}
+    /* pressing Meet someone anywhere opens the chat straight away: no start page */
+    async function begin(){
+      if(!alive)return;
+      if(!country){pickCountry(begin);return;}
+      if(store.get('ow_18')!=='1'){
+        let ok=false;
+        sheet('Before you start',(body,close)=>{
+          body.append(h('p',{style:{marginBottom:'14px'}},'OpenWalls connects you with real people. It is for adults only. Please confirm you are 18 or older.'),
+            h('button',{class:'btn coral block',onclick:()=>{ok=true;store.set('ow_18','1');close();begin();}},'I am 18 or older'),
+            h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>close()},'Go back'));
+        },{onClose:()=>{if(!ok&&alive&&mode==='start')home();}});
+        return;
+      }
+      if(!await ensureSession()){authSheet('signup','Create a free account to start chatting');drawStart();return;}
+      search();
+    }
+    mode='start';begin();
   }
   return{view,flag,cname,INTERESTS,detectCountry,rotFlag,CODES};
 })();
