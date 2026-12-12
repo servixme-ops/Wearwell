@@ -1296,7 +1296,7 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 #view{padding-bottom:calc(24px + var(--sab))}
 .st-gorow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.st-gorow .st-go{flex:none;width:auto;min-width:200px;padding:0 34px}.st-met{background:none;border:0;border-bottom:2px solid #15161f;color:#15161f;font:600 16px var(--body);padding:2px 0}
 .st-stats{text-align:center;color:#4b5062;margin:6px 0 30px;font-size:16px}.st-stats b{color:#15161f}.globe{display:block;margin:18px auto 4px}
-.st-fl.rot{transition:transform .25s}.st-fl.rot.pop{animation:stpop .35s ease}@keyframes stpop{from{transform:scale(.7);opacity:.3}to{transform:none;opacity:1}}
+.st-fl.rotf{transition:transform .25s}.st-fl.rotf.flp{animation:stpop .35s ease}@keyframes stpop{from{transform:scale(.7);opacity:.3}to{transform:none;opacity:1}}
 .lp-line{display:flex;align-items:center;gap:6px;max-width:420px;margin:26px auto 6px}.lp-cv{flex:1;height:44px;display:block}
 .ct-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}.ct{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.ct-f{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:36px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);filter:grayscale(1);opacity:.45}.ct.on .ct-f{filter:none;opacity:1}.ct-n{font-size:12.5px;line-height:1.15;color:var(--ink2)}.ct.on .ct-n{color:var(--ink);font-weight:600}
 /* scroll fixes: signed-in home and the start screen scroll; the chat itself keeps its fixed layout */
@@ -1314,3 +1314,4 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 :root[data-theme="dark"] .lp-game,:root[data-theme="dark"] .lp-room,:root[data-theme="dark"] .lp-chips button{background:#171c30;border-color:#2a3050;color:#f1f2f7}
 :root[data-theme="dark"] .lp-foot{border-color:#2a3050}
 .lp-acts .dsc-ic{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center}
+.st-nearrow{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-size:17px}.st-tog{width:52px;height:30px;border-radius:99px;border:0;background:#c9cde0;position:relative;padding:0;flex:none;transition:background .2s}.st-tog i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.st-tog.on{background:#1e9e5a}.st-tog.on i{left:25px}

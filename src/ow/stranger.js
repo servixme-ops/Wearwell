@@ -24,8 +24,8 @@ const OWStranger=(()=>{
   const curve=(cls,vb,d,w)=>{const e=h('span',{class:cls});e.innerHTML='<svg viewBox="'+vb+'" preserveAspectRatio="none" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#e5262b" stroke-width="'+w+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
   /* a flag that keeps changing: the people you could meet are anywhere */
   function rotFlag(mine,cls){
-    const pool=CODES.filter(c=>c!==mine);const e=h('span',{class:'st-fl rot '+(cls||'')});let n=0;
-    const set=()=>{e.textContent=flag(pool[(Math.random()*pool.length)|0]);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');};set();
+    const pool=CODES.filter(c=>c!==mine);const e=h('span',{class:'st-fl rotf '+(cls||'')});let n=0;
+    const set=()=>{e.textContent=flag(pool[(Math.random()*pool.length)|0]);e.classList.remove('flp');void e.offsetWidth;e.classList.add('flp');};set();
     const iv=setInterval(()=>{if(!e.isConnected&&n++>2){clearInterval(iv);return;}set();},1500);
     return e;
   }
@@ -60,6 +60,8 @@ const OWStranger=(()=>{
       const age=h('input',{type:'checkbox',id:'st-age'});
       const chips=h('div',{class:'st-chips'});
       const dc=()=>chips.replaceChildren(...INTERESTS.map(k=>h('button',{type:'button',class:'st-chip'+(interests.includes(k)?' on':''),onclick:()=>{interests=interests.includes(k)?interests.filter(x=>x!==k):[...interests,k].slice(0,6);store.set('ow_interests',JSON.stringify(interests));dc();}},k)));dc();
+      let near=store.get('ow_near_chat')==='1';
+      const nearT=h('button',{type:'button',class:'st-tog'+(near?' on':''),role:'switch','aria-checked':String(near),onclick:()=>{near=!near;store.set('ow_near_chat',near?'1':'0');nearT.classList.toggle('on',near);nearT.setAttribute('aria-checked',String(near));}},h('i'));
       const go1=h('button',{class:'st-go'},'Start chatting');
       const metLink=h('button',{class:'st-met',style:{display:'none'},onclick:countriesSheet});
       const statsLine=h('p',{class:'st-stats'});
@@ -77,15 +79,16 @@ const OWStranger=(()=>{
         h('div',{class:'st-line'},h('span',{class:'st-fl',onclick:()=>pickCountry(drawStart)},flag(country)),curve('st-curve','0 0 300 60','M4 12 C 80 70, 220 70, 296 12',3.5),rotFlag(country)),
         h('div',{class:'f-label',style:{margin:'4px 0 6px'}},'Interests (optional)'),chips,
         h('div',{class:'st-gorow'},go1,metLink),
+        h('div',{class:'st-nearrow'},nearT,h('span',null,'People near me')),
         h('label',{class:'st-age'},age,h('span',null,'I am 18 or older')),
-        h('p',{class:'st-fine'},'No account needed. They see what country you are in and nothing else. People who get reported a lot are banned.'),
-        OWGlobe.create({size:340,me:country,light:true}),statsLine));
+        h('p',{class:'st-fine'},'No account needed. They see what country you are in and nothing else. People near me only pairs you with someone in your country. People who get reported a lot are banned.'),
+        OWGlobe.create({size:340,me:country,light:true,label:c=>flag(c)+' '+cname(c)}),statsLine));
     }
     /* ---- searching ---- */
     async function search(){
       mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-status'},'Looking for someone to talk to…')),composer(true));
-      try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase())});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
+      try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
     }

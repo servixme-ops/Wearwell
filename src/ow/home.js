@@ -24,7 +24,7 @@ const OWHome=(()=>{
       sec('lp-hero',h('h1',null,'There’s someone out there you’d enjoy talking to.'),
         h('p',null,'Meet new people, discover shared interests, play together and enjoy conversations beyond your usual circle.'),
         h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE'),h('button',{class:'lp-ghost',onclick:toTop('lp-how')},'HOW IT WORKS')),
-        lpLine(),OWGlobe.create({size:320,light:true}),
+        lpLine(),OWGlobe.create({size:320,light:true,label:c=>OWStranger.flag(c)+' '+OWStranger.cname(c)}),
         h('small',null,'No sign-up needed. You must be 18 or older.')),
       sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
         step('1','Meet someone','Connect with another real person from anywhere in the world.'),
@@ -67,7 +67,7 @@ const OWHome=(()=>{
         row('room','Enter my room','See it the way visitors do',c(()=>go('#/@'+prof.username))),
         row('edit','Customize my room','Furniture, walls, colours and artwork',c(()=>go('#/edit'))),
         row('star','Activities','Host a watch party, listening party, poll, trivia or ranking in your room',c(()=>OWActivity.personalSheet({id:Auth.user.id},true))),
-        row('brush','Solo painting','Paint on your own, continue any time',c(soloSheet)),
+        row('brush','Talk and paint','Friends paint the same picture in your room while they chat',c(()=>OWActivity.addFlow({owner:{id:Auth.user.id}},()=>OWActivity.personalSheet({id:Auth.user.id},true)))),
         row('cam','My artworks and portraits','Paintings, photo art and portraits you made',c(()=>artworksHub())),
         row('music','Music and video','Add a speaker or TV, then play from your room',c(()=>musicVideoSheet(prof))))
         :h('div',{style:{textAlign:'center'}},h('h3',{style:{font:'800 22px var(--disp)',margin:'4px 0 6px'}},'Your world deserves a space.'),

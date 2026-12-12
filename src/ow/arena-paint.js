@@ -1,5 +1,5 @@
 /* ---------- OWArenaPaint: the painting overlay inside the Art Arena ----------
-   Uses the same canvas engine (OWPaint.PC) and the same look (pt-* styles) as Gist & Paint.
+   Uses the same canvas engine (OWPaint.PC) and the same look (pt-* styles) as Talk and paint.
    Each painter has their own canvas; it autosaves to the server, and the server clock locks it.
    OWArenaPaint.open({ops, title, locked:()=>bool, left:()=>seconds, save:async ops=>void, onClose}) */
 const OWArenaPaint=(()=>{

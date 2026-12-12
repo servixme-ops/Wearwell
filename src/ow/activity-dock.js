@@ -43,7 +43,7 @@ const OWActDock=(()=>{
       const fb=h('button',{class:'dk wide','aria-label':'I am finished'},icon('play'),h('span',null,'Finished'));fb.onclick=()=>o.paint.finish();
       bar.append(tb,gb,fb);}
     if(cfg.track){const tr=h('button',{class:'dk wide','aria-label':'Track'},icon('mic'),h('span',null,'Track'));tr.onclick=()=>trackSheet();bar.append(tr);}
-    if(cfg.voice&&o.openVoice){const vb=h('button',{class:'dk wide','aria-label':'Voice'},icon('mic'),h('span',null,'Voice'));vb.onclick=()=>o.openVoice();bar.append(vb);}
+    if(false&&cfg.voice&&o.openVoice){const vb=h('button',{class:'dk wide','aria-label':'Voice'},icon('mic'),h('span',null,'Voice'));vb.onclick=()=>o.openVoice();bar.append(vb);}
     if(cfg.music&&o.openMusic){const mb=h('button',{class:'dk wide','aria-label':'Music'},icon('play'),h('span',null,'Music'));mb.onclick=()=>o.openMusic();bar.append(mb);}
     const ex=h('button',{class:'dk wide','aria-label':'Back to the room'},h('span',null,'Room'));ex.onclick=()=>o.onExit&&o.onExit();bar.append(ex);
     const paintSt=()=>{const n=status.querySelector('.ad-n');n.textContent=cfg.people?here+(here===1?' person here':' people here'):'';if(ppl)ppl.replaceChildren(icon('people'),h('span',null,'People '+here));};paintSt();
