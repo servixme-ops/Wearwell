@@ -1361,3 +1361,4 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 
 .st-chiprow{display:flex;gap:8px;align-items:center;margin:-6px 0 4px 16px}.st-chiprow .st-gchip{margin:0}
 .st-lock{border:0;border-radius:99px;padding:7px 12px;font:700 13px var(--disp);background:rgba(128,128,128,.2);color:inherit}.st-lock.on{background:rgba(43,162,76,.18);color:#2ba24c}.st-lock.off{background:rgba(224,69,43,.15);color:#e0452b}
+.st-typ{font-size:13px;opacity:.7;font-style:italic}.st-next.alt{background:transparent;border:2px solid currentColor;margin-bottom:8px}
