@@ -1,6 +1,6 @@
 /* ---------- OWHome: the public homepage (signed out) and the ChatGPT-style home (signed in) ---------- */
 const OWHome=(()=>{
-  const GAMES_LIVE=false; /* the games section on the public page is shown only once the games work */
+  const GAMES_LIVE=true; /* the games section on the public page is shown only once the games work */
   const GAMES=[['Question','Ask and answer, one at a time'],['Word Duel','Guess the hidden word'],['Draw It','Draw it, they guess it'],['Would You Rather','Pick one, then compare'],['Mind Meld','Think of the same word'],['Connect 4','Four in a row wins'],['Tic-Tac-Toe','Three in a row wins'],['Memory','Find the matching pairs'],['Rock Paper Scissors','Reveal together']];
   const TOPICS=['Music','Movies','Football','Sports','Fashion','Art','Travel','Technology','Books','Photography','Food','Culture','Lifestyle'];
   const meet=t=>go('#/meet'+(t?'/'+encodeURIComponent(t):''));
