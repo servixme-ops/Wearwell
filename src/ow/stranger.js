@@ -54,7 +54,7 @@ const OWStranger=(()=>{
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
     /* ---- end-to-end encryption: ECDH P-256 key agreement, AES-GCM messages. The private key never leaves this device. ---- */
     const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t);},unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-    let X=null,nText=0;const plain=[];
+    let X=null,nText=0,lastTyp=0;const typEl=h('span',{class:'st-typ'});const plain=[];
     const lockChip=h('button',{type:'button',class:'st-lock wait',onclick:()=>lockSheet()},'\u{1F512} Securing\u2026');
     function lockUI(){const st=X?X.state:'wait';lockChip.className='st-lock '+st;lockChip.textContent=st==='on'?'\u{1F512} Encrypted':st==='off'?'Not encrypted':'\u{1F512} Securing\u2026';}
     async function secure(s){
@@ -154,7 +154,7 @@ const OWStranger=(()=>{
     function open(s){
       S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
-      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-chiprow'},h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),lockChip),h('div',{class:'st-msgs',id:'st-msgs'},
+      root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-chiprow'},h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),lockChip,typEl),h('div',{class:'st-msgs',id:'st-msgs'},
         h('div',{class:'st-note'},'You found someone from '+cname(s.them_country)+'. Say hi, or start with this:'),h('div',{class:'st-qcard'},h('b',null,questionsFor(s,1)[0]),h('span',null,'You both see this question.')),
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));
       clearInterval(timer);timer=setInterval(poll,1200);poll();
@@ -167,6 +167,8 @@ const OWStranger=(()=>{
     const GL=[['mindmeld','Mind meld','\u{1F91D}'],['connect4','Connect 4','\u{1F534}'],['tictactoe','Tic-tac-toe','#'],['rps','Rock paper scissors','\u2702\uFE0F'],['wyr','Would you rather','\u2696\uFE0F'],['question','Question','\u2753'],['memory','Memory','\u{1F0CF}'],['wordduel','Word duel','\u{1F524}'],['drawit','Draw it','\u270F\uFE0F']];
     const READY=['mindmeld','connect4','tictactoe','rps','wyr','question','memory','wordduel','drawit'];
     const gamesBar=h('div',{class:'st-games',style:{display:'none'}},GL.map(([k,n,ic])=>h('button',{class:READY.includes(k)?'':'soon',onclick:()=>startGame(k)},h('i',null,ic),h('span',null,n))));
+    const canRoom=()=>!!(Auth.user&&!Auth.guest&&Auth.profile&&Auth.profile.username);
+    if(canRoom())gamesBar.append(h('button',{onclick:async()=>{if(!S||S.ended)return;gamesBar.style.display='none';const pr=Auth.profile;try{await rpc('st_send',{p_session:S.id,p_kind:'room',p_body:JSON.stringify({u:pr.username,n:(pr.display_name||pr.username)+'\u2019s room'})});poll();}catch(e){toast(friendlyError(e),'err');}}},h('i',null,'\u{1F3E0}'),h('span',null,'My room')));
     const gamesBtn=()=>{if(!S||S.ended)return;gamesBar.style.display=gamesBar.style.display==='none'?'flex':'none';};
     async function startGame(k){
       if(!S||S.ended)return;if(!READY.includes(k)){toast('Coming soon');return;}
@@ -260,6 +262,7 @@ const OWStranger=(()=>{
       skipBtn.onclick=async()=>{skipBtn.disabled=true;try{if(S&&!S.ended)await rpc('st_skip',{p_session:S.id});else await rpc('st_leave_queue');}catch(e){}await search();};
       const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';const sg=document.querySelector('.st-sugs');if(sg)sg.remove();
         try{await sendText(t);poll();}catch(e){toast(e&&e.message&&!e.code?e.message:friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
+      inp.addEventListener('input',()=>{if(S&&!S.ended&&Date.now()-lastTyp>2500){lastTyp=Date.now();rpc('st_typing',{p_session:S.id}).catch(()=>{});}});
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
       const sugs=(!disabled&&S)?h('div',{class:'st-sugs'},questionsFor(S,4).slice(1).map(q=>h('button',{type:'button',onclick:()=>{inp.value=q;inp.focus();}},q))):null;
       sendBtn.addEventListener('click',()=>{if(sugs&&inp.value==='')sugs.remove();});
@@ -286,6 +289,7 @@ const OWStranger=(()=>{
           if(st.session&&st.session.id===S.id&&st.session.ended&&!S.ended){S.ended=true;ended(true);}
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
           if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
+          typEl.textContent=(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended)?'typing\u2026':'';
           const gs=await rpc('st_games_since',{p_session:S.id,p_ver:gver});gs.forEach(g=>{gver=Math.max(gver,g.ver);setGame(g);});
           const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
@@ -293,8 +297,27 @@ const OWStranger=(()=>{
     }
     function ended(byThem){
       clearInterval(timer);const box=document.getElementById('st-msgs');
-      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'));try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
+      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),nText>=2?h('button',{class:'st-next alt',onclick:()=>shareCard()},'Share this chat card'):null,h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'));try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
       if(inp){inp.disabled=true;sendBtn.disabled=true;inp.placeholder='This chat has ended';}
+    }
+    /* a picture with no message content: only the countries, time and shared interests */
+    async function shareCard(){
+      if(!S)return;
+      const W=1080,H=1080,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+      const dark=document.documentElement.dataset.theme==='dark';
+      x.fillStyle=dark?'#0b1020':'#fff8f1';x.fillRect(0,0,W,H);
+      const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#ff6a3d');g.addColorStop(1,'#ffc93c');x.fillStyle=g;x.fillRect(0,0,W,16);
+      const ink=dark?'#f1f3ff':'#1d1a2b';x.fillStyle=ink;x.textAlign='center';
+      x.font='800 64px system-ui,sans-serif';x.fillText('OpenWalls',W/2,150);
+      x.font='220px system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.fillText(flag(country),W/2-230,520);x.fillText(flag(S.them_country),W/2+230,520);
+      x.strokeStyle='#e5262b';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(W/2-110,470);x.quadraticCurveTo(W/2,380,W/2+110,470);x.stroke();
+      x.font='800 66px system-ui,sans-serif';x.fillStyle=ink;x.fillText('I just talked with someone',W/2,680);x.fillText('from '+cname(S.them_country),W/2,760);
+      const mins=Math.max(1,Math.round((Date.now()-new Date(S.started_at||Date.now()))/60000)),sh=(S.shared||[]).slice(0,3);
+      x.font='600 40px system-ui,sans-serif';x.fillStyle=dark?'#aab4d8':'#5a5670';x.fillText((sh.length?'We both like '+sh.join(', ')+' \u00B7 ':'')+mins+' min'+(mins>1?'s':''),W/2,850);
+      x.font='800 46px system-ui,sans-serif';x.fillStyle='#e5262b';x.fillText('Meet someone new at openwalls.app',W/2,980);
+      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;const f=new File([blob],'openwalls-chat.png',{type:'image/png'});
+      try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Meet someone new at openwalls.app'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='openwalls-chat.png';document.body.append(a);a.click();a.remove();toast('Card saved','ok');
     }
     function reportSheet(){
       if(!S)return;
