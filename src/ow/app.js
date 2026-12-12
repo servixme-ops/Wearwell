@@ -191,8 +191,8 @@ async function loadActs(kinds){
 }
 async function wallView(){
   const v=setView(false);drawNav('wall');
-  let chip='for',gen=0,shown=0;const chipsEl=h('div',{class:'fd-chipwrap'}),nowBox=h('div',{class:'fd-now'});
-  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},h('button',{class:'ap-menu','aria-label':'Menu',style:{marginRight:'8px'},onclick:()=>OWHome.openMenu()},icon('menu')),h('b',null,'Wall')),null),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},nowBox,grid,more));
+  let chip='for',gen=0,shown=0;const adTop=h('div',{class:'ad-host'});try{OWAds.banner(adTop,null);}catch(e){}const chipsEl=h('div',{class:'fd-chipwrap'}),nowBox=h('div',{class:'fd-now'});
+  const grid=h('div',{class:'ex-grid'}),more=h('div',{class:'ex-more'}),ex=h('div',{class:'exhibit'},h('div',{class:'pg-head wall'},h('div',{class:'wall-top'},h('div',{class:'brand'},h('button',{class:'ap-menu','aria-label':'Menu',style:{marginRight:'8px'},onclick:()=>OWHome.openMenu()},icon('menu')),h('b',null,'Wall')),null),creatorsStrip(),h('p',{class:'tag'},'See what people are building and doing.'),chipsEl),h('div',{class:'ex-body'},adTop,nowBox,grid,more));
   v.append(ex);let offset=0,done=false,busy=false,count=0,adPool=null,slots=0,nextAd=null;const PAGE=16;
   more.append(spinner());
   let foff=0,roomsDone=false,feedDone=false;
@@ -1085,6 +1085,7 @@ function route(){
   /* the old Wall, Rooms tab, communities, activities, forums, spaces and arena are hidden: the app is chat first */
   if(/^(welcome|discover|explore|communities|spaces|scheduled|battles?|battle\/.*|arena.*|c\/.*|forum.*|topic\/.*|inbox|chat\/.*|plans|ads|wallet)$/.test(hs)){history.replaceState(null,'','#/');App.route='';return OWHome.app();}
   if(hs==='')return OWHome.app();
+  if(hs==='wall')return wallView();
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs.startsWith('chat/'))return chatView(hs.slice(5).toLowerCase());
   if(hs==='scheduled')return Spaces.scheduledPage();
