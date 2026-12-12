@@ -1303,3 +1303,14 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 #view.full.ap-view,#view.full.st-view.st-start{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .rbtn.near{opacity:.6}.rbtn.near.on{opacity:1;box-shadow:inset 0 0 0 2px #1e9e5a}
 .ap-rec{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.ap-rec .ap-it{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 6px;color:inherit;text-align:left;font:600 15px var(--body)}
+/* landing follows the chosen theme */
+:root[data-theme="dark"] #view.full.lp-view{background:#0b0f1d;color:#f1f2f7;color-scheme:dark;--ink:#f1f2f7;--ink2:#b4b9cc;--paper:#0b0f1d;--paper2:#171c30;--line:rgba(241,242,247,.16)}
+:root[data-theme="dark"] .lp-view .lp-hero p,:root[data-theme="dark"] .lp-view .lp-lead,:root[data-theme="dark"] .lp-view .lp-step p{color:#b4b9cc}
+:root[data-theme="dark"] .lp-view .lp-hero small,:root[data-theme="dark"] .lp-view .lp-foot small{color:#8f95ab}
+:root[data-theme="dark"] .lp-nav nav button,:root[data-theme="dark"] .lp-link,:root[data-theme="dark"] .lp-foot a,:root[data-theme="dark"] .lp-foot button{color:#f1f2f7}
+:root[data-theme="dark"] .lp-pill{background:#f1f2f7;color:#0b0f1d!important}
+:root[data-theme="dark"] .lp-ghost{border-color:#f1f2f7;color:#f1f2f7}
+:root[data-theme="dark"] .lp-alt,:root[data-theme="dark"] .lp-step{background:#171c30}
+:root[data-theme="dark"] .lp-game,:root[data-theme="dark"] .lp-room,:root[data-theme="dark"] .lp-chips button{background:#171c30;border-color:#2a3050;color:#f1f2f7}
+:root[data-theme="dark"] .lp-foot{border-color:#2a3050}
+.lp-acts .dsc-ic{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center}

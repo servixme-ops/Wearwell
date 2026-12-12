@@ -20,7 +20,7 @@ const OWHome=(()=>{
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),
         h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-about')},'About'),h('button',{onclick:toTop('lp-how')},'How it works')),
-        h('div',{class:'lp-acts'},h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'),h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'))),
+        h('div',{class:'lp-acts'},themeButton('dsc-ic'),h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'),h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'))),
       sec('lp-hero',h('h1',null,'There’s someone out there you’d enjoy talking to.'),
         h('p',null,'Meet new people, discover shared interests, play together and enjoy conversations beyond your usual circle.'),
         h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE'),h('button',{class:'lp-ghost',onclick:toTop('lp-how')},'HOW IT WORKS')),
@@ -112,8 +112,8 @@ const OWHome=(()=>{
     first.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go1();}});
     const SUG=[['Meet someone new',null],['Talk about music','Music'],['Let’s talk about movies','Movies'],['Find someone who loves football','Football'],['Discuss fashion and style','Fashion'],['Talk about travel','Travel'],['Play a game together',null],['Ask an interesting question',null]];
     v.append(h('div',{class:'ap'},
-      h('div',{class:'ap-top'},h('button',{class:'ap-menu','aria-label':'Menu',onclick:menu},icon('menu')||'☰'),h('b',null,'OpenWalls'),h('span',{class:'grow'}),
-        h('button',{class:'ap-me','aria-label':'Profile',onclick:()=>go('#/me')},avatarEl(prof,'sm'))),
+      h('div',{class:'ap-top'},h('button',{class:'ap-menu','aria-label':'Menu',onclick:menu},icon('menu')||'☰'),h('b',null,'OpenWalls'),h('span',{class:'grow'}),themeButton('ap-menu'),
+        h('button',{class:'ap-me',style:{marginLeft:'8px'},'aria-label':'Profile',onclick:()=>go('#/me')},avatarEl(prof,'sm'))),
       h('div',{class:'ap-mid'},h('h1',null,'Who would you like to meet today?'),h('p',null,'Start a conversation, discover shared interests and enjoy meeting someone new.'),
         h('div',{class:'ap-sug'},SUG.map(([t,topic])=>h('button',{onclick:()=>meet(topic)},t)))),
       h('div',{class:'ap-comp'},h('div',{class:'ap-box'},first,h('button',{class:'ap-meet',onclick:go1},'Meet'))),
