@@ -1291,3 +1291,6 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .lp-view h1,.lp-view h2,.lp-view h3,.lp-view b,.lp-view p,.lp-view span,.lp-view small,.lp-view a,.lp-view button{color:inherit}
 .lp-view .lp-hero p,.lp-view .lp-lead,.lp-view .lp-step p{color:#4b5062}.lp-view .lp-big{color:#fff}.lp-view .lp-pill{color:#fff}.lp-view .lp-step span{color:#fff}.lp-view .lp-hero small,.lp-view .lp-foot small{color:#6b7084}
 #view.full.st-view{overflow:hidden}
+.fd-chipwrap{display:flex;flex-direction:column;gap:6px}.fd-chipwrap .fd-chips{margin:0}
+#nav{display:none!important}
+#view{padding-bottom:calc(24px + var(--sab))}
