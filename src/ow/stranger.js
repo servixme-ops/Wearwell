@@ -116,7 +116,7 @@ const OWStranger=(()=>{
       h('div',{class:'st-p'},s?h('span',{class:'st-fl flp2'},flag(s.them_country)):h('span',{class:'st-fl dim'}),s?h('b',null,cname(s.them_country)):null,s?h('button',{class:'st-rep',onclick:reportSheet},'Report'):null));
     let inp=null,sendBtn=null,skipBtn=null;
     const GL=[['mindmeld','Mind meld','\u{1F91D}'],['connect4','Connect 4','\u{1F534}'],['tictactoe','Tic-tac-toe','#'],['rps','Rock paper scissors','\u2702\uFE0F'],['wyr','Would you rather','\u2696\uFE0F'],['question','Question','\u2753'],['memory','Memory','\u{1F0CF}'],['wordduel','Word duel','\u{1F524}'],['drawit','Draw it','\u270F\uFE0F']];
-    const READY=['mindmeld','connect4','tictactoe','rps','wyr','question'];
+    const READY=['mindmeld','connect4','tictactoe','rps','wyr','question','memory','wordduel','drawit'];
     const gamesBar=h('div',{class:'st-games',style:{display:'none'}},GL.map(([k,n,ic])=>h('button',{class:READY.includes(k)?'':'soon',onclick:()=>startGame(k)},h('i',null,ic),h('span',null,n))));
     const gamesBtn=()=>{if(!S||S.ended)return;gamesBar.style.display=gamesBar.style.display==='none'?'flex':'none';};
     async function startGame(k){
@@ -166,6 +166,41 @@ const OWStranger=(()=>{
         else{const ta=h('input',{class:'st-gi',maxlength:'300',placeholder:my?'Waiting for them\u2026':'Your answer',disabled:!!my});const send=h('button',{class:'st-gb',disabled:!!my,onclick:()=>{if(ta.value.trim())move(g,{text:ta.value.trim()});}},'Answer');
           ta.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();send.onclick();}});body=[h('div',{class:'st-row'},ta,send)];}
         kids=[h('h4',null,'Question'),h('p',{class:'st-cl big'},st.q),...body];
+      }else if(g.type==='memory'){
+        const mc=me==='a'?1:2,sc=st.score;
+        const t=st.status==='play'?(st.turn===me?'Your turn. Flip two cards.':'Their turn.'):(sc[me]>sc[opp]?'You won!':sc[me]<sc[opp]?'They won.':'It’s a tie.');
+        kids=[h('h4',null,'Memory'),h('p',{class:'st-cl'},t+' You '+sc[me]+', them '+sc[opp]+'.'),h('div',{class:'st-mem'},st.cards.map((c,i)=>h('button',{class:c?(st.matched[i]?'ok '+(st.matched[i]===mc?'mine':'theirs'):'up'):'',disabled:!!c||st.status!=='play'||st.turn!==me,onclick:()=>move(g,{i})},c||'?'))),st.status!=='play'?again():null];
+      }else if(g.type==='wordduel'){
+        const rows=(arr,cls)=>h('div',{class:'st-wd '+cls},Array.from({length:6},(_,r)=>h('div',{class:'row'},Array.from({length:5},(_,c)=>{const x=arr[r];return h('i',{class:x?x.p[c]:''},x&&x.w?x.w[c].toUpperCase():'');}))));
+        const mine=st[me]||[],theirs=st[opp]||[],play=st.status==='play',solved=mine.some(x=>x.p==='ggggg'),left=6-mine.length;
+        let t;if(play)t=solved?'You got it! Waiting to see if they do.':left<=0?'Out of guesses. Waiting for them.':'Guess the 5 letter word. First to get it wins. '+left+' left.';else t=st.winner===me?'You won!':st.winner===opp?'They won first.':'Nobody got it.';
+        const kk=[h('h4',null,'Word duel'),h('p',{class:'st-cl'},t),rows(mine,'')];
+        if(play&&!solved&&left>0){const wi=h('input',{class:'st-gi',maxlength:'5',placeholder:'5 letters',autocapitalize:'off',autocomplete:'off'});const go=()=>{const w=wi.value.trim().toLowerCase();if(/^[a-z]{5}$/.test(w))move(g,{w});else toast('Use a 5 letter word');};wi.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();go();}});kk.push(h('div',{class:'st-row'},wi,h('button',{class:'st-gb',onclick:go},'Guess')));}
+        kk.push(h('p',{class:'st-cl sm'},'Their progress'),rows(theirs,'sm'));
+        if(!play)kk.splice(2,0,h('p',{class:'st-cl big'},'The word was '+String(st.word||'').toUpperCase()));
+        if(!play)kk.push(again('Next word'));
+        kids=kk;
+      }else if(g.type==='drawit'){
+        const amD=st.drawer===me,draw=st.status==='draw';
+        if(!e.cv){
+          const cv=h('canvas',{class:'st-cv',width:'300',height:'220'});e.cv=cv;e.ns=-1;e.col='#1d1a2b';cv.style.touchAction='none';
+          const cx=cv.getContext('2d');
+          e.stroke=s=>{if(!s||!Array.isArray(s.p)||!s.p.length)return;cx.strokeStyle=/^#[0-9a-f]{3,6}$/i.test(s.c)?s.c:'#000';cx.lineWidth=Math.min(12,+s.w||3);cx.lineCap=cx.lineJoin='round';cx.beginPath();s.p.forEach((p,i)=>{const x=(+p[0]||0)*cv.width/1000,y=(+p[1]||0)*cv.height/1000;if(i)cx.lineTo(x,y);else{cx.moveTo(x,y);if(s.p.length===1)cx.lineTo(x+.1,y);}});cx.stroke();};
+          e.redraw=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);(e.data.state.strokes||[]).forEach(e.stroke);e.ns=(e.data.state.strokes||[]).length;};
+          const pos=ev=>{const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(1000,Math.round((ev.clientX-r.left)/r.width*1000))),Math.max(0,Math.min(1000,Math.round((ev.clientY-r.top)/r.height*1000)))];};
+          cv.addEventListener('pointerdown',ev=>{const d=e.data;if(!d||d.state.drawer!==d.role||d.state.status!=='draw')return;ev.preventDefault();e.drawing=true;e.cur={c:e.col,w:3,p:[pos(ev)]};try{cv.setPointerCapture(ev.pointerId);}catch(x){}e.stroke(e.cur);});
+          cv.addEventListener('pointermove',ev=>{if(!e.drawing)return;const p=pos(ev),a=e.cur.p[e.cur.p.length-1];if(Math.abs(p[0]-a[0])+Math.abs(p[1]-a[1])<6||e.cur.p.length>=120)return;e.cur.p.push(p);e.stroke({c:e.cur.c,w:e.cur.w,p:[a,p]});});
+          const up=()=>{if(!e.drawing)return;e.drawing=false;const s=e.cur;e.cur=null;e.busy=true;move(e.data,{strokes:[s]}).finally(()=>{e.busy=false;e.ns=(e.data.state.strokes||[]).length;});};
+          cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+        }
+        if(!e.drawing&&!e.busy&&e.ns!==(st.strokes||[]).length)e.redraw();
+        let t;if(draw)t=amD?'Draw this: '+String(st.word).toUpperCase():'Guess what they are drawing.';else if(st.status==='won')t='Correct! It was '+String(st.word).toUpperCase()+'.';else t='Round over. It was '+String(st.word).toUpperCase()+'.';
+        const kk=[h('h4',null,'Draw it'),h('p',{class:'st-cl'},t+' You '+st.score[me]+', them '+st.score[opp]+'.'),e.cv];
+        if(draw&&amD){kk.push(h('div',{class:'st-pal'},['#1d1a2b','#e0452b','#2b7be0','#2ba24c','#e0a82b'].map(c=>h('button',{class:e.col===c?'on':'',style:{background:c},'aria-label':'Colour',onclick:()=>{e.col=c;paintGame(e);}})),h('button',{class:'st-gb',onclick:()=>move(g,{clear:true})},'Clear')));}
+        if(draw&&!amD){const gi=h('input',{class:'st-gi',maxlength:'40',placeholder:'Your guess',autocomplete:'off'});const go=()=>{const w=gi.value.trim();if(w){gi.value='';move(g,{guess:w});}};gi.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();go();}});kk.push(h('div',{class:'st-row'},gi,h('button',{class:'st-gb',onclick:go},'Guess')));}
+        if((st.guesses||[]).length)kk.push(h('div',{class:'st-gl'},st.guesses.map(x=>h('span',{class:x.r===me?'me':''},x.t))));
+        if(draw)kk.push(h('button',{class:'st-again',onclick:()=>move(g,{giveup:true})},'Skip this word'));else kk.push(again('Swap and play again'));
+        kids=kk;
       }
       el.replaceChildren(...kids.filter(Boolean));
     }
