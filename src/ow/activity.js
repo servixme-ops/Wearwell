@@ -117,8 +117,9 @@ const OWActivity=(()=>{
       const err=h('p',{class:'f-hint',style:{color:'#b3261e',minHeight:'18px'}}),save=h('button',{class:'btn primary block',type:'button'},E?'Save':'Add activity');
       const pollCfg=()=>{if(E&&!opts.value.trim())return null;const o=opts.value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,10);if(o.length<2)throw new Error('Add at least two options');return{options:o};};
       save.onclick=()=>guard(save,async()=>{err.textContent='';try{
-        await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():isWatch?watchCfg():null});
-        close();toast(E?'Saved':'Activity added','ok');done&&done();}catch(e){err.textContent=friendlyError(e);}});
+        const newId=await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():isWatch?watchCfg():null});
+        if(!E&&!when.value&&!ctx.community&&LIB[type]&&LIB[type].mode==='room'&&newId){try{await rpc('activity_start_inroom',{p_id:newId});}catch(e){}}
+        close();toast(E?'Saved':(LIB[type]&&LIB[type].mode==='room'&&!when.value?'Activity is live in your room':'Activity added'),'ok');done&&done();}catch(e){err.textContent=friendlyError(e);}});
       body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,isWatch?field(MUSIC.includes(E?E.type:type)?'Music':'Video',vid):null,isWatch?h('p',{class:'f-hint'},MUSIC.includes(E?E.type:type)?'Needs a Speaker item in your room.':'Needs a TV item in your room. The video plays in a TV window.'):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
     });
     if(existing)form(existing.type,existing);else pick();
