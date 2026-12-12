@@ -56,7 +56,7 @@ const OWStranger=(()=>{
       body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'People you meet only see your country. Nothing more precise.'),sel);});
     /* ---- start screen ---- */
     function drawStart(){
-      mode='start';
+      mode='start';v.classList.add('st-start');
       const age=h('input',{type:'checkbox',id:'st-age'});
       const chips=h('div',{class:'st-chips'});
       const dc=()=>chips.replaceChildren(...INTERESTS.map(k=>h('button',{type:'button',class:'st-chip'+(interests.includes(k)?' on':''),onclick:()=>{interests=interests.includes(k)?interests.filter(x=>x!==k):[...interests,k].slice(0,6);store.set('ow_interests',JSON.stringify(interests));dc();}},k)));dc();
@@ -83,13 +83,13 @@ const OWStranger=(()=>{
     }
     /* ---- searching ---- */
     async function search(){
-      mode='search';S=null;lastId=0;gver=0;G.clear();msgs=[];
+      mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-status'},'Looking for someone to talk to…')),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase())});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
     }
     function open(s){
-      S=s;mode='chat';lastId=0;gver=0;G.clear();msgs=[];
+      S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),h('div',{class:'st-msgs',id:'st-msgs'},
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));

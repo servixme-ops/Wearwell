@@ -83,6 +83,8 @@ const OWHome=(()=>{
   function openMenu(){
     closeD();const prof=Auth.profile||{};
     if(!Auth.user||Auth.guest){go('#/');return;}
+    const recent=h('div',{class:'ap-rec'},h('p',{class:'ap-none'},'Loading...'));
+    Store.conversations().then(cs=>{cs=(cs||[]).slice(0,8);recent.replaceChildren(...(cs.length?cs.map(c=>h('button',{class:'ap-it',onclick:()=>{closeD();go('#/chat/'+c.username);}},avatarEl(c,'sm'),h('span',{class:'grow'},'@'+c.username),c.unread?h('i',{class:'badge on'},String(c.unread)):null)):[h('p',{class:'ap-none'},'Chats with other signed-in people show here. Chats with strangers are never stored.')]));}).catch(()=>recent.replaceChildren(h('p',{class:'ap-none'},'Could not load chats.')));
     drawer=h('div',{class:'ap-ov',onclick:e=>{if(e.target===drawer)closeD();}},h('aside',{class:'ap-dr'},
       h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
       item('plus','New chat',()=>meet()),
@@ -90,7 +92,7 @@ const OWHome=(()=>{
       item('room','Rooms',roomsSheet),
       item('plus','Create',()=>create()),
       item('user','Profile',()=>go('#/me')),
-      h('div',{class:'ap-sec'},'Recent'),h('p',{class:'ap-none'},'Conversations with strangers are not stored, so nothing shows here yet.'),
+      h('div',{class:'ap-sec'},'Recent'),recent,
       h('div',{class:'ap-sp'}),
       item('sliders','Settings',()=>settingsSheet()),
       item('lock','Help and safety',()=>safetySheet()),

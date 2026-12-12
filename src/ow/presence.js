@@ -25,12 +25,13 @@ P.liveSync=function(){
   this.liveSelect();this.liveCount();
 };
 /* everyone present is known, but only the owner and the people nearest to me are drawn */
+P.setNearPeople=function(on){const L=this.live;try{localStorage.setItem('ow_near',on?'1':'0');}catch(e){}if(L){L.nearOff=!on;this.liveSelect();}return on;};
 P.liveSelect=function(){
-  const L=this.live;if(!L)return;const me=this.me&&this.walkOn?this.me:{x:0,z:0};
+  const L=this.live;if(!L)return;try{if(L.nearOff===undefined)L.nearOff=localStorage.getItem('ow_near')==='0';}catch(e){}const me=this.me&&this.walkOn?this.me:{x:0,z:0};
   const d=u=>{const p=L.pos[u];return p?Math.hypot(p.x-me.x,p.z-me.z)*(L.remote.has(u)?.8:1):99;};
   const ids=[...L.roster.keys()];let want=[];
   if(L.roster.has(L.ownerId))want.push(L.ownerId);
-  ids.filter(u=>u!==L.ownerId).sort((a,b)=>d(a)-d(b)).forEach(u=>{if(want.length<MAXR)want.push(u);});
+  if(!L.nearOff)ids.filter(u=>u!==L.ownerId).sort((a,b)=>d(a)-d(b)).forEach(u=>{if(want.length<MAXR)want.push(u);});
   const set=new Set(want);
   [...L.remote.keys()].forEach(u=>{const m=L.roster.get(u);if(!set.has(u)||!m||L.remote.get(u).key!==JSON.stringify(m.cfg||{}))this.liveDrop(u);});
   want.forEach(u=>{if(!L.remote.has(u)){const m=L.roster.get(u);if(m)this.liveAdd(m,JSON.stringify(m.cfg||{}));}});
