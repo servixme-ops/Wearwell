@@ -34,7 +34,7 @@ const roomUrl=u=>CFG.pretty?CFG.site+'r/'+u:CFG.site+'#/@'+u;
 const ytId=u=>{try{const x=new URL(u);if(/youtu\.be$/.test(x.hostname))return x.pathname.slice(1);if(/youtube\.com$/.test(x.hostname)){if(x.searchParams.get('v'))return x.searchParams.get('v');const m=x.pathname.match(/\/(embed|shorts)\/([\w-]+)/);if(m)return m[2];}}catch(e){}return null;};
 const go=hash=>{if(location.hash===hash)route();else location.hash=hash;};
 /* every page gets a brand new #view element: a slow page that finishes loading after you have moved on writes into the old, removed element, so two pages can never end up joined together */
-function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(v);v.classList.toggle('full',!!full);[...v.classList].forEach(c=>{if(/^(sp-|pt-|intro-|ar-|bt-|ui-|lp-|ap-|st-)/.test(c))v.classList.remove(c);}); /* nothing from the previous page (a Talk and paint space, an intro, a painting end page) may stay on the new one */v.scrollTop=0;v.replaceChildren();$nav().classList.toggle('hide',!!full);return v;}
+function setView(full){const old=$view(),v=old.cloneNode(false);old.replaceWith(v);v.classList.toggle('full',!!full);[...v.classList].forEach(c=>{if(/^(sp-|pt-|intro-|ar-|bt-|ui-|lp-|ap-|st-)/.test(c))v.classList.remove(c);}); /* nothing from the previous page (a Chat and paint space, an intro, a painting end page) may stay on the new one */v.scrollTop=0;v.replaceChildren();$nav().classList.toggle('hide',!!full);return v;}
 function teardown(){if(App.teardown){try{App.teardown();}catch(e){}App.teardown=null;}}
 
 /* ---------- navigation ---------- */
@@ -327,7 +327,7 @@ async function soloView(){
 async function gistView(){
   const v=setView(false);drawNav('discover');const FL=await appFlags();
   const ps=FL.sip_paint===false?null:Spaces.paintSection({solo:false});
-  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/discover')},icon('back')),h('div',{class:'brand'},h('b',null,'Talk and paint'))),themeButton('dsc-ic')),h('p',{class:'tag'},'Host a session or join one to paint with friends.'),h('div',{class:'dsc-main'},ps||empty('Talk and paint is paused','Please check back soon.'))));
+  v.append(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/discover')},icon('back')),h('div',{class:'brand'},h('b',null,'Chat and paint'))),themeButton('dsc-ic')),h('p',{class:'tag'},'Host a session or join one to paint with friends.'),h('div',{class:'dsc-main'},ps||empty('Chat and paint is paused','Please check back soon.'))));
 }
 /* ---------- ME ---------- */
 function interestSheet(room,done){
@@ -400,7 +400,7 @@ function artworksHub(){
   sheet('Artworks',(body,close)=>{
     const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(fn,200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
     body.append(h('div',{class:'list'},
-      row('palette','My artworks','Paintings from Talk and paint',()=>OWPaint.myArtworks()),
+      row('palette','My artworks','Paintings from Chat and paint',()=>OWPaint.myArtworks()),
       row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
       row('brush','Photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
   });
@@ -434,7 +434,7 @@ function followSheet(uid,kind){
 function activeSpaces(uid,close){
   const box=h('div',{class:'list',style:{margin:'12px 0 0',display:'none'}});
   sb.rpc('ow_user_spaces',{p_user:uid}).then(r=>{const xs=(r.data||[]);if(!xs.length)return;box.style.display='';
-    box.replaceChildren(h('div',{class:'f-label',style:{padding:'0 4px 6px'}},'Active spaces'),...xs.map(x=>h('button',{onclick:()=>{close&&close();go('#/space/'+x.id);}},icon(x.visibility==='private'?'lock':'mic'),h('span',{class:'grow'},x.title,h('small',{style:{display:'block',opacity:.65,fontWeight:600,fontSize:'11px'}},(x.solo?'Solo':x.visibility==='private'?'Private':'Public')+' · '+(x.category==='sipandpaint'?'Talk and paint':'Space'))),h('b',null,x.status==='live'?'Live now':'Soon'))));}).catch(()=>{});
+    box.replaceChildren(h('div',{class:'f-label',style:{padding:'0 4px 6px'}},'Active spaces'),...xs.map(x=>h('button',{onclick:()=>{close&&close();go('#/space/'+x.id);}},icon(x.visibility==='private'?'lock':'mic'),h('span',{class:'grow'},x.title,h('small',{style:{display:'block',opacity:.65,fontWeight:600,fontSize:'11px'}},(x.solo?'Solo':x.visibility==='private'?'Private':'Public')+' · '+(x.category==='sipandpaint'?'Chat and paint':'Space'))),h('b',null,x.status==='live'?'Live now':'Soon'))));}).catch(()=>{});
   return box;
 }
 function photoSheet(R,name,hasMe){
@@ -499,7 +499,7 @@ function featPicker(current,done){
   sheet('Choose paintings',async(body,close)=>{
     body.append(spinner());
     let r;try{r=await sb.from('paint_artworks').select('id,image_path,title').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);}catch(e){r={error:e};}
-    if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No paintings yet','Finish a Talk and paint painting and save it, then choose it here.'));return;}
+    if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No paintings yet','Finish a Chat and paint painting and save it, then choose it here.'));return;}
     const sel=[...current];const g=h('div',{class:'pt-gg'}),cnt=h('p',{class:'f-hint',style:{margin:'0 0 8px'}});
     const paint=()=>{cnt.textContent=sel.length+' of 2 chosen';g.replaceChildren(...r.data.map(a=>{const on=sel.indexOf(a.image_path)>=0;return h('button',{class:'pt-gc ft-pick'+(on?' on':''),style:{padding:0},'aria-label':a.title||'Painting',onclick:()=>{const k=sel.indexOf(a.image_path);if(k>=0)sel.splice(k,1);else if(sel.length>=2){toast('You can pick up to 2','err');return;}else sel.push(a.image_path);paint();}},h('img',{src:publicUrl('room-images',a.image_path),alt:'',loading:'lazy'}),on?h('i',{class:'ft-n'},String(sel.indexOf(a.image_path)+1)):null);}));};paint();
     body.replaceChildren(cnt,g,h('button',{class:'btn primary block',style:{marginTop:'12px'},onclick:()=>{close();done(sel);}},'Done'));
@@ -660,7 +660,7 @@ async function editorView(cslug){
         close();R.addDecor(def.id,{image_path:up.path,width:+w.toFixed(3),height:+hh.toFixed(3)});});return;}
     close();R.addDecor(def.id);
   }
-  /* only paintings made in Talk and paint can hang on a wall */
+  /* only paintings made in Chat and paint can hang on a wall */
   /* posters: upload any picture from the phone and hang it as a poster (or swap the picture on one already hung) */
   async function posterUpload(swapId,type){
     const f=await pickPhoto({title:'Use this image as a poster?',text:'It will be shown on your wall to everyone who visits your room.',ok:'Use it'});if(!f)return;
@@ -673,7 +673,7 @@ async function editorView(cslug){
     sheet(swapId?'Choose another painting':'Hang a painting',async(body,close)=>{
       body.append(spinner());
       let r;try{r=await sb.from('paint_artworks').select('id,image_path,title,space_title,created_at').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);}catch(e){r={error:e};}
-      if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No paintings yet','Join a Talk and paint session, finish a painting and save it. Then you can hang it here.'),h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>{close();go('#/discover');}},'Go to Talk and paint'));return;}
+      if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No paintings yet','Join a Chat and paint session, finish a painting and save it. Then you can hang it here.'),h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>{close();go('#/discover');}},'Go to Chat and paint'));return;}
       const hang=a=>{const im=new Image();im.onload=()=>{const asp=(im.naturalWidth||4)/(im.naturalHeight||5),hh=+Math.sqrt(.63/asp).toFixed(3),w=+(hh*asp).toFixed(3);close();
           if(swapId)R.update(swapId,{image_path:a.image_path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined})});else R.addDecor('artwork',{image_path:a.image_path,width:w,height:hh,props:{art:true}});};
         im.onerror=()=>toast('Could not load that painting','err');im.src=publicUrl('room-images',a.image_path);};
@@ -1022,7 +1022,7 @@ function introBuild(){
      art:`${[[22,18,C.v],[74,18,C.c],[126,18,C.s],[22,70,C.m],[74,70,C.b],[126,70,C.k]].map(([x,y,c])=>`<rect x="${x}" y="${y}" width="52" height="46" rx="10" fill="${c}"/><circle cx="${x+26}" cy="${y+23}" r="10" fill="#fff" opacity=".85"/>`).join('')}<rect x="22" y="124" width="156" height="10" rx="5" fill="${C.i}" opacity=".15"/>`},
     {t:'Room vs Room',d:'Two rooms side by side on one screen. The hosts talk, the audience chats and votes for the room they love most.',
      art:`<rect x="10" y="16" width="86" height="118" rx="8" fill="${C.v}"/><rect x="104" y="16" width="86" height="118" rx="8" fill="${C.c}"/><rect x="24" y="36" width="58" height="40" rx="3" fill="#fff" opacity=".85"/><rect x="118" y="36" width="58" height="40" rx="3" fill="#fff" opacity=".85"/><circle cx="100" cy="75" r="17" fill="${C.s}"/><text x="100" y="81" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="16" fill="${C.i}">VS</text><rect x="26" y="100" width="54" height="10" rx="5" fill="#fff"/><rect x="120" y="100" width="54" height="10" rx="5" fill="#fff"/>`},
-    {t:'Live Spaces and Talk and paint',d:'Host a Talk and paint session and paint the same picture with friends in real time. Join from Discover and see who is on right now.',
+    {t:'Live Spaces and Chat and paint',d:'Host a Chat and paint session and paint the same picture with friends in real time. Join from Discover and see who is on right now.',
      art:`<rect x="14" y="16" width="172" height="118" rx="10" fill="${C.i}"/><circle cx="100" cy="52" r="20" fill="${C.v}"/><rect x="94" y="38" width="12" height="22" rx="6" fill="#fff"/><path d="M86 56a14 14 0 0 0 28 0" stroke="#fff" stroke-width="3" fill="none"/>${[0,1,2,3].map(n=>av(40+n*40,128,[C.c,C.m,C.s,C.k][n],10)).join('')}`},
     {t:'Turn your photo into Afrocentric Retro-Pop Art',d:'Upload a photo and watch it become a bold Afrocentric Retro-Pop artwork. Then hang it on your wall.',
      art:`<rect x="14" y="16" width="86" height="108" rx="8" fill="#fffdf8" stroke="${C.i}" stroke-width="4"/><circle cx="57" cy="52" r="14" fill="#f2c9a0"/><path d="M30 118c4-26 20-32 27-32s23 6 27 32z" fill="${C.v}"/><path d="M108 70h22m-8-8l8 8-8 8" stroke="${C.i}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="138" y="30" width="50" height="80" rx="6" fill="${C.c}"/><circle cx="163" cy="62" r="14" fill="${C.s}"/><path d="M142 106c3-20 14-26 21-26s18 6 21 26z" fill="${C.m}"/><circle cx="148" cy="44" r="3" fill="${C.i}"/><circle cx="178" cy="44" r="3" fill="${C.i}"/>`},
@@ -1053,7 +1053,7 @@ function introBuild(){
       h('button',{class:'btn block',onclick:()=>{introDone();authSheet('signin');}},'Sign in'))));
   show(0);restart();
 }
-/* a Talk and paint studio you tap away from is parked, not closed: it keeps running behind the other pages and you land back exactly where you were */
+/* a Chat and paint studio you tap away from is parked, not closed: it keeps running behind the other pages and you land back exactly where you were */
 function killParked(){const P=App.parked;if(!P)return;App.parked=null;try{P.teardown&&P.teardown();}catch(e){}try{P.view.remove();}catch(e){}document.querySelectorAll('.sp-park').forEach(e=>e.remove());}
 function parkPill(){
   document.querySelectorAll('.sp-park').forEach(e=>e.remove());const P=App.parked;if(!P)return;
