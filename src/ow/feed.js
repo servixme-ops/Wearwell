@@ -135,14 +135,14 @@ const OWFeed=(()=>{
     const tile=(it,to)=>{const c=img(it.cover||it.image),hue=[...String(it.title||'x')].reduce((a,x)=>a+x.charCodeAt(0),0)%360;
       return h('button',{class:'pub-t',onclick:()=>go(to)},h('span',{class:'pub-i',style:{background:c?'#000 center/cover no-repeat url("'+c+'")':'linear-gradient(145deg,hsl('+hue+' 60% 40%),hsl('+(hue+60)+' 60% 28%))'}}),h('b',null,it.title||'Untitled'),h('i',null,'\u2665 '+cnt(it.likes)+' \u00b7 '+cnt(it.comments||it.replies||0)+' comments'));};
     const draw=()=>{
-      tabs.replaceChildren(...[['lists','Lists'],['art','Artwork'],['topics','Discussions']].map(([k,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{tab=k;draw();}},l+(D?' '+(D[k]||[]).length:''))));
+      tabs.replaceChildren(...[['lists','Lists'],['art','Artwork'],['topics','Discussions'],['saved','Saved']].map(([k,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{tab=k;draw();}},l+(D?' '+(D[k]||[]).length:''))));
       if(!D){body.replaceChildren(spinner());return;}
       const xs=D[tab]||[];
-      const add=tab==='lists'?h('button',{class:'btn small coral',onclick:()=>listForm()},'Create a list'):tab==='art'?h('button',{class:'btn small coral',onclick:()=>artForm()},'Publish artwork'):h('button',{class:'btn small coral',onclick:()=>OWForum.newTopic(null)},'Start a discussion');
-      body.replaceChildren(xs.length?h('div',{class:'pub-grid'},xs.map(x=>tile(x,tab==='lists'?'#/list/'+x.id:tab==='art'?'#/art/'+x.id:'#/topic/'+x.id))):h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},tab==='lists'?'No lists published yet.':tab==='art'?'No artwork published yet.':'No discussions started yet.'),add);};
+      const add=tab==='saved'?null:tab==='lists'?h('button',{class:'btn small coral',onclick:()=>listForm()},'Create a list'):tab==='art'?h('button',{class:'btn small coral',onclick:()=>artForm()},'Publish artwork'):h('button',{class:'btn small coral',onclick:()=>OWForum.newTopic(null)},'Start a discussion');
+      body.replaceChildren(xs.length?h('div',{class:'pub-grid'},xs.map(x=>tile(x,tab==='saved'?(x.kind==='list'?'#/list/':'#/art/')+x.id:tab==='lists'?'#/list/'+x.id:tab==='art'?'#/art/'+x.id:'#/topic/'+x.id))):h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},tab==='saved'?'Nothing saved yet. Tap the star on a list or artwork to keep it here.':tab==='lists'?'No lists published yet.':tab==='art'?'No artwork published yet.':'No discussions started yet.'),add);};
     box.append(h('h2',{class:'sec',style:{margin:'18px 0 8px'}},'Published'),tabs,body);draw();
-    (async()=>{try{const r=await rpc('my_published');D={lists:r.lists||[],art:r.art||[],topics:[]};
-      try{const t=await rpc('forum_user_topics',{p_user:Auth.user.id,p_limit:40});D.topics=(t&&t.topics||[]).map(x=>({id:x.id,title:x.title,likes:0,comments:x.replies||x.reply_count||0}));}catch(e){}}catch(e){D={lists:[],art:[],topics:[]};}
+    (async()=>{try{const r=await rpc('my_published');D={lists:r.lists||[],art:r.art||[],topics:[],saved:[]};try{D.saved=(await rpc('feed_items',{p_filter:'saved',p_limit:40,p_offset:0}))||[];}catch(e){}
+      try{const t=await rpc('forum_user_topics',{p_user:Auth.user.id,p_limit:40});D.topics=(t&&t.topics||[]).map(x=>({id:x.id,title:x.title,likes:0,comments:x.replies||x.reply_count||0}));}catch(e){}}catch(e){D={lists:[],art:[],topics:[],saved:[]};}
       if(box.isConnected)draw();})();
     return box;
   }

@@ -46,7 +46,7 @@ const PWA={
   init(){
     if('serviceWorker' in navigator&&location.protocol!=='file:'){/* a new version updates itself quietly: no banner. The page reloads when the person leaves the app, or at a calm moment (not while typing, in a stranger chat or a sheet). */
       let pending=false;
-      const busy=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)||!!document.querySelector('.st-view,.sheet-ov,.paint-ov,.ap-ov');};
+      const busy=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)||!!document.querySelector('.st-view,.dw-view,.sheet-ov,.paint-ov,.ap-ov');};
       const again=force=>{if(!pending)return;if(force||!busy()){pending=false;try{location.reload();}catch(e){}}};
       navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='upd')return;pending=true;setTimeout(()=>again(false),1500);});
       document.addEventListener('visibilitychange',()=>{if(document.hidden)again(true);});

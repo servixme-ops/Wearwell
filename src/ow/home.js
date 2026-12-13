@@ -34,7 +34,7 @@ const OWHome=(()=>{
         h('p',{class:'lp-ask'},'Anything you\u2019re into? (optional)'),
         h('div',{class:'lp-chips'},TOPICS.map(t=>{const b=h('button',{class:picked.includes(t)?'on':'',onclick:()=>{const i=picked.indexOf(t);if(i>=0)picked.splice(i,1);else if(picked.length<6)picked.push(t);b.classList.toggle('on',picked.includes(t));try{localStorage.setItem('ow_interests',JSON.stringify(picked));}catch(e){}}},t);return b;})),
         nearRow(),
-        h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE')),metLink(),
+        h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>meet()},'MEET SOMEONE')),metLink(),h('button',{class:'lp-draw',onclick:()=>go('#/draw')},h('span',{class:'lp-draw-i'},'\u270E'),h('span',null,h('b',null,'Don\u2019t feel like chatting?'),h('i',null,'Draw with someone instead'))),
         lpLine(),OWGlobe.create({size:320,light:true,label:c=>OWStranger.flag(c)+' '+OWStranger.cname(c)}),
         h('small',null,'No sign-up needed. You must be 18 or older.')),
       chatted?null:how(),
