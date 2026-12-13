@@ -55,7 +55,7 @@ class OWRoom{
   /* ----- lights ----- */
   lights(){
     this.hemi=new THREE.HemisphereLight(0xfff1de,0x7a5a46,.85);this.sun=new THREE.DirectionalLight(0xfff0d6,.75);
-    this.sun.castShadow=true;const s=this.low?1024:2048;this.sun.shadow.mapSize.set(s,s);this.sun.shadow.bias=-.0006;this.sun.shadow.radius=3;
+    this.sun.castShadow=true;const s=this.low?1024:2048;this.sun.shadow.mapSize.set(s,s);this.sun.shadow.bias=-.0018;this.sun.shadow.normalBias=.035;this.sun.shadow.radius=3;
     this.pend=new THREE.PointLight(0xffd9a0,.55,12,1.6);this.scene.add(this.hemi,this.sun,this.sun.target,this.pend);
   }
   /* ----- room shell: walls, floor, ceiling, window, door ----- */
@@ -266,7 +266,7 @@ class OWRoom{
   loop(){
     if(!this.alive)return;requestAnimationFrame(this.loop);if(this.paused)return;const now=performance.now();if(this.fpsCap&&now-(this.tl||0)<this.fpsCap-3)return;this.tl=now;const dt=Math.min(.05,(now-(this.t0||now))/1000);this.t0=now;if(this.walkTick)this.walkTick(dt);
     if(this.camT&&(!this.walkOn||this.wTarget)){const c=this.camT;c.t=Math.min(1,c.t+.06);const k=c.t*c.t*(3-2*c.t);this.setCam(this.az+(c.az-this.az)*(k>.99?1:.16),this.el+(c.el-this.el)*.16,this.dist+(c.dist-this.dist)*.16);if(Math.abs(c.az-this.az)<.004&&Math.abs(c.el-this.el)<.004&&Math.abs(c.dist-this.dist)<.02){this.setCam(c.az,c.el,c.dist);this.camT=null;}}
-    if(this.dirty){this.dirty=false;if(this.shadowDirty){this.r.shadowMap.needsUpdate=true;this.shadowDirty=false;}this.r.render(this.scene,this.cam);}
+    if(this.dirty){this.dirty=false;if(this.shadowDirty&&now-(this.shT||0)<=90)this.dirty=true;if(this.shadowDirty&&now-(this.shT||0)>90){this.r.shadowMap.needsUpdate=true;this.shadowDirty=false;this.shT=now;}this.r.render(this.scene,this.cam);}
   }
   destroy(){this.alive=false;if(this._vis)document.removeEventListener('visibilitychange',this._vis);if(this.ro)this.ro.disconnect();this.clearItems();this.shell.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.r.dispose();try{this.r.forceContextLoss();}catch(e){}this.canvas.remove();}
 }
