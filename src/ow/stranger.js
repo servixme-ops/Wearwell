@@ -54,11 +54,16 @@ const OWStranger=(()=>{
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
     /* ---- end-to-end encryption: ECDH P-256 key agreement, AES-GCM messages. The private key never leaves this device. ---- */
     const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t);},unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-    let X=null,nText=0,lastTyp=0;const typEl=h('span',{class:'st-typ'});const plain=[];
+    let X=null,nText=0,lastTyp=0;const msgEls=new Map(),REACT=['\u2764\uFE0F','\u{1F44D}','\u{1F602}','\u{1F62E}','\u{1F525}'];
+    function reactPicker(id,el){
+      const old=document.querySelector('.st-rpick');if(old)old.remove();if(!S||S.ended)return;
+      const pk=h('div',{class:'st-rpick'},REACT.map(e=>h('button',{type:'button',onclick:ev=>{ev.stopPropagation();pk.remove();rpc('st_send',{p_session:S.id,p_kind:'react',p_body:id+'|'+e}).then(()=>poll()).catch(x=>toast(friendlyError(x),'err'));}},e)));
+      el.append(pk);setTimeout(()=>{const c=ev=>{if(!pk.contains(ev.target)){pk.remove();document.removeEventListener('click',c,true);}};document.addEventListener('click',c,true);},0);
+    }const typEl=h('span',{class:'st-typ'});const plain=[];
     const lockChip=h('button',{type:'button',class:'st-lock wait',onclick:()=>lockSheet()},'\u{1F512} Securing\u2026');
     function lockUI(){const st=X?X.state:'wait';lockChip.className='st-lock '+st;lockChip.textContent=st==='on'?'\u{1F512} Encrypted':st==='off'?'Not encrypted':'\u{1F512} Securing\u2026';}
     async function secure(s){
-      const x={state:'wait',peer:null,aes:null,code:'',sid:s.id};x.ready=new Promise(r=>{x.res=r;});X=x;plain.length=0;nText=0;lockUI();
+      const x={state:'wait',peer:null,aes:null,code:'',sid:s.id};x.ready=new Promise(r=>{x.res=r;});X=x;plain.length=0;nText=0;msgEls.clear();lockUI();
       if(!(window.crypto&&crypto.subtle)){x.state='off';x.res();lockUI();return;}
       try{
         const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
@@ -273,7 +278,8 @@ const OWStranger=(()=>{
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;
       list.forEach(m=>{lastId=Math.max(lastId,m.id);
         if(m.kind==='text'){if(m.mine)sentOne=true;else gotOne=true;if(sentOne&&gotOne){try{localStorage.setItem('ow_chatted','1');}catch(e){}}}
-        if(m.kind==='text'){nText++;const el=h('div',{class:'st-m '+(m.mine?'me':'them')},m.nonce?'\u2026':m.body);const sl={me:!!m.mine,t:m.nonce?'':m.body};plain.push(sl);if(plain.length>40)plain.shift();if(m.nonce)openText(m).then(t=>{el.textContent=t;sl.t=t;});box.append(el);}
+        if(m.kind==='text'){nText++;const tx=h('span',{class:'tx'},m.nonce?'\u2026':m.body),el=h('div',{class:'st-m '+(m.mine?'me':'them')},tx);msgEls.set(m.id,el);el.addEventListener('click',()=>reactPicker(m.id,el));const sl={me:!!m.mine,t:m.nonce?'':m.body};plain.push(sl);if(plain.length>40)plain.shift();if(m.nonce)openText(m).then(t=>{tx.textContent=t;sl.t=t;});box.append(el);}
+        else if(m.kind==='react'){const pr=String(m.body).split('|'),t=msgEls.get(+pr[0]);if(t&&REACT.includes(pr[1])){let r=t.querySelector('.st-rx');if(!r){r=h('span',{class:'st-rx'});t.append(r);}r.textContent+=pr[1];}}
         else if(m.kind==='game')box.append(gameSlot(m.body));
         else if(m.kind==='room')box.append(roomCard(m));
         else if(m.kind==='system')box.append(h('div',{class:'st-note'},m.body));});
@@ -290,7 +296,7 @@ const OWStranger=(()=>{
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
           if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
           typEl.textContent=(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended)?'typing\u2026':'';
-          const gs=await rpc('st_games_since',{p_session:S.id,p_ver:gver});gs.forEach(g=>{gver=Math.max(gver,g.ver);setGame(g);});
+          const miss=[...G.values()].some(e=>!e.data);const gs=await rpc('st_games_since',{p_session:S.id,p_ver:miss?0:gver});gs.forEach(g=>{gver=Math.max(gver,g.ver);setGame(g);});
           const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
       }catch(e){}
