@@ -915,7 +915,7 @@ async function trackJob(job){
     await new Promise(z=>setTimeout(z,i<5?4000:6000));
     let q;try{q=await sb.from('photo_artworks').select('status,error').eq('id',job).maybeSingle();}catch(e){continue;}
     const r=q&&q.data;if(!r){break;}
-    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready.','ok');paPing();break;}
+    if(r.status==='done'){paTold.add(job);toast('Your photo artwork is ready.','ok');try{sb.rpc('photo_art_seen_done');}catch(e){}paPing();break;}
     if(r.status==='failed'){paTold.add(job);try{sb.rpc('photo_art_seen_failed');}catch(e){}toast(r.error||'We could not paint that photo.','err');paPing();break;}
   }
   paTrack.delete(job);
@@ -930,7 +930,7 @@ async function photoArtCheck(){
   const failed=rows.filter(r=>r.status==='failed'&&!r.seen);
   if(failed.length){try{sb.rpc('photo_art_seen_failed');}catch(e){}}
   const fresh=rows.filter(r=>r.status!=='working'&&!r.seen&&!paTold.has(r.id)&&(r.status!=='failed'||Date.now()-new Date(r.created_at).getTime()<30*60000));
-  if(fresh.length){fresh.forEach(r=>paTold.add(r.id));const ok=fresh.filter(r=>r.status==='done').length;
+  if(fresh.length){fresh.forEach(r=>paTold.add(r.id));try{sb.rpc('photo_art_seen_done');}catch(e){}const ok=fresh.filter(r=>r.status==='done').length;
     toast(ok?(ok>1?ok+' photo artworks are ready.':'Your photo artwork is ready.')+' Open your studio to paint it.':(fresh[0].error||'We could not paint that photo.'),ok?'ok':'err');}
 }
 /* progress and finished pictures shown inside the studio, so the host can paint a photo artwork on the canvas from there */
