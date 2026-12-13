@@ -46,7 +46,7 @@ function open(){
         const blob=await prepare(f,1024);
         let r;try{r=await sb.functions.invoke('portrait-art',{body:blob});}catch(e){r={error:e};}
         let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
-        if(d&&d.payment_required){toast('Your wallet balance is too low. Top up first.','err');intro();try{OWPlans.walletSheet();}catch(e){}return;}
+        if(d&&(d.payment_required||d.limit)){toast('You have used today\u2019s free picture. Come back tomorrow for another one.','err');intro();return;}
         if(d&&d.error)throw new Error(d.error);
         if(!d||!d.job)throw new Error('Could not start your portrait. Try again.');
         poll(d.job);
@@ -56,10 +56,11 @@ function open(){
     async function choose(){
       if(choosing)return;choosing=true;
       try{
-        const [p,fc]=await Promise.all([price(),freeCount()]);
-        const msg=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(p)+', taken from your wallet. If the portrait cannot be made, the money goes back to your wallet.';
+        const fc=await freeCount();
+        if(!fc){toast('You have used today\u2019s free picture. Come back tomorrow for another one.','err');return;}
+        const msg='This is your free picture for today. You get one free picture a day.';
         /* the person picks the photo, sees it, and confirms it together with the fee in one box */
-        const f=await pickPhoto({title:'Use this photo?',text:msg,ok:fc?'Make my portrait':'Pay '+naira(p)});
+        const f=await pickPhoto({title:'Use this photo?',text:msg,ok:'Make my portrait'});
         if(!f)return;
         closeDialogs();
         await start(f);
