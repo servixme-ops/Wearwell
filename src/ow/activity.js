@@ -107,10 +107,21 @@ const OWActivity=(()=>{
       const when=h('input',{type:'datetime-local',value:E&&E.scheduled_start?new Date(new Date(E.scheduled_start).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):''});
       const tb=h('button',{class:'btn small',type:'button'},E&&E.thumb?'Change thumbnail':'Add a thumbnail');tb.onclick=()=>guard(tb,async()=>{const f=await pickFile('image/jpeg,image/png,image/webp');if(!f)return;const r=await Store.uploadPicture(f);thumb=r.path;tb.textContent='Thumbnail added';});
       const isTrivia=(E?E.type:type)==='trivia';
-      const qs=h('textarea',{rows:'7',maxlength:'3000',placeholder:'One question per line:\nCapital of Nigeria? | Lagos | Abuja | Kano | 2\n(the last number is the right answer, 2 to 4 answers each, up to 15 questions)'},((E&&E.config&&E.config.questions)||[]).map(q=>[q.q].concat(q.o,[q.a+1]).join(' | ')).join('\n'));
-      const triviaCfg=()=>{if(E&&!qs.value.trim())return null;const out=[];for(const ln of qs.value.split('\n')){if(!ln.trim())continue;const p=ln.split('|').map(x=>x.trim());const ans=parseInt(p.pop(),10);const q=p.shift(),o=p.filter(Boolean).slice(0,4).map(x=>x.slice(0,60));
-        if(!q||o.length<2||!(ans>=1&&ans<=o.length))throw new Error('Check this line: '+ln.slice(0,40));out.push({q:q.slice(0,140),o,a:ans-1});}
-        if(!out.length)throw new Error('Add at least one question');return{questions:out.slice(0,15)};};
+      const SAMPLE=[['Which planet is closest to the sun?','Mercury','Venus','Earth','Mars'],['How many legs does a spider have?','6','8','10','12'],['Which animal is the tallest?','Elephant','Giraffe','Horse','Bear']];
+      let Qs=((E&&E.config&&E.config.questions)||[]).map(q=>({q:q.q,o:q.o.slice(),a:q.a}));if(!Qs.length)Qs=[{q:'',o:['','']  ,a:0}];
+      const qb=h('div',{class:'tq-list'});
+      const drawQ=()=>{qb.replaceChildren(...[...Qs.map((Q,qi)=>{const sm=SAMPLE[qi%SAMPLE.length];
+        const qi_=h('input',{type:'text',maxlength:'140',placeholder:'e.g. '+sm[0],value:Q.q,oninput:e=>{Q.q=e.target.value;}});
+        const rows=Q.o.map((o,oi)=>h('label',{class:'tq-a'+(Q.a===oi?' ok':'')},h('input',{type:'radio',name:'tq'+qi,checked:Q.a===oi,onchange:()=>{Q.a=oi;drawQ();}}),h('input',{type:'text',maxlength:'60',placeholder:(oi===0?'e.g. ':'')+(sm[oi+1]||'Another answer'),value:o,oninput:e=>{Q.o[oi]=e.target.value;}}),Q.o.length>2?h('button',{type:'button',class:'tq-x','aria-label':'Remove answer',onclick:()=>{Q.o.splice(oi,1);if(Q.a>=Q.o.length)Q.a=0;else if(Q.a>oi)Q.a--;drawQ();}},'×'):null));
+        return h('div',{class:'tq'},h('div',{class:'tq-h'},h('b',null,'Question '+(qi+1)),Qs.length>1?h('button',{type:'button',class:'tq-x','aria-label':'Remove question',onclick:()=>{Qs.splice(qi,1);drawQ();}},'Remove'):null),qi_,h('div',{class:'tq-lab'},'Answers. Tap the circle next to the right one.'),...rows,Q.o.length<4?h('button',{type:'button',class:'tq-more',onclick:()=>{Q.o.push('');drawQ();}},'+ Add another answer'):null);}),
+        Qs.length<15?h('button',{type:'button',class:'btn small',style:{marginTop:'8px'},onclick:()=>{Qs.push({q:'',o:['',''],a:0});drawQ();}},'+ Add another question'):null].filter(Boolean));};drawQ();
+      const qs=qb;
+      const triviaCfg=()=>{const out=[];Qs.forEach((Q,n)=>{const q=Q.q.trim(),filled=Q.o.map((x,i)=>({t:x.trim(),i})).filter(x=>x.t);if(!q&&!filled.length)return;
+        if(!q)throw new Error('Question '+(n+1)+' needs the question text');
+        if(filled.length<2)throw new Error('Question '+(n+1)+' needs at least two answers');
+        const ai=filled.findIndex(x=>x.i===Q.a);if(ai<0)throw new Error('Question '+(n+1)+': tap the circle next to the right answer');
+        out.push({q:q.slice(0,140),o:filled.map(x=>x.t.slice(0,60)),a:ai});});
+        if(!out.length){if(E)return null;throw new Error('Add at least one question');}return{questions:out.slice(0,15)};};
       const isWatch=WATCH.includes(E?E.type:type)||MUSIC.includes(E?E.type:type);
       const isMusic=MUSIC.includes(E?E.type:type);
       const vid=h('input',{type:'text',placeholder:isMusic?'Music link (optional, plays through the speaker)':'Video link (YouTube or Vimeo, plays on the TV)',value:E&&E.video?E.video:''});
