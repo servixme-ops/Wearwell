@@ -40,7 +40,9 @@ const OWActivity=(()=>{
   }
 
   /* open an activity: the live session, the thread, or (for the owner) start it */
+  let openBusy=0;
   async function open(a){
+    if(Date.now()-openBusy<1500)return;openBusy=Date.now();
     try{
       if(a.status==='live'||a.status==='upcoming'&&a.manage){
         if(threadish(a)){go('#/activity/'+a.id);return;}
@@ -121,7 +123,7 @@ const OWActivity=(()=>{
       save.onclick=()=>guard(save,async()=>{err.textContent='';try{
         const newId=await rpc('activity_save',{p_id:E?E.id:null,p_community:ctx.community?ctx.community.id:null,p_type:E?E.type:type,p_title:title.value,p_desc:desc.value,p_audience:aud,p_start:when.value?new Date(when.value).toISOString():null,p_thumb:thumb,p_config:isPoll?pollCfg():isTrivia?triviaCfg():isWatch?watchCfg():null});
         if(!E&&!when.value&&!ctx.community&&LIB[type]&&LIB[type].mode==='room'&&newId){try{await rpc('activity_start_inroom',{p_id:newId});}catch(e){}}
-        close();toast(E?'Saved':(LIB[type]&&LIB[type].mode==='room'&&!when.value?'Activity is live in your room':'Activity added'),'ok');done&&setTimeout(done,320);}catch(e){err.textContent=friendlyError(e);}});
+        close();try{dispatchEvent(new Event('ow-act'));}catch(e){}toast(E?'Saved':(LIB[type]&&LIB[type].mode==='room'&&!when.value?'Activity is live in your room':'Activity added'),'ok');done&&setTimeout(done,320);}catch(e){err.textContent=friendlyError(e);}});
       body.append(field(isPoll?'Question':'Title',title),field('Description',desc),isPoll?field('Options',opts):null,isTrivia?field('Questions',qs):null,isWatch?field(MUSIC.includes(E?E.type:type)?'Music':'Video',vid):null,isWatch?h('p',{class:'f-hint'},MUSIC.includes(E?E.type:type)?'Needs a Speaker item in your room.':'Needs a TV item in your room. The video plays in a TV window.'):null,field('Schedule (optional)',when),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Who can take part'),seg,h('div',{style:{margin:'12px 0'}},tb),err,save);
     });
     if(existing)form(existing.type,existing);else pick();
@@ -132,7 +134,7 @@ const OWActivity=(()=>{
     let rows=[];
     const render=async(body,close)=>{
       try{rows=await rpc('activity_list',{p_community:ctx.community?ctx.community.id:null,p_owner:ctx.owner?ctx.owner.id:null});}catch(e){body.replaceChildren(empty('Could not load',friendlyError(e)));return;}
-      const refresh=()=>render(body,close);
+      const refresh=()=>{try{dispatchEvent(new Event('ow-act'));}catch(e){}return render(body,close);};
       body.replaceChildren(h('button',{class:'btn coral block',style:{marginBottom:'12px'},onclick:()=>{close();setTimeout(()=>addFlow(ctx,()=>dashboard(ctx,done)),300);}},icon('plus'),' Add an activity'),
         ...(rows.length?rows.map((a,i)=>{
           const mv=d=>guard(null,async()=>{const ids=rows.map(x=>x.id);const j=i+d;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];await rpc('activity_reorder',{p_ids:ids});refresh();});
