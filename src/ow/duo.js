@@ -2,10 +2,10 @@
    Matching and the reveal are server-side (dw_* functions). Strokes are stored normalised (0..1) inside each person's own half. ---------- */
 const OWDuo=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
-  const COLORS=['#1b1730','#ff4f6d','#ffb02e','#2ec4b6','#4d7cff','#9b5cff'];
-  const READY=3500,DRAW=20000,AR=4/3; /* each half is 3 wide : 4 tall */
+  const COLORS=['#1d1a2b','#ff5a3c','#ffb02e','#1fae7a','#2f6bff','#8a4bff'],REACTS=['\u{1F602}','\u{1F480}','\u{1F525}','\u2764\uFE0F'];
+  const READY=3500,DRAW=20000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
-  const O=window.OWStranger;
+  const O=OWStranger;
   const paintStrokes=(ctx,strokes,ox,w,hgt)=>{(strokes||[]).forEach(s=>{const p=s.p||[];if(!p.length)return;ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=s.w*w;ctx.lineCap='round';ctx.lineJoin='round';
     if(p.length===1){ctx.beginPath();ctx.arc(ox+p[0][0]*w,p[0][1]*hgt,s.w*w/2,0,7);ctx.fill();return;}
     ctx.beginPath();ctx.moveTo(ox+p[0][0]*w,p[0][1]*hgt);for(let i=1;i<p.length;i++)ctx.lineTo(ox+p[i][0]*w,p[i][1]*hgt);ctx.stroke();});};
@@ -24,14 +24,14 @@ const OWDuo=(()=>{
     /* ---- intro ---- */
     function intro(){
       stop();try{rpc('dw_cancel');}catch(e){}
-      const demo=h('div',{class:'dw-demo'},h('div',{class:'dw-half l'},h('i')),h('div',{class:'dw-seam'}),h('div',{class:'dw-half r'},h('span',null,'?')));
-      const age=h('input',{type:'checkbox'}),ok=store.get('ow_18')==='1';age.checked=ok;
+      const me=h('span',{class:'dw-df'},fl(null));cc().then(c=>{if(c)me.textContent=fl(c);});
+      const sq=h('span');sq.innerHTML='<svg viewBox="0 0 60 40" width="74" height="50" aria-hidden="true"><path d="M6 30 C 14 6, 30 4, 36 18 S 52 34, 56 12" fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round"/></svg>';
+      const demo=h('div',{class:'dw-demo'},h('div',{class:'dw-half l'},sq),h('div',{class:'dw-seam'}),h('div',{class:'dw-half r'},me,h('b',null,'?')));
       const go1=h('button',{class:'dw-go'},'Start drawing');
-      go1.onclick=async()=>{if(!age.checked){toast('Please confirm you are 18 or older','err');return;}store.set('ow_18','1');go1.disabled=true;
+      go1.onclick=async()=>{go1.disabled=true;
         if(!Auth.user){let ok2=false;try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);ok2=true;}catch(e){}if(!ok2){go1.disabled=false;authSheet('signup','Create a free account to draw with someone');return;}}
         find();};
-      show(h('div',{class:'dw-hero'},h('h1',null,'Draw with someone.'),h('p',null,'You each get half a canvas and 20 seconds. Neither of you can see the other’s half until the reveal.'),demo,
-        h('label',{class:'dw-age'},age,h('span',null,'I am 18 or older')),go1,h('small',null,'Only the country flag is shown. Drawings are deleted after a couple of hours.')));
+      show(h('div',{class:'dw-hero'},h('h1',null,'Draw with someone.'),h('p',null,'You each get half a canvas and 20 seconds. Neither of you can see the other\u2019s half until the reveal.'),demo,go1,h('small',null,'Only the country flag is shown. Drawings are deleted after a couple of hours.')));
     }
 
     /* ---- find a partner ---- */
@@ -58,7 +58,7 @@ const OWDuo=(()=>{
       let s;try{s=await sstate();}catch(e){toast(friendlyError(e),'err');intro();return;}
       if(!s||!alive){intro();return;}
       const left=s.side==='a',ds=s.started+READY,de=ds+DRAW;
-      const W=Math.min(Math.floor(Math.min(window.innerWidth,430)*.62),300),H=Math.round(W*AR);
+      const W=Math.min(window.innerWidth-36,440),H=Math.round(W*AR);
       const cv=h('canvas',{class:'dw-cv',width:W*2,height:H*2,style:{width:W+'px',height:H+'px'}});const ctx=cv.getContext('2d');ctx.scale(2,2);
       let color=COLORS[0],size=.022,erase=false;
       const redraw=()=>{ctx.clearRect(0,0,W,H);paintStrokes(ctx,strokes.concat(cur?[cur]:[]),0,W,H);};
@@ -74,8 +74,8 @@ const OWDuo=(()=>{
       const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);};sync();
       const doneBtn=h('button',{class:'dw-done'},'Done');
       const prompt=h('h2',{class:'dw-pr'},s.prompt);
-      const mate=h('div',{class:'dw-who'},h('span',null,fl(s.my_cc)),h('em',null,left?'You draw the left half':'You draw the right half'),h('span',null,fl(s.their_cc)));
-      const stage=h('div',{class:'dw-stage '+(left?'l':'r')},left?null:h('div',{class:'dw-ghosthalf'},'Their half'),h('div',{class:'dw-cvw'},cv),left?h('div',{class:'dw-ghosthalf'},'Their half'):null);
+      const mate=h('div',{class:'dw-who'},h('span',null,fl(s.my_cc)),h('em',null,left?'You draw the left half. Their half is on the right.':'You draw the right half. Their half is on the left.'),h('span',null,fl(s.their_cc)));
+      const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv));
       const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'));
       const tools=h('div',{class:'dw-tools'},h('div',{class:'dw-row'},sw),h('div',{class:'dw-row'},sizes,er,un,doneBtn));
       show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt)),mate,h('div',{class:'dw-sw'},stage,cover),tools));
@@ -103,28 +103,48 @@ const OWDuo=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,w*2,hh);paintStrokes(c,s.a,0,w,hh);paintStrokes(c,s.b,w,w,hh);
       c.strokeStyle='rgba(27,23,48,.12)';c.setLineDash([8*scale,8*scale]);c.beginPath();c.moveTo(w,0);c.lineTo(w,hh);c.stroke();return cv;
     }
-    function reveal(s){
+    function reveal(s0){
+      let s=s0,seen=new Set(),texts=[];
       const cv=compose(s,1);cv.className='dw-final';
-      const full=document.createElement('canvas');const out=compose(s,2);
+      const out=compose(s,2);
       const blank=!(s.a&&s.a.length)&&!(s.b&&s.b.length);
       const fa=s.side==='a'?s.my_cc:s.their_cc,fb=s.side==='a'?s.their_cc:s.my_cc;
       const dl=async(share)=>{const sc=document.createElement('canvas'),pad=48,hd=150;sc.width=out.width+pad*2;sc.height=out.height+hd+pad+60;const c=sc.getContext('2d');
-        const g=c.createLinearGradient(0,0,sc.width,sc.height);g.addColorStop(0,'#1d1740');g.addColorStop(1,'#3b2a7a');c.fillStyle=g;c.fillRect(0,0,sc.width,sc.height);
-        c.fillStyle='#ffb02e';c.font='700 30px system-ui,sans-serif';c.fillText('DRAW WITH SOMEONE',pad,70);c.fillStyle='#fff';c.font='800 54px system-ui,sans-serif';c.fillText(s.prompt,pad,128);
-        c.drawImage(out,pad,hd);c.fillStyle='#fff';c.font='700 36px "Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif';c.fillText(fl(fa)+'   ·   '+fl(fb),pad,hd+out.height+50);
-        c.textAlign='right';c.fillStyle='rgba(255,255,255,.6)';c.font='600 28px system-ui,sans-serif';c.fillText('openwalls.app',sc.width-pad,hd+out.height+50);
+        c.fillStyle='#fff';c.fillRect(0,0,sc.width,sc.height);
+        c.fillStyle='#ff5a3c';c.font='700 30px system-ui,sans-serif';c.fillText('DRAW WITH SOMEONE',pad,70);c.fillStyle='#1d1a2b';c.font='800 54px system-ui,sans-serif';c.fillText(s.prompt,pad,128);
+        c.strokeStyle='rgba(29,26,43,.18)';c.lineWidth=3;c.strokeRect(pad,hd,out.width,out.height);c.drawImage(out,pad,hd);c.fillStyle='#1d1a2b';c.font='700 36px "Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif';c.fillText(fl(fa)+'   +   '+fl(fb),pad,hd+out.height+50);
+        c.textAlign='right';c.fillStyle='rgba(29,26,43,.5)';c.font='600 28px system-ui,sans-serif';c.fillText('openwalls.app',sc.width-pad,hd+out.height+50);
         const blob=await new Promise(r=>sc.toBlob(r,'image/png'));if(!blob)return;
         const f=new File([blob],'openwalls-drawing.png',{type:'image/png'});
         if(share){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Our drawing'});return;}}catch(e){if(e&&e.name==='AbortError')return;}}
         const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='openwalls-drawing.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
       const rep=h('button',{class:'dw-link'},'Report');rep.onclick=async()=>{if(reported)return;reported=true;try{await rpc('dw_report',{p_id:room});}catch(e){}rep.textContent='Reported';toast('Thanks, we will look at it','ok');};
+      const note=h('div',{class:'dw-note'});
+      const log=h('div',{class:'dw-log'});
+      const reacts=h('div',{class:'dw-reacts'},REACTS.map(e=>h('button',{'aria-label':'React',onclick:()=>{rpc('dw_say',{p_id:room,p_kind:'react',p_body:e}).then(poll).catch(x=>toast(friendlyError(x),'err'));}},e)));
+      const inp=h('input',{type:'text',maxlength:'140',placeholder:'Say something about the drawing…'}),send=h('button',{class:'dw-send'},'Send');
+      const say=async()=>{const t=inp.value.trim();if(!t)return;send.disabled=true;try{await rpc('dw_say',{p_id:room,p_kind:'text',p_body:t});inp.value='';await poll();}catch(e){toast(friendlyError(e),'err');}send.disabled=false;};
+      send.onclick=say;inp.addEventListener('keydown',e=>{if(e.key==='Enter')say();});
+      const again=h('button',{class:'dw-ghost'},'Rematch'),next=h('button',{class:'dw-go'},'Next person');
+      next.onclick=()=>find();
+      again.onclick=async()=>{again.disabled=true;again.textContent='Waiting for them…';try{const n=await rpc('dw_rematch',{p_id:room});if(n){begin(n);return;}}catch(e){toast(friendlyError(e),'err');}};
+      const paint=()=>{
+        log.replaceChildren(...(s.msgs||[]).map(m=>m.kind==='react'?h('div',{class:'dw-m react '+(m.mine?'me':'them')},m.body):h('div',{class:'dw-m '+(m.mine?'me':'them')},m.body)));log.scrollTop=log.scrollHeight;
+        const gone=!!s.gone;
+        again.disabled=gone;if(gone)again.textContent='Partner left';else if(!again.disabled&&again.textContent==='Partner left')again.textContent='Rematch';
+        if(!gone&&s.their_re&&again.textContent==='Rematch')again.textContent='Rematch (they want one)';
+        const left=s.texts_left||0;inp.disabled=gone||left<=0;send.disabled=inp.disabled;
+        inp.placeholder=gone?'Partner left':left<=0?'No messages left':'Say something about the drawing… ('+left+' left)';
+        note.textContent=blank?'Neither of you drew anything this time.':'';};
+      let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{const n=await sstate();if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,s.prompt),h('div',{class:'dw-frame'},cv),
-        h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),
-        blank?h('p',{class:'dw-note'},'Neither of you drew anything this time.'):null,
-        h('div',{class:'dw-acts'},h('button',{class:'dw-go',onclick:find},'Draw again'),h('button',{class:'dw-ghost',onclick:()=>dl(true)},'Share'),h('button',{class:'dw-ghost',onclick:()=>dl(false)},'Save')),
-        h('div',{class:'dw-foot'},rep),
+        h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
+        reacts,h('div',{class:'dw-acts'},again,next),
+        h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>dl(true)},'Share'),rep),
+        log,h('div',{class:'dw-say'},inp,send),
         Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to get your own 3D room.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null));
       try{rpc('dw_cancel');}catch(e){}
+      paint();stop();timer=setInterval(poll,1500);
     }
 
     intro();
