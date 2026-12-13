@@ -1384,3 +1384,14 @@ html[data-theme=dark] .seg button{color:#f1f3ff}html[data-theme=dark] .seg butto
 html[data-theme=dark] .pub .seg button{color:#f1f3ff}html[data-theme=dark] .pub .seg button.on{color:#fff;background:#262d55;border-color:#8a73ff}
 html[data-theme=dark] .dsc-ic,html[data-theme=dark] .dsc-ic .ic,html[data-theme=dark] .dsc-ic svg{color:#f1f3ff;stroke:currentColor}
 .lp-met{display:block;margin:14px auto 0;background:none;border:0;color:inherit;font:700 16px var(--disp);text-decoration:underline;text-underline-offset:4px}
+/* v469 */
+.seg button.on{background:#f1edff;color:#15161f;border-color:#6c4bff}
+html[data-theme=dark] .seg button.on{background:#262d55;color:#fff;border-color:#8a73ff}
+.vs-promo{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;background:#fff;color:#15161f;border-radius:18px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px}
+.vs-promo b{font:800 16px var(--disp)}.vs-promo span{font-size:13px;color:#5a5670}.vs-promo .row{display:flex;gap:8px;margin-top:4px}
+html[data-theme=dark] .vs-promo{background:#171d36;color:#f1f3ff}html[data-theme=dark] .vs-promo span{color:#b9bddb}
+.st-typ.on{display:inline-flex;gap:3px;align-items:center;font-style:normal;opacity:1}
+.st-typ i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;animation:stdot 1.2s infinite}.st-typ i:nth-child(2){animation-delay:.2s}.st-typ i:nth-child(3){animation-delay:.4s}
+@keyframes stdot{0%,60%,100%{transform:translateY(0);opacity:.3}30%{transform:translateY(-4px);opacity:1}}
+.st-tbub{display:inline-flex;gap:4px;padding:10px 14px;border-radius:16px;background:rgba(127,127,160,.18);align-self:flex-start;margin:4px 0}
+.st-tbub i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.4;animation:stdot 1.2s infinite}.st-tbub i:nth-child(2){animation-delay:.2s}.st-tbub i:nth-child(3){animation-delay:.4s}
