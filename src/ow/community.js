@@ -109,7 +109,7 @@ const OWCommunity=(()=>{
       v.replaceChildren(h('div',{class:'cm-hero'},cover(c,'big'),h('div',{class:'cm-top'},back('#/communities'))),
         h('div',{class:'cm-main'},h('h1',{class:'cm-h'},c.name,c.privacy==='private'?h('span',{class:'cm-lock'},icon('lock')):null),
           h('div',{class:'cm-meta'},[c.category,c.locked?null:nfmt(c.members)+(+c.members===1?' member':' members'),c.locked?null:nfmt(c.followers)+(+c.followers===1?' follower':' followers'),c.privacy==='private'?'Private':'Public'].filter(Boolean).join(' · ')),
-          c.owner?h('button',{class:'cm-owner',onclick:()=>go('#/@'+c.owner.username)},avatarEl(c.owner,'xs'),h('span',null,'Run by ',h('b',null,c.owner.display_name||('@'+c.owner.username)))):null,
+          c.owner?h('button',{class:'cm-owner',onclick:()=>go('#/@'+c.owner.username)},avatarEl(c.owner,'xs'),h('span',null,'Run by ',h('b',null,('@'+c.owner.username)))):null,
           c.locked?h('p',{class:'cm-desc'},'This is a private room. Request to join and the owner will decide.'):(c.description?h('p',{class:'cm-desc'},c.description):null),
           btn,
           c.locked?null:h('div',{class:'cm-sec'},h('h3',null,'People'),h('div',{class:'cm-people'},ppl)),
@@ -132,7 +132,7 @@ const OWCommunity=(()=>{
         h('div',{class:'f-label',style:{margin:'16px 0 6px'}},'Requests to join'),reqBox,
         h('button',{class:'btn block',style:{marginTop:'18px',color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this room?','Members, followers and activities are removed for everyone. This cannot be undone.','Delete forever')))return;try{await rpc('community_delete',{p_id:c.id});close();toast('Room deleted');go('#/communities');}catch(e){toast(friendlyError(e),'err');}}},'Delete room'));
       (async()=>{try{const rq=await rpc('community_requests',{p_id:c.id});
-        reqBox.replaceChildren(...(rq.length?rq.map(p=>{const row=h('div',{class:'cm-rq'},avatarEl(p,'sm'),h('span',{class:'grow'},p.display_name||('@'+p.username)),
+        reqBox.replaceChildren(...(rq.length?rq.map(p=>{const row=h('div',{class:'cm-rq'},avatarEl(p,'sm'),h('span',{class:'grow'},('@'+p.username)),
           h('button',{class:'btn small coral',onclick:e=>guard(e.currentTarget,async()=>{await rpc('community_respond',{p_id:c.id,p_user:p.id,p_accept:true});row.remove();})},'Accept'),
           h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{await rpc('community_respond',{p_id:c.id,p_user:p.id,p_accept:false});row.remove();})},'Decline'));return row;}):[h('p',{class:'f-hint'},'No one is waiting.')]));
       }catch(e){reqBox.replaceChildren(h('p',{class:'f-hint'},friendlyError(e)));}})();

@@ -133,7 +133,7 @@ function roomActions(r){
 function roomComments(r,changed){
   sheet('Comments',(body,close)=>{
     const list=h('div',{class:'th-list',style:{paddingBottom:'8px'}}),inp=h('textarea',{rows:'2',maxlength:'400',placeholder:'Say something about this room'});
-    const load=async()=>{try{const rows=await Store.comments(r.id);list.replaceChildren(...(rows.length?rows.map(c=>h('div',{class:'th-p'},h('div',{class:'th-h'},avatarEl(c,'xs'),h('b',null,c.display_name||('@'+c.username))),h('p',{class:'th-b'},c.body))):[empty('No comments yet','Be the first to say something.')]));}catch(e){list.replaceChildren(empty('Could not load',friendlyError(e)));}};
+    const load=async()=>{try{const rows=await Store.comments(r.id);list.replaceChildren(...(rows.length?rows.map(c=>h('div',{class:'th-p'},h('div',{class:'th-h'},avatarEl(c,'xs'),h('b',null,('@'+c.username))),h('p',{class:'th-b'},c.body))):[empty('No comments yet','Be the first to say something.')]));}catch(e){list.replaceChildren(empty('Could not load',friendlyError(e)));}};
     const send=h('button',{class:'btn primary small'},'Send');send.onclick=()=>{if(!needAuth('Sign in to comment'))return;guard(send,async()=>{if(!inp.value.trim())return;await Store.comment(r.id,inp.value.trim());inp.value='';r.comments=(+r.comments||0)+1;changed&&changed();await load();});};
     body.append(list,h('div',{style:{display:'flex',gap:'8px',alignItems:'flex-end'}},inp,send));load();});
 }
@@ -413,7 +413,7 @@ async function meView(){
   let mine=null,cn={followers:0,following:0};try{[mine,cn]=await Promise.all([Store.mine(),Store.counts(Auth.user.id)]);}catch(e){console.warn(e);}
   const room=mine&&mine.room,prev=room&&Store.previewUrl(room.theme,room.updated_at);
   v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},h('button',{class:'ap-menu','aria-label':'Menu',style:{marginRight:'8px'},onclick:()=>OWHome.openMenu()},icon('menu')),h('b',null,'Profile'))),
-    h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,p.display_name||p.username||'You'),h('div',{class:'un'},'@'+(p.username||'')),p.bio?h('p',null,p.bio):null,h('div',{class:'counts'},h('button',{onclick:()=>followSheet(Auth.user.id,'followers')},h('b',null,cn.followers),h('span',null,'followers')),h('button',{onclick:()=>followSheet(Auth.user.id,'following')},h('b',null,cn.following),h('span',null,'following')),h('div',null,h('b',null,room?room.visits:0),h('span',null,'room visits'))),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
+    h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,'@'+(p.username||'you')),h('div',{class:'un'},'@'+(p.username||'')),p.bio?h('p',null,p.bio):null,h('div',{class:'counts'},h('button',{onclick:()=>followSheet(Auth.user.id,'followers')},h('b',null,cn.followers),h('span',null,'followers')),h('button',{onclick:()=>followSheet(Auth.user.id,'following')},h('b',null,cn.following),h('span',null,'following')),h('div',null,h('b',null,room?room.visits:0),h('span',null,'room visits'))),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your room'):h('div',{class:'pshot ph'},'Your room is not built yet'),
       activeSpaces(Auth.user.id),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},room?'Edit room':'Build my open room'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
     h('div',{class:'list'},
@@ -454,7 +454,7 @@ function photoSheet(R,name,hasMe){
 }
 function ownerSheet(o,cn){
   sheet('@'+o.username,(body,close)=>{
-    body.append(h('div',{style:{textAlign:'center'}},h('div',{style:{display:'flex',justifyContent:'center'}},avatarEl(o,'lg')),h('h3',{style:{margin:'10px 0 2px',font:'800 22px var(--disp)'}},o.display_name||('@'+o.username)),o.display_name?h('div',{class:'muted'},'@'+o.username):null,o.bio?h('p',null,o.bio):null,
+    body.append(h('div',{style:{textAlign:'center'}},h('div',{style:{display:'flex',justifyContent:'center'}},avatarEl(o,'lg')),h('h3',{style:{margin:'10px 0 2px',font:'800 22px var(--disp)'}},('@'+o.username)),o.display_name?h('div',{class:'muted'},'@'+o.username):null,o.bio?h('p',null,o.bio):null,
       h('div',{class:'counts'},h('button',{onclick:()=>{close();followSheet(o.id,'followers');}},h('b',null,cn.followers),h('span',null,'followers')),h('button',{onclick:()=>{close();followSheet(o.id,'following');}},h('b',null,cn.following),h('span',null,'following')))),activeSpaces(o.id,close));
   });
 }

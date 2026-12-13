@@ -1,7 +1,7 @@
 /* OpenWalls topics: a board for every interest, with discussions like an old-school forum (title, replies, views, last activity). */
 const OWForum=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
-  const nm=u=>(u&&(u.display_name||(u.username&&('@'+u.username))))||'Someone';
+  const nm=u=>(u&&u.username?'@'+u.username:(u&&u.display_name)||'Someone');
   const para=(t)=>String(t==null?'':t).split(/\n{2,}/).map(p=>h('p',{class:'fm-p'},...p.split('\n').flatMap((l,i)=>i?[h('br'),l]:[l])));
   const who=(u,size)=>avatarEl({avatar_url:u&&u.avatar_url,display_name:u&&u.display_name,username:u&&u.username},size||'sm');
   const back=to=>h('button',{class:'fm-back','aria-label':'Back',onclick:()=>{if(to)go(to);else if(history.length>1)history.back();else go('#/discover');}},'‹');

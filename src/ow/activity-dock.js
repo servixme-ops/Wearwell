@@ -3,7 +3,7 @@
 const OWActDock=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const EM=['❤️','🔥','😮','👏','😂','🙌'];
-  const nm=u=>(u&&(u.display_name||(u.username&&'@'+u.username)))||'Someone';
+  const nm=u=>(u&&u.username?'@'+u.username:(u&&u.display_name)||'Someone');
   /* what each activity type offers: chat channels and extras */
   const CFG={
     watch_recaps:{tabs:[['chat','Comments']]},

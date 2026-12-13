@@ -13,13 +13,13 @@ const OWMod=(()=>{
       send.onclick=()=>guard(send,async()=>{if(!pick){toast('Pick a reason','err');return;}
         try{await rpc('report_content',{p_kind:kind,p_id:id,p_reason:(pick+(more.value.trim()?': '+more.value.trim():'')).slice(0,300)});close();toast('Thanks, we will review it','ok');}catch(e){toast(friendlyError(e),'err');}});
       body.append(h('p',{class:'f-hint'},'Tell us what is wrong. Reports are private and an admin will review them.'),chips,more,send);
-      if(opts&&opts.user)body.append(h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();blockUser(opts.user);}},'Also block '+(opts.user.display_name||('@'+opts.user.username))));
+      if(opts&&opts.user)body.append(h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();blockUser(opts.user);}},'Also block '+(('@'+opts.user.username))));
     });
   }
   /* block / unblock a person: user={id,username,display_name} */
   async function blockUser(u,on){
     if(!Auth.user){authSheet('signin','Sign in first');return false;}
-    if(on===undefined){if(!(await confirmBox('Block '+(u.display_name||('@'+u.username))+'?','You will not see each other in messages and chats.','Block',true)))return false;on=true;}
+    if(on===undefined){if(!(await confirmBox('Block '+(('@'+u.username))+'?','You will not see each other in messages and chats.','Block',true)))return false;on=true;}
     try{await rpc('user_block',{p_user:u.id,p_on:on});toast(on?'Blocked':'Unblocked','ok');return true;}catch(e){toast(friendlyError(e),'err');return false;}
   }
   /* small "Report" link button */
@@ -29,7 +29,7 @@ const OWMod=(()=>{
     sheet('Blocked people',async(body)=>{
       const box=h('div',null,spinner());body.append(box);
       const draw=async()=>{let l=[];try{l=await rpc('user_blocks_list');}catch(e){box.replaceChildren(h('p',{class:'f-hint'},friendlyError(e)));return;}
-        box.replaceChildren(...(l.length?l.map(p=>{const row=h('div',{class:'cm-rq'},avatarEl(p,'sm'),h('span',{class:'grow'},p.display_name||('@'+p.username)),h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{if(await blockUser(p,false))row.remove();})},'Unblock'));return row;}):[h('p',{class:'f-hint'},'You have not blocked anyone.')]));};
+        box.replaceChildren(...(l.length?l.map(p=>{const row=h('div',{class:'cm-rq'},avatarEl(p,'sm'),h('span',{class:'grow'},('@'+p.username)),h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{if(await blockUser(p,false))row.remove();})},'Unblock'));return row;}):[h('p',{class:'f-hint'},'You have not blocked anyone.')]));};
       draw();});
   }
   /* community owner/mod: members list */
@@ -37,7 +37,7 @@ const OWMod=(()=>{
     sheet('Members',async(body)=>{
       const box=h('div',null,spinner());body.append(box);
       let l=[];try{l=await rpc('community_members_list',{p_id:c.id});}catch(e){box.replaceChildren(h('p',{class:'f-hint'},friendlyError(e)));return;}
-      box.replaceChildren(...(l.length?l.map(p=>{const row=h('div',{class:'cm-rq'},avatarEl(p,'sm'),h('span',{class:'grow'},(p.display_name||('@'+p.username))+(p.role==='owner'?' · owner':p.status==='banned'?' · banned':'')));
+      box.replaceChildren(...(l.length?l.map(p=>{const row=h('div',{class:'cm-rq'},avatarEl(p,'sm'),h('span',{class:'grow'},(('@'+p.username))+(p.role==='owner'?' · owner':p.status==='banned'?' · banned':'')));
         if(p.role!=='owner'){
           if(p.status==='banned')row.append(h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{await rpc('community_remove_member',{p_id:c.id,p_user:p.id,p_ban:false});row.remove();toast('Unbanned');})},'Unban'));
           else row.append(h('button',{class:'btn small',onclick:e=>guard(e.currentTarget,async()=>{if(!(await confirmBox('Remove this member?','They can join again later.','Remove')))return;await rpc('community_remove_member',{p_id:c.id,p_user:p.id,p_ban:false});row.remove();})},'Remove'),
