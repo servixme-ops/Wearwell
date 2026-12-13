@@ -24,7 +24,7 @@ const OWStranger=(()=>{
     catch(e){console.warn(e);return false;}
   }
   const curve=(cls,vb,d,w)=>{const e=h('span',{class:cls});e.innerHTML='<svg viewBox="'+vb+'" preserveAspectRatio="none" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#e5262b" stroke-width="'+w+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
-  const reach=()=>{const e=h('span',{class:'st-curve2 reach'});const D='M3 4 C 6 26, 18 32, 52 32 L 226 32 C 262 32, 286 24, 297 6';e.innerHTML='<svg viewBox="0 0 300 40" preserveAspectRatio="none" width="100%" height="100%"><path class="stp" d="'+D+'" pathLength="100" fill="none" stroke="#e5262b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path class="sdot" d="'+D+'" pathLength="100" fill="none" stroke="#e5262b" stroke-width="11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
+  const reach=()=>{const e=h('span',{class:'st-curve2 reach'});const D='M0 20 Q 25 4 50 20 T 100 20 T 150 20 T 200 20 T 250 20 T 300 20';e.innerHTML='<svg viewBox="0 0 300 40" preserveAspectRatio="none" width="100%" height="100%"><path class="stp" d="'+D+'" pathLength="100" fill="none" stroke="#e5262b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path class="sdot" d="'+D+'" pathLength="100" fill="none" stroke="#e5262b" stroke-width="11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
   /* a flag that keeps changing: the people you could meet are anywhere */
   function rotFlag(mine,cls){
     const pool=CODES.filter(c=>c!==mine);const e=h('span',{class:'st-fl rotf '+(cls||'')});let n=0;
