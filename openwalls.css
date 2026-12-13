@@ -1316,10 +1316,15 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .lp-acts .dsc-ic{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center}
 .st-nearrow{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-size:17px}.st-tog{width:52px;height:30px;border-radius:99px;border:0;background:#c9cde0;position:relative;padding:0;flex:none;transition:background .2s}.st-tog i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.st-tog.on{background:#1e9e5a}.st-tog.on i{left:25px}
 .st-back{width:40px;height:40px;border-radius:50%;border:0;background:rgba(21,22,31,.08);color:#15161f;display:grid;place-items:center;flex:none}.st-back svg{width:22px;height:22px}
-.st-curve2 .stp{stroke-dasharray:100;stroke-dashoffset:100}
-.st-curve2.reach .stp{animation:stReach 2s ease-in-out infinite}
-@keyframes stReach{0%{stroke-dashoffset:100;opacity:1}60%{stroke-dashoffset:0;opacity:1}85%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:100;opacity:0}}
-.st-curve2.done path{stroke-dasharray:100;stroke-dashoffset:100;animation:stDraw .9s ease-out forwards}
+.st-curve2{height:40px!important;margin-top:14px!important}
+.st-curve2 .stp{stroke-dasharray:100 100;stroke-dashoffset:100}
+.st-curve2 .sdot{stroke-dasharray:.01 200;stroke-dashoffset:0;opacity:0}
+.st-curve2.reach .stp{animation:stReach 2.6s ease-in-out infinite}
+.st-curve2.reach .sdot{animation:stDot 2.6s ease-in-out infinite}
+@keyframes stReach{0%{stroke-dashoffset:100;opacity:1}55%{stroke-dashoffset:42;opacity:1}85%{stroke-dashoffset:42;opacity:1}100%{stroke-dashoffset:42;opacity:0}}
+@keyframes stDot{0%{stroke-dashoffset:0;opacity:1}55%{stroke-dashoffset:-58;opacity:1}85%{stroke-dashoffset:-58;opacity:1}100%{stroke-dashoffset:-58;opacity:0}}
+.st-curve2.done .sdot{display:none}
+.st-curve2.done .stp{stroke-dasharray:100 100;stroke-dashoffset:100;animation:stDraw .9s ease-out forwards}
 @keyframes stDraw{to{stroke-dashoffset:0}}
 .st-fl.flp2{animation:stpop .5s ease .8s both}
 .st-qcard{align-self:center;max-width:88%;text-align:center;border:2px solid #c9cde0;border-radius:22px;padding:16px 20px;background:rgba(255,255,255,.5);display:flex;flex-direction:column;gap:6px;margin:6px 0}.st-qcard b{font:800 21px/1.2 var(--disp)}.st-qcard span{font-size:15px;color:#666c7e}
@@ -1366,3 +1371,4 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .st-signup{align-self:center;max-width:300px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;margin:14px 0;padding:14px;border-radius:18px;background:rgba(128,128,128,.14)}.st-signup span{font-size:14px;opacity:.8}
 .st-cardrow{display:flex;gap:10px;justify-content:center;margin-bottom:8px}.st-cardrow .st-next.alt{margin:0}
 .st-emo{border:0;background:none;font-size:26px;padding:0 4px;flex:none}.st-emopanel{grid-template-columns:repeat(8,1fr);gap:2px;background:#fff;border-radius:16px;padding:8px;margin:0 8px 6px;box-shadow:0 4px 16px rgba(0,0,0,.2)}.st-emopanel button{border:0;background:none;font-size:24px;padding:4px 0}:root[data-theme="dark"] .st-emopanel{background:#1c2038}
+.st-lang{display:flex;align-items:center;gap:6px;border:0;border-radius:99px;background:#fff;color:#15161f;padding:8px 14px;font:800 17px var(--disp);flex:none}:root[data-theme="dark"] .st-lang{background:#1c2038;color:#f1f3ff}.st-top .st-on{white-space:nowrap}
