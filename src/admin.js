@@ -45,7 +45,17 @@ async function members(main){
   const dt=x=>x?new Date(x).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Never';
   const row=m=>h('div',{class:'rowc mem'},h('div',{class:'mem-av'},m.avatar_url?h('img',{src:m.avatar_url,alt:'',loading:'lazy'}):h('span',null,((m.display_name||m.username||'?')[0]||'?').toUpperCase())),
     h('div',{class:'grow'},h('b',null,m.display_name||m.username||'No name'),h('div',{class:'muted small-t'},'@'+(m.username||'')),h('div',{class:'mem-em'},m.email||'No email'),
-      h('div',{class:'muted small-t'},'Registered '+day(m.created_at)+' \u00b7 Last sign in '+dt(m.last_sign_in_at)+(m.confirmed===false?' \u00b7 Email not confirmed':''))));
+      h('div',{class:'muted small-t'},'Registered '+day(m.created_at)+' \u00b7 Last sign in '+dt(m.last_sign_in_at)+(m.confirmed===false?' \u00b7 Email not confirmed':'')),
+      h('button',{class:'btn danger small',style:{marginTop:'8px'},onclick:e=>delMember(m,e.currentTarget)},'Delete account')));
+  const delMember=async(m,btn)=>{
+    const nm=m.display_name||m.username||m.email||'this member';
+    if(!await confirmBox('Delete '+nm+'?','This permanently deletes the account of '+nm+(m.username?' (@'+m.username+')':'')+' with their room, posts, artworks, messages and files. It cannot be undone.','Delete forever',true))return;
+    btn.disabled=true;
+    let r;try{r=await sb.functions.invoke('admin-delete-user',{body:{user_id:m.id}});}catch(x){r={error:x};}
+    let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(x){}}
+    if(!d||!d.ok){btn.disabled=false;toast((d&&d.error)||'Could not delete that account.','err');return;}
+    toast('Account deleted','ok');load(true);
+  };
   const load=async(reset)=>{if(busy)return;busy=true;
     if(reset){off=0;all=false;list.replaceChildren(spinner());}
     try{const r=await sb.rpc('admin_members',{p_q:term||null,p_limit:PAGE,p_offset:off});if(r.error)throw r.error;const d=r.data||{rows:[],total:0};
