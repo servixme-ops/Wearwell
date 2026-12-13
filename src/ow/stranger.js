@@ -51,7 +51,7 @@ const OWStranger=(()=>{
     const v=setView(true);v.classList.add('st-view');document.title='OpenWalls · Meet someone';
     let country=await detectCountry(),interests=(()=>{try{return JSON.parse(store.get('ow_interests')||'[]');}catch(e){return[];}})(),topic=preset||null;
     if(topic&&!interests.includes(topic))interests=[topic,...interests].slice(0,6);
-    let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0;const G=new Map();
+    let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0,gsince='1970-01-01T00:00:00Z';const G=new Map();
     /* ---- end-to-end encryption: ECDH P-256 key agreement, AES-GCM messages. The private key never leaves this device. ---- */
     const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t);},unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
     let X=null,nText=0,lastTyp=0;const msgEls=new Map(),REACT=['\u2764\uFE0F','\u{1F44D}','\u{1F602}','\u{1F62E}','\u{1F525}'];
@@ -150,14 +150,14 @@ const OWStranger=(()=>{
       t.onclick=async()=>{on=!on;store.set('ow_near_chat',on?'1':'0');t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));try{await rpc('st_leave_queue');}catch(e){}if(mode==='search')search();};
       return h('div',{class:'st-nearrow'},t,h('span',null,'People near me'));};
     async function search(){
-      mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;G.clear();msgs=[];
+      mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'))),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(x){}toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
     }
     function open(s){
-      S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;G.clear();msgs=[];
+      S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-chiprow'},h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),lockChip,typEl),h('div',{class:'st-msgs',id:'st-msgs'},
         h('div',{class:'st-note'},'You found someone from '+cname(s.them_country)+'. Say hi, or start with this:'),h('div',{class:'st-qcard'},h('b',null,questionsFor(s,1)[0]),h('span',null,'You both see this question.')),
@@ -182,7 +182,7 @@ const OWStranger=(()=>{
     }
     /* ---- game cards in the timeline ---- */
     function gameSlot(id){const e=G.get(id)||{};if(!e.el){e.el=h('div',{class:'st-card'},h('p',{class:'st-cl'},'Loading game\u2026'));G.set(id,e);}if(e.data)paintGame(e);return e.el;}
-    function setGame(g){const e=G.get(g.id)||{};e.data=g;G.set(g.id,e);if(e.el)paintGame(e);}
+    function setGame(g){const e=G.get(g.id)||{};if(e.data&&g.ver<e.data.ver)return;e.data=g;G.set(g.id,e);if(e.el)paintGame(e);}
     async function move(g,mv){try{const r=await rpc('st_game_move',{p_game:g.id,p_move:mv});gver=Math.max(gver,r.ver);setGame(r);}catch(e){toast(friendlyError(e),'err');poll();}}
     const btn=(t,fn,cls)=>h('button',{class:'st-gb '+(cls||''),onclick:fn},t);
     function paintGame(e){
@@ -271,7 +271,10 @@ const OWStranger=(()=>{
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
       const sugs=null;
       sendBtn.addEventListener('click',()=>{if(sugs&&inp.value==='')sugs.remove();});
-      return h('div',{class:'st-compwrap'},sugs,gamesBar,h('div',{class:'st-comp'},skipBtn,inp,sendBtn));
+      const EMO=['\u{1F600}','\u{1F602}','\u{1F60D}','\u{1F60A}','\u{1F609}','\u{1F618}','\u{1F60E}','\u{1F914}','\u{1F62E}','\u{1F622}','\u{1F62D}','\u{1F621}','\u{1F44D}','\u{1F44B}','\u{1F64F}','\u{1F44F}','\u{1F64C}','\u{1F4AA}','\u2764\uFE0F','\u{1F525}','\u{1F389}','\u{1F37F}','\u26BD','\u{1F3B5}','\u{1F30D}','\u{1F917}','\u{1F644}','\u{1F92D}','\u{1F973}','\u{1F4AF}','\u2728','\u{1F60B}'];
+      const emoPanel=h('div',{class:'st-emopanel',style:{display:'none'}},EMO.map(e=>h('button',{type:'button',onclick:()=>{inp.value+=e;inp.focus();}},e)));
+      const emoBtn=h('button',{type:'button',class:'st-emo','aria-label':'Emoji',onclick:()=>{emoPanel.style.display=emoPanel.style.display==='none'?'grid':'none';}},'\u{1F642}');
+      return h('div',{class:'st-compwrap'},sugs,gamesBar,emoPanel,h('div',{class:'st-comp'},skipBtn,inp,emoBtn,sendBtn));
     }
     let sentOne=false,gotOne=false;
     function addMsgs(list){
@@ -296,7 +299,7 @@ const OWStranger=(()=>{
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
           if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
           typEl.textContent=(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended)?'typing\u2026':'';
-          const miss=[...G.values()].some(e=>!e.data);const gs=await rpc('st_games_since',{p_session:S.id,p_ver:miss?0:gver});gs.forEach(g=>{gver=Math.max(gver,g.ver);setGame(g);});
+          const gr=await rpc('st_games_changed',{p_session:S.id,p_since:gsince});try{gsince=new Date(new Date(gr.now).getTime()-3000).toISOString();}catch(x){}(gr.games||[]).forEach(g=>{if(!(G.get(g.id)&&G.get(g.id).data&&G.get(g.id).data.ver===g.ver))setGame(g);});
           const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
       }catch(e){}
