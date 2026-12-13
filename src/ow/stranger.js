@@ -8,6 +8,7 @@ const OWStranger=(()=>{
   const cname=c=>{try{return(dn&&dn.of(c))||c;}catch(e){return c;}};
   const flag=c=>/^[A-Z]{2}$/.test(c||'')&&c!=='XX'?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'\u{1F310}';
   const TZ={'Africa/Lagos':'NG','Africa/Accra':'GH','Africa/Nairobi':'KE','Africa/Johannesburg':'ZA','Africa/Cairo':'EG','America/New_York':'US','America/Chicago':'US','America/Los_Angeles':'US','America/Toronto':'CA','Europe/London':'GB','Europe/Paris':'FR','Europe/Berlin':'DE','Asia/Kolkata':'IN','Asia/Dubai':'AE','Asia/Tokyo':'JP','Australia/Sydney':'AU','America/Sao_Paulo':'BR'};
+  const LANGS=[['en','English'],['fr','Fran\u00e7ais'],['es','Espa\u00f1ol'],['pt','Portugu\u00eas'],['ar','\u0627\u0644\u0639\u0631\u0628\u064a\u0629'],['hi','\u0939\u093f\u0928\u094d\u0926\u0940'],['zh','\u4e2d\u6587'],['ru','\u0420\u0443\u0441\u0441\u043a\u0438\u0439'],['de','Deutsch'],['sw','Kiswahili'],['yo','Yor\u00f9b\u00e1'],['ha','Hausa'],['id','Indonesia'],['tr','T\u00fcrk\u00e7e']];
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
   async function detectCountry(){
     const saved=store.get('ow_country');if(saved&&/^[A-Z]{2}$/.test(saved))return saved;
@@ -15,6 +16,7 @@ const OWStranger=(()=>{
     try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(TZ[z])return TZ[z];}catch(e){}
     return null;
   }
+  const myLang=()=>{const v=store.get('ow_lang');if(v&&LANGS.some(x=>x[0]===v))return v;try{const b=(navigator.language||'en').slice(0,2).toLowerCase();if(LANGS.some(x=>x[0]===b))return b;}catch(e){}return'en';};
   /* guests: a temporary account made only for this device. Needs "Allow anonymous sign-ins" in Supabase. */
   async function ensureSession(){
     if(Auth.user)return true;
@@ -22,7 +24,7 @@ const OWStranger=(()=>{
     catch(e){console.warn(e);return false;}
   }
   const curve=(cls,vb,d,w)=>{const e=h('span',{class:cls});e.innerHTML='<svg viewBox="'+vb+'" preserveAspectRatio="none" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#e5262b" stroke-width="'+w+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
-  const reach=()=>{const e=h('span',{class:'st-curve2 reach'});e.innerHTML='<svg viewBox="0 0 300 40" preserveAspectRatio="none" width="100%" height="100%"><path id="stp" class="stp" d="M2 10 C 90 40, 210 40, 298 10" pathLength="100" fill="none" stroke="#e5262b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
+  const reach=()=>{const e=h('span',{class:'st-curve2 reach'});const D='M3 4 C 6 26, 18 32, 52 32 L 226 32 C 262 32, 286 24, 297 6';e.innerHTML='<svg viewBox="0 0 300 40" preserveAspectRatio="none" width="100%" height="100%"><path class="stp" d="'+D+'" pathLength="100" fill="none" stroke="#e5262b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path class="sdot" d="'+D+'" pathLength="100" fill="none" stroke="#e5262b" stroke-width="11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';return e;};
   /* a flag that keeps changing: the people you could meet are anywhere */
   function rotFlag(mine,cls){
     const pool=CODES.filter(c=>c!==mine);const e=h('span',{class:'st-fl rotf '+(cls||'')});let n=0;
@@ -110,7 +112,10 @@ const OWStranger=(()=>{
     const prevT=App.teardown;App.teardown=()=>{alive=false;clearInterval(timer);try{OWAds.stop();}catch(e){}try{S&&!S.ended&&rpc('st_skip',{p_session:S.id});}catch(e){}try{rpc('st_leave_queue');}catch(e){}prevT&&prevT();};
     const home=()=>{if(location.hash==='#/'||location.hash===''||location.hash==='#'){route();}else go('#/');};
     const head=()=>h('div',{class:'st-top'},h('button',{class:'st-back','aria-label':'Back to home',onclick:home},icon('back')),h('button',{class:'st-brand',onclick:home},'OpenWalls'),
-      h('span',{class:'st-on'},h('i'),(online>0?online.toLocaleString():'')+(online>0?' online':'')),h('span',{class:'grow'}));
+      h('span',{class:'st-on'},h('i'),(online>0?online.toLocaleString():'')+(online>0?' online':'')),h('span',{class:'grow'}),langBtn());
+    function langBtn(){const b=h('button',{type:'button',class:'st-lang','aria-label':'Language'});const g=h('span');g.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/></svg>';b.append(g,h('b',null,myLang().toUpperCase()));
+      b.onclick=()=>sheet('Chat language',(body,close)=>{body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'You will be matched with people who speak this language first. If no one is around, you will be matched with anyone.'),...LANGS.map(([c,n])=>h('button',{class:'btn block'+(myLang()===c?' coral':''),style:{marginBottom:'8px'},onclick:async()=>{store.set('ow_lang',c);close();b.querySelector('b').textContent=c.toUpperCase();if(mode==='search'){try{await rpc('st_leave_queue');}catch(e){}search();}}},n)));});
+      return b;}
     const pickCountry=cb=>sheet('Where are you?',(body,close)=>{
       const sel=h('select',{class:'st-sel'},h('option',{value:''},'Choose your country'),...CODES.map(c=>({c,n:cname(c)})).sort((a,b)=>a.n.localeCompare(b.n)).map(x=>h('option',{value:x.c,selected:x.c===country},flag(x.c)+'  '+x.n)));
       sel.onchange=()=>{if(!sel.value)return;country=sel.value;store.set('ow_country',country);close();cb&&cb();};
@@ -152,7 +157,7 @@ const OWStranger=(()=>{
     async function search(){
       mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'))),composer(true));
-      try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(x){}toast(friendlyError(e),'err');drawStart();return;}
+      try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1',p_lang:myLang()});if(r.session){open(r.session);return;}}catch(e){try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(x){}toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
     }
