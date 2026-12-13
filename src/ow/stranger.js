@@ -171,13 +171,12 @@ const OWStranger=(()=>{
     let inp=null,sendBtn=null,skipBtn=null;
     const GL=[['mindmeld','Mind meld','\u{1F91D}'],['connect4','Connect 4','\u{1F534}'],['tictactoe','Tic-tac-toe','#'],['rps','Rock paper scissors','\u2702\uFE0F'],['wyr','Would you rather','\u2696\uFE0F'],['question','Question','\u2753'],['memory','Memory','\u{1F0CF}'],['wordduel','Word duel','\u{1F524}'],['drawit','Draw it','\u270F\uFE0F']];
     const READY=['mindmeld','connect4','tictactoe','rps','wyr','question','memory','wordduel','drawit'];
-    const gamesBar=h('div',{class:'st-games',style:{display:'none'}},GL.map(([k,n,ic])=>h('button',{class:READY.includes(k)?'':'soon',onclick:()=>startGame(k)},h('i',null,ic),h('span',null,n))));
+    const gamesBar=h('div',{class:'st-games',style:{display:store.get('ow_games_open')==='1'?'flex':'none'}},GL.map(([k,n,ic])=>h('button',{class:READY.includes(k)?'':'soon',onclick:()=>startGame(k)},h('i',null,ic),h('span',null,n))));
     const canRoom=()=>!!(Auth.user&&!Auth.guest&&Auth.profile&&Auth.profile.username);
-    if(canRoom())gamesBar.append(h('button',{onclick:async()=>{if(!S||S.ended)return;gamesBar.style.display='none';const pr=Auth.profile;try{await rpc('st_send',{p_session:S.id,p_kind:'room',p_body:JSON.stringify({u:pr.username,n:(pr.display_name||pr.username)+'\u2019s room'})});poll();}catch(e){toast(friendlyError(e),'err');}}},h('i',null,'\u{1F3E0}'),h('span',null,'My room')));
-    const gamesBtn=()=>{if(!S||S.ended)return;gamesBar.style.display=gamesBar.style.display==='none'?'flex':'none';};
+    if(canRoom())gamesBar.append(h('button',{onclick:async()=>{if(!S||S.ended)return;const pr=Auth.profile;try{await rpc('st_send',{p_session:S.id,p_kind:'room',p_body:JSON.stringify({u:pr.username,n:(pr.display_name||pr.username)+'\u2019s room'})});poll();}catch(e){toast(friendlyError(e),'err');}}},h('i',null,'\u{1F3E0}'),h('span',null,'My room')));
+    const gamesBtn=()=>{if(!S||S.ended)return;const on=gamesBar.style.display==='none';gamesBar.style.display=on?'flex':'none';store.set('ow_games_open',on?'1':'0');};
     async function startGame(k){
       if(!S||S.ended)return;if(!READY.includes(k)){toast('Coming soon');return;}
-      gamesBar.style.display='none';
       try{const g=await rpc('st_game_start',{p_session:S.id,p_type:k});gver=Math.max(gver,g.ver);setGame(g);poll();}catch(e){toast(friendlyError(e),'err');}
     }
     /* ---- game cards in the timeline ---- */
