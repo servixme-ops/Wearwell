@@ -59,8 +59,8 @@ const OWHome=(()=>{
   let drawer=null;
   const closeD=()=>{if(drawer){drawer.remove();drawer=null;}};
   const bdg={};
-  const item=(ic,t,fn,k)=>{const b=h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},icon(ic),h('span',{class:'grow'},t));if(k){const n=h('i',{class:'badge on',style:{display:'none'}});bdg[k]=n;b.append(n);}return b;};
-  Store.unreadParts().then(u=>{[['msgs',u.msgs],['notes',u.notes]].forEach(([k,n])=>{const e=bdg[k];if(e&&n>0){e.textContent=n>99?'99+':String(n);e.style.display='';}});}).catch(()=>{});
+  const item=(ic,t,fn,k)=>{const w=h('span',{class:'ap-ic'},icon(ic));const b=h('button',{class:'ap-mi',onclick:()=>{closeD();fn();}},w,h('span',{class:'grow'},t));if(k){const n=h('i',{class:'ap-cnt',style:{display:'none'}});bdg[k]=n;w.append(n);}return b;};
+  const fillBadges=()=>{Store.unreadParts().then(u=>{[['msgs',u.msgs],['notes',u.notes]].forEach(([k,n])=>{const e=bdg[k];if(e&&n>0){e.textContent=n>99?'99+':String(n);e.style.display='';}});}).catch(()=>{});};
   const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:fn},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)));
   function soloSheet(){
     sheet('New solo painting',(b,close)=>{const t=h('input',{type:'text',maxlength:'80',placeholder:'Name your painting (optional)'}),go1=h('button',{class:'btn coral block'},'Start painting');
@@ -107,7 +107,7 @@ const OWHome=(()=>{
       item('lock','Privacy Policy',()=>{location.href='privacy.html';}),
       item('frame','Terms',()=>{location.href='terms.html';}),
       item('lock','Sign out',async()=>{await Auth.signOut();try{OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/');})));
-    document.body.append(drawer);
+    document.body.append(drawer);fillBadges();
   }
 
   /* ===== signed-in home, chat first ===== */
