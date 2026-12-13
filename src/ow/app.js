@@ -273,7 +273,7 @@ async function exploreView(){
   const v=setView(false);drawNav('wall');let feed=[],trend=[],feat=[],cat=null;
   const FL=await appFlags();
   const chips=h('div',{class:'scrollx'}),sec=h('div',{class:'xp-sec'}),sr=h('div'),qi=h('input',{type:'search',class:'xp-input',placeholder:'Search rooms and creators','aria-label':'Search',maxlength:'60',autocomplete:'off'});let qv='',qt=null,qn=0;
-  const codeRow=joinCodeRow();
+  
   const ok=r=>!cat||(r.categories||[]).includes(cat);
   const tcard=r=>{return h('button',{class:'tcard',onclick:()=>go('#/@'+r.username)},OWPrev.node(r,'pshot',''),h('div',{class:'tb'},avatarEl({avatar_url:r.avatar_url,display_name:r.display_name,username:r.username},'sm'),h('div',null,h('b',null,roomLabel(r)),h('span',{class:'s'},'@'+r.username+' \u00b7 '+r.visits+' visits'))));};
   /* interests: tap one to show only rooms about it */
@@ -282,16 +282,16 @@ async function exploreView(){
     drawChips();
     if(!cat){sec.replaceChildren(chips,h('p',{class:'f-hint',style:{padding:'4px 18px'}},'Search for rooms and people, or pick an interest.'));return;}
     const f=feat.filter(ok),t=trend.filter(ok),rows=feed.filter(ok);
-    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(codeRow,chips,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
+    if(!f.length&&!t.length&&!rows.length){sec.replaceChildren(chips,empty(cat?'No '+cat+' rooms yet':'No rooms yet',cat?'Rooms can pick interests in Room settings.':'Check back soon.'));return;}
         const fresh=[...rows].sort((a,b)=>new Date(b.created_at||b.updated_at)-new Date(a.created_at||a.updated_at));
     sec.replaceChildren(...[
-      codeRow,
+      null,
       [h('h2',{class:'sec'},'Rooms'),h('p',{class:'sec-sub'},'Walk into someone\u2019s room and look around.'),chips],
       f.length?[h('h2',{class:'sec'},'Featured rooms'),h('div',{class:'trend'},f.map(tcard))]:null,
       t.length?[h('h2',{class:'sec'},'People\u2019s rooms'),h('div',{class:'trend'},t.map(tcard))]:null,
       rows.length?[h('h2',{class:'sec'},'New rooms'),h('div',{class:'ex-grid',style:{background:'none'}},fresh.map(roomPiece))]:null].flat().filter(Boolean));
   };
-  v.append(h('div',{class:'xp-head'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/wall')},icon('back')),h('div',{class:'xp-field'},icon('search'),qi)),sr,sec);
+  v.append(h('div',{class:'xp-head'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go('#/wall')},icon('back')),h('div',{class:'xp-field'},icon('search'),qi)),h('div',{style:{padding:'0 16px 8px'}},joinCodeRow()),sr,sec);
   const searchRun=async()=>{const q=qv.trim().toLowerCase(),my=++qn;
     if(q.length<2){sr.replaceChildren();sec.style.display='';return;}
     sec.style.display='none';

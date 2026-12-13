@@ -94,6 +94,7 @@ const OWHome=(()=>{
     drawer=h('div',{class:'ap-dov',onclick:e=>{if(e.target===drawer)closeD();}},h('aside',{class:'ap-dr'},
       h('div',{class:'ap-dh'},logoEl(28),h('b',null,'OpenWalls'),h('button',{'aria-label':'Close menu',onclick:closeD},icon('close'))),
       item('plus','New chat',()=>meet()),
+      item('palette','Draw with someone',()=>go('#/draw')),
       item('compass','Wall',()=>go('#/wall')),
       item('chat','Inbox',()=>{try{sessionStorage.setItem('ow_inbox_tab','msg');}catch(e){}go('#/inbox');},'msgs'),
       item('sparkle','Activities',()=>{try{sessionStorage.setItem('ow_inbox_tab','act');}catch(e){}go('#/inbox');},'notes'),
