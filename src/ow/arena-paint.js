@@ -25,7 +25,7 @@ function open(o){
     if(saving||(!dirty&&!force))return;
     saving=true;const snap=pc.ops.slice();dirty=false;
     try{await o.save(snap);saveFail=0;lastSaved=Date.now();if(!dirty)savedEl.textContent='Saved';}
-    catch(e){dirty=true;saveFail++;savedEl.textContent=saveFail>1?'Not saved. Check your connection':'Saving…';}
+    catch(e){dirty=true;saveFail++;savedEl.textContent='';if(saveFail===2)toast('Not saved. Check your connection','err');}
     finally{saving=false;}
   }
   const saveT=setInterval(()=>flush(false),3000);
@@ -123,7 +123,7 @@ function open(o){
   }
   const zp=h('div',{class:'ap-zp',hidden:true},h('button',{class:'pt-b',onclick:()=>{Z=Math.max(1,Z>3?3:Z>2?2:Z>1.5?1.5:1);if(Z===1)PX=PY=0;applyZ();}},'Zoom \u2212'),h('button',{class:'pt-b',onclick:()=>{Z=Math.min(4,Z<1.5?1.5:Z<2?2:Z<3?3:4);applyZ();}},'Zoom +'),h('button',{class:'pt-b',onclick:()=>{Z=1;PX=PY=0;applyZ();}},'Reset'));
   const ov=h('div',{class:'pt-ov ap-ov'},
-    h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('span',{class:'ap-mid'},h('b',null,'My canvas'),savedEl),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),ref?h('button',{class:'pt-ref',onclick:()=>showRef()},'Reference'):null),timer),zp,
+    h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('span',{class:'ap-mid'},h('b',null,'My canvas')),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),ref?h('button',{class:'pt-ref',onclick:()=>showRef()},'Reference'):null),timer),zp,
     banner,frame,mini,h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw));
   document.body.appendChild(ov);ro&&ro.observe(frame);fit();paintTools();paintSw();tick();mini.style.display=ref?'':'none';drawMini();drawGuide();
   return{close,flush:()=>flush(true)};

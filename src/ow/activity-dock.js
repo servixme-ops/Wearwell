@@ -38,7 +38,7 @@ const OWActDock=(()=>{
     if(cfg.vote){const vt=h('button',{class:'dk wide','aria-label':'Vote'},icon('star'),h('span',null,'Vote'));vt.onclick=()=>voteSheet();bar.append(vt);}
     if(cfg.polls){const pb=h('button',{class:'dk wide','aria-label':'Polls'},icon('sliders'),h('span',null,'Polls'));pb.onclick=()=>pollsSheet();bar.append(pb);}
     if(cfg.paint&&o.paint){
-      const tb=h('button',{class:'dk wide','aria-label':'Table'},icon('palette'),h('span',null,'Table'));tb.onclick=()=>o.paint.table();
+      const tb=h('button',{class:'dk wide','aria-label':'Canvas'},icon('palette'),h('span',null,'Canvas'));tb.onclick=()=>o.paint.table();
       const gb=h('button',{class:'dk wide','aria-label':'Paintings and votes'},icon('star'),h('span',null,'Vote'));gb.onclick=()=>o.paint.galleryNow();
       const fb=h('button',{class:'dk wide','aria-label':'I am finished'},icon('play'),h('span',null,'Finished'));fb.onclick=()=>o.paint.finish();
       bar.append(tb,gb,fb);}
