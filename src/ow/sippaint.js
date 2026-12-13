@@ -1166,7 +1166,7 @@ function attach(R,ctx){
   /* ---- the painting overlay ---- */
   function openPaint(){
     if(ov)return;
-    if(!st.map.has(me)){toast('Only the host and people invited to paint have an easel. You are watching. Ask the host to invite you to paint.');return;}
+    if(!st.map.has(me)){toast('Only the host and people invited to paint have a canvas. You are watching. Ask the host to invite you to paint.');return;}
     mark('canvas');let tool='b',color=COLS[1][1],size=14,drawing=null,cur=null,sendBuf=[],lastSend=0,miniOn=true,Z=1,PX=0,PY=0,gA=false,gLock=false,g0=null,strokeT=0;const ptrs=new Map();
     const frame=h('div',{class:'pt-frame'});const cv=mine.cv;cv.className='pt-cv';let guideOn=true,numOn=true;const gcv=h('canvas',{class:'pt-guide',width:CW,height:CH});const stack=h('div',{class:'pt-stack'},cv,gcv);frame.append(stack);
     function drawGuide(){const g=gcv.getContext('2d');g.clearRect(0,0,CW,CH);gcv.style.display=(guideOn||numOn)&&sp.ref?'':'none';if(sp.ref){if(guideOn)g.drawImage(guideCanvas(sp.ref,drawGuide),0,0);if(numOn)g.drawImage(numberCanvas(sp.ref,drawGuide),0,0);}}
