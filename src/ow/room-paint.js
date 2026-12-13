@@ -67,7 +67,9 @@ const OWRoomPaint=(()=>{
       });
     }
     /* ----- the paint table ----- */
+    let tblAt=0;
     async function table(){
+      if(Date.now()-tblAt<1500)return;tblAt=Date.now();
       if(!Auth.user){authSheet('signin','Sign in to paint');return;}
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session,open=s&&s.state==='open';
@@ -80,7 +82,7 @@ const OWRoomPaint=(()=>{
             tm.replaceChildren(...MINS.map(([m,l])=>h('button',{type:'button',class:'chip'+(m===mins?' on':''),onclick:()=>{mins=m;dr();}},l)));
             iv.replaceChildren(h('button',{type:'button',class:!inv?'on':'',onclick:()=>{inv=false;dr();}},'Anyone in the room'),h('button',{type:'button',class:inv?'on':'',onclick:()=>{inv=true;dr();}},'Invited friends'));};dr();
           const go1=h('button',{class:'btn coral block',disabled:!st.easels},'Start painting session');
-          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Go to a canvas to paint.','ok');table();});
+          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Go to a canvas to paint.','ok');tblAt=0;table();});
           body.append(field('Title',ti),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Picture to paint together'),rf,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Time'),tm,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Who can paint'),iv,h('p',{class:'f-hint'},'There are '+st.easels+(st.easels===1?' canvas':' canvases')+' in your room. Each canvas holds one painter.'),go1);
           if(s)body.append(h('button',{class:'btn block',style:{marginTop:'10px'},onclick:()=>{close();gallery(s);}},'See the last session’s paintings'));
           return;
@@ -104,6 +106,7 @@ const OWRoomPaint=(()=>{
     }
     /* ----- an easel ----- */
     async function easel(){
+      if(Date.now()-tblAt<1500)return;tblAt=Date.now();
       if(!Auth.user){authSheet('signin','Sign in to paint');return;}
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session;

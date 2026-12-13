@@ -110,7 +110,9 @@ function pickPhoto(opts){opts=opts||{};
   });
 }
 const confirmBox=(title,body,ok,danger)=>dialog({title,body,actions:[{label:'Cancel',value:false},{label:ok||'Confirm',value:true,primary:!danger,danger}]}).then(v=>!!v);
+let _shT='',_shAt=0;
 function sheet(title,build,opts){
+  if(title===_shT&&Date.now()-_shAt<1200&&document.querySelector('.sheet-ov'))return;_shT=title;_shAt=Date.now();
   const close=()=>{sh.classList.add('out');setTimeout(()=>ov.remove(),240);opts&&opts.onClose&&opts.onClose();};
   const body=h('div',{class:'sheet-body'});
   const sh=h('div',{class:'sheet-card'},h('div',{class:'sheet-grab'}),h('div',{class:'sheet-head'},h('h3',null,title),h('button',{class:'icon-btn','aria-label':'Close',onclick:close},icon('close'))),body);
