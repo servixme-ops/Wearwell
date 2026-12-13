@@ -72,7 +72,7 @@ const OWRoomPaint=(()=>{
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session,open=s&&s.state==='open';
       sheet('Talk and paint canvas',(body,close)=>{
-        if(!st.easels)body.append(h('p',{class:'f-hint'},st.host?'Place at least one Easel in your room so friends have somewhere to paint.':'The host has not put any easels in this room yet.'));
+        if(!st.easels)body.append(h('p',{class:'f-hint'},st.host?'Place at least one Canvas in your room so friends have somewhere to paint.':'The host has not put any canvases in this room yet.'));
         if(st.host&&!open){
           let title='',ref='',mins=0,inv=false;
           const ti=h('input',{type:'text',maxlength:'80',placeholder:'Session title',value:'Talk and paint'}),rf=h('div',{style:{display:'flex',alignItems:'center',flexWrap:'wrap'}}),tm=h('div',{class:'chips'}),iv=h('div',{class:'seg'});
@@ -80,17 +80,17 @@ const OWRoomPaint=(()=>{
             tm.replaceChildren(...MINS.map(([m,l])=>h('button',{type:'button',class:'chip'+(m===mins?' on':''),onclick:()=>{mins=m;dr();}},l)));
             iv.replaceChildren(h('button',{type:'button',class:!inv?'on':'',onclick:()=>{inv=false;dr();}},'Anyone in the room'),h('button',{type:'button',class:inv?'on':'',onclick:()=>{inv=true;dr();}},'Invited friends'));};dr();
           const go1=h('button',{class:'btn coral block',disabled:!st.easels},'Start painting session');
-          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Sit at an easel to paint.','ok');table();});
-          body.append(field('Title',ti),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Picture to paint together'),rf,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Time'),tm,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Who can paint'),iv,h('p',{class:'f-hint'},'There are '+st.easels+(st.easels===1?' easel':' easels')+' in your room. Each easel holds one painter.'),go1);
+          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Sit at a canvas to paint.','ok');table();});
+          body.append(field('Title',ti),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Picture to paint together'),rf,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Time'),tm,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Who can paint'),iv,h('p',{class:'f-hint'},'There are '+st.easels+(st.easels===1?' canvas':' canvases')+' in your room. Each canvas holds one painter.'),go1);
           if(s)body.append(h('button',{class:'btn block',style:{marginTop:'10px'},onclick:()=>{close();gallery(s);}},'See the last session’s paintings'));
           return;
         }
-        if(!s){body.append(empty('No painting session right now','When the host starts one, you can sit at an easel and paint.'));return;}
-        body.append(h('div',null,h('b',{style:{fontSize:'18px'}},s.title),h('p',{class:'f-hint'},(open?'Open now':'Ended')+' · '+s.painters+' of '+st.easels+' easels used'+(s.invited_only?' · invited friends only':''))));
+        if(!s){body.append(empty('No painting session right now','When the host starts one, you can sit at a canvas and paint.'));return;}
+        body.append(h('div',null,h('b',{style:{fontSize:'18px'}},s.title),h('p',{class:'f-hint'},(open?'Open now':'Ended')+' · '+s.painters+' of '+st.easels+' canvases used'+(s.invited_only?' · invited friends only':''))));
         if(open&&st.can)body.append(h('button',{class:'btn coral block',style:{margin:'8px 0'},onclick:()=>{close();paint(s).catch(e=>toast(friendlyError(e),'err'));}},st.mine?'Continue painting':'Sit and paint'));
         if(open&&st.mine)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:e=>guard(e.currentTarget,async()=>{try{await rpc('paint_room_done',{p_session:s.id});toast('Marked as finished. The fastest painter gets an award.','ok');}catch(x){toast(friendlyError(x),'err');}})},'I am finished painting'));
         if(open&&st.can);
-        else if(open&&st.full)body.append(h('p',{class:'f-hint'},'All the easels are taken right now.'));
+        else if(open&&st.full)body.append(h('p',{class:'f-hint'},'All the canvases are taken right now.'));
         else if(open&&s.invited_only)body.append(h('p',{class:'f-hint'},'This session is for invited friends.'));
         body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>{close();gallery(s);}},'See the paintings'));
         if(st.host&&open)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>studio(s.ref||'',async r=>{try{await rpc('paint_room_set_ref',{p_session:s.id,p_ref:r});toast('Picture changed. Painters see it next time they sit down.','ok');}catch(e){toast(friendlyError(e),'err');}})},'Change the picture (Studio)'));
@@ -108,7 +108,7 @@ const OWRoomPaint=(()=>{
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session;
       if(!s||s.state!=='open'){toast(st.host?'Start a session from the Canvas button first.':'No painting session right now.');return;}
-      if(!st.can){toast(st.full?'All the easels are taken right now.':s.invited_only?'This session is for invited friends.':'You cannot paint in this session.');return;}
+      if(!st.can){toast(st.full?'All the canvases are taken right now.':s.invited_only?'This session is for invited friends.':'You cannot paint in this session.');return;}
       try{await paint(s);}catch(e){toast(friendlyError(e),'err');}
     }
     /* ----- show the paintings on the 3D easels (painters fill easels in the order they sat down) ----- */

@@ -87,7 +87,7 @@ F('laptop','gaming','Laptop',.34,.25,.22,B.laptop,{surface:true,link:true,hint:'
 F('speaker','living','Speaker',.34,.3,.8,B.speaker,{link:true,hint:'speaker'}),
 F('mic_stand','living','Speaker stand (voice)',.3,.3,.45,B.mic_stand,{surface:true,hint:'mic_stand'}),
 F('paint_table','hidden','Talk and paint canvas',1.3,.7,.78,B.paint_table,{top:.77,hint:'paint_table'}),
-F('easel','living','Easel and canvas',.7,.5,1.5,B.easel,{hint:'easel'}),
+F('easel','living','Canvas',.7,.5,1.5,B.easel,{hint:'easel'}),
 F('painter_stool','living','Painter\'s stool',.4,.4,.5,B.painter_stool),
 F('hangout_table','living','Round hangout table',1.2,1.2,.78,B.hangout_table,{top:.77}),
 F('record_player','living','Record player',.45,.35,.12,B.record_player,{surface:true,link:true,hint:'record_player'}),

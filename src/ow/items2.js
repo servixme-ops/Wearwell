@@ -600,7 +600,7 @@ reg('drone','Drone','Technology',.46,.46,.14,drone,{surface:true,col:'#26272c'})
 reg('yoga_set','Yoga set','Lifestyle',1.3,1.8,.6,yoga,{col:'#7c5cff'});
 reg('coffee_bar','Coffee bar','Lifestyle',1.15,.55,2.05,coffeeBar,{top:.94});
 reg('candles','Candles','Lifestyle',.3,.3,.2,candles,{surface:true});
-reg('easel','Painting easel','Art',.7,.7,1.8,easel);
+reg('easel','Canvas','Art',.7,.7,1.8,easel);
 reg('art_table','Art table','Art',.95,.58,1.1,artTable,{top:.82});
 reg('fruit_bowl','Fruit bowl','Food',.32,.32,.2,fruitBowl,{surface:true});
 reg('kitchen_island','Kitchen island','Food',1.55,.85,1.2,kitchenIsland,{col:'#2f6b4f',top:.89});

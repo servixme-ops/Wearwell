@@ -17,9 +17,9 @@ const OWPlans=(()=>{
 
   /* what each plan includes; "soon" perks are shown honestly as coming later */
   const FEATS={
-    free:[['Up to 4 painters on easels, you included'],['Unlimited viewers'],['Shared live canvas'],['30-minute sessions'],['Painting reference pictures'],['Save, download in HD and share your artwork']],
-    session:[['5 to 11 painters on easels for that session'],['1 free Photo to artwork'],['Unlimited viewers'],['Pay once, no renewal'],['Co-host'],['Edit the neon sign words, space title and description, and change the background, chair and screen colours'],['Painting countdown and Fastest finisher award'],['Artwork voting in the gallery'],['Longer sessions, up to 2 hours']],
-    session20:[['12 to 20 painters on easels for that session'],['1 free Photo to artwork'],['Unlimited viewers'],['Pay once, no renewal'],['Co-host'],['Edit the neon sign words, space title and description, and change the background, chair and screen colours'],['Painting countdown and Fastest finisher award'],['Artwork voting in the gallery'],['Longer sessions, up to 2 hours']]
+    free:[['Up to 4 painters on canvases, you included'],['Unlimited viewers'],['Shared live canvas'],['30-minute sessions'],['Painting reference pictures'],['Save, download in HD and share your artwork']],
+    session:[['5 to 11 painters on canvases for that session'],['1 free Photo to artwork'],['Unlimited viewers'],['Pay once, no renewal'],['Co-host'],['Edit the neon sign words, space title and description, and change the background, chair and screen colours'],['Painting countdown and Fastest finisher award'],['Artwork voting in the gallery'],['Longer sessions, up to 2 hours']],
+    session20:[['12 to 20 painters on canvases for that session'],['1 free Photo to artwork'],['Unlimited viewers'],['Pay once, no renewal'],['Co-host'],['Edit the neon sign words, space title and description, and change the background, chair and screen colours'],['Painting countdown and Fastest finisher award'],['Artwork voting in the gallery'],['Longer sessions, up to 2 hours']]
   };
   const feats=k=>h('ul',{class:'pl-feats'},...FEATS[k].map(([t,soon])=>h('li',null,icon('check'),h('span',null,t),soon?h('em',{class:'pl-soon'},'Coming soon'):null)));
 
@@ -124,12 +124,12 @@ const OWPlans=(()=>{
     sheet('Make Room for More Creativity',(b,c)=>{
       const opt=(title,sub,label,kind,cls)=>h('div',{class:'pl-opt'},h('div',null,h('b',null,title),h('span',null,sub)),h('button',{class:'btn '+cls,onclick:e=>buy(kind,spaceId,e.currentTarget)},label));
       if(cur&&cur<20){
-        b.append(h('p',{class:'pl-p'},'This session has Premium for up to '+cur+' painters on easels. Upgrade it to seat up to 20.'),
-          opt('Upgrade to 12 to 20 people – '+fmtKobo(P.upgrade_kobo),'Pay only the difference. Up to 20 painters on easels in this session.','Upgrade','upgrade','coral'));
+        b.append(h('p',{class:'pl-p'},'This session has Premium for up to '+cur+' painters on canvases. Upgrade it to seat up to 20.'),
+          opt('Upgrade to 12 to 20 people – '+fmtKobo(P.upgrade_kobo),'Pay only the difference. Up to 20 painters on canvases in this session.','Upgrade','upgrade','coral'));
       }else{
-        b.append(h('p',{class:'pl-p'},'Your current plan has 4 easels, you included. Upgrade this session to Premium to seat more painters. Viewers and speakers are unlimited on every plan.'),
-          opt('5 to 11 people – '+fmtKobo(P.session_kobo),'Up to 11 painters on easels. Includes 1 free Photo to artwork.','Choose 5 to 11','session','light'),
-          opt('12 to 20 people – '+fmtKobo(P.session20_kobo),'Up to 20 painters on easels. Includes 1 free Photo to artwork.','Choose 12 to 20','session20','coral'));
+        b.append(h('p',{class:'pl-p'},'Your current plan has 4 canvases, you included. Upgrade this session to Premium to seat more painters. Viewers and speakers are unlimited on every plan.'),
+          opt('5 to 11 people – '+fmtKobo(P.session_kobo),'Up to 11 painters on canvases. Includes 1 free Photo to artwork.','Choose 5 to 11','session','light'),
+          opt('12 to 20 people – '+fmtKobo(P.session20_kobo),'Up to 20 painters on canvases. Includes 1 free Photo to artwork.','Choose 12 to 20','session20','coral'));
       }
       b.append(h('p',{class:'pl-small'},'You will come back to this session after paying. Your invitations and painting stay as they are.'),
         h('button',{class:'btn ghost block',onclick:c},'Maybe Later'));
@@ -143,7 +143,7 @@ const OWPlans=(()=>{
       if(ok){
         const sess=d.kind==='session'||d.kind==='session20'||d.kind==='upgrade',lim=d.kind==='session'?11:20,free=d.kind!=='upgrade';
         b.append(h('div',{class:'pl-ok'},icon('check')),h('h3',{class:'pl-h'},'This session now has Premium'),
-          h('p',{class:'pl-p'},sess?'You can seat up to '+lim+' painters on easels in this session.'+(free?' You also got 1 free Photo to artwork. Use it from the studio controls.':''):'Host as many sessions as you like, with up to 20 painters on easels in each.'),
+          h('p',{class:'pl-p'},sess?'You can seat up to '+lim+' painters on canvases in this session.'+(free?' You also got 1 free Photo to artwork. Use it from the studio controls.':''):'Host as many sessions as you like, with up to 20 painters on canvases in each.'),
           h('button',{class:'btn coral block',onclick:()=>{c();if(sess&&(d.space_id||(ret&&ret.space)))go('#/space/'+(d.space_id||ret.space));else go('#/me');}},sess?'Back to my session':'Done'));
         return;
       }
