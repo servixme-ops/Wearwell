@@ -80,20 +80,20 @@ const OWRoomPaint=(()=>{
             tm.replaceChildren(...MINS.map(([m,l])=>h('button',{type:'button',class:'chip'+(m===mins?' on':''),onclick:()=>{mins=m;dr();}},l)));
             iv.replaceChildren(h('button',{type:'button',class:!inv?'on':'',onclick:()=>{inv=false;dr();}},'Anyone in the room'),h('button',{type:'button',class:inv?'on':'',onclick:()=>{inv=true;dr();}},'Invited friends'));};dr();
           const go1=h('button',{class:'btn coral block',disabled:!st.easels},'Start painting session');
-          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Sit at a canvas to paint.','ok');table();});
+          go1.onclick=()=>guard(go1,async()=>{await rpc('paint_room_start',{p_room:room,p_title:ti.value,p_ref:ref,p_minutes:mins,p_invited:inv});close();toast('Session started. Go to a canvas to paint.','ok');table();});
           body.append(field('Title',ti),h('div',{class:'f-label',style:{margin:'10px 0 6px'}},'Picture to paint together'),rf,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Time'),tm,h('div',{class:'f-label',style:{margin:'12px 0 6px'}},'Who can paint'),iv,h('p',{class:'f-hint'},'There are '+st.easels+(st.easels===1?' canvas':' canvases')+' in your room. Each canvas holds one painter.'),go1);
           if(s)body.append(h('button',{class:'btn block',style:{marginTop:'10px'},onclick:()=>{close();gallery(s);}},'See the last session’s paintings'));
           return;
         }
-        if(!s){body.append(empty('No painting session right now','When the host starts one, you can sit at a canvas and paint.'));return;}
+        if(!s){body.append(empty('No painting session right now','When the host starts one, you can join a canvas and paint.'));return;}
         body.append(h('div',null,h('b',{style:{fontSize:'18px'}},s.title),h('p',{class:'f-hint'},(open?'Open now':'Ended')+' · '+s.painters+' of '+st.easels+' canvases used'+(s.invited_only?' · invited friends only':''))));
-        if(open&&st.can)body.append(h('button',{class:'btn coral block',style:{margin:'8px 0'},onclick:()=>{close();paint(s).catch(e=>toast(friendlyError(e),'err'));}},st.mine?'Continue painting':'Sit and paint'));
+        if(open&&st.can)body.append(h('button',{class:'btn coral block',style:{margin:'8px 0'},onclick:()=>{close();paint(s).catch(e=>toast(friendlyError(e),'err'));}},st.mine?'Continue painting':'Join and paint'));
         if(open&&st.mine)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:e=>guard(e.currentTarget,async()=>{try{await rpc('paint_room_done',{p_session:s.id});toast('Marked as finished. The fastest painter gets an award.','ok');}catch(x){toast(friendlyError(x),'err');}})},'I am finished painting'));
         if(open&&st.can);
         else if(open&&st.full)body.append(h('p',{class:'f-hint'},'All the canvases are taken right now.'));
         else if(open&&s.invited_only)body.append(h('p',{class:'f-hint'},'This session is for invited friends.'));
         body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>{close();gallery(s);}},'See the paintings'));
-        if(st.host&&open)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>studio(s.ref||'',async r=>{try{await rpc('paint_room_set_ref',{p_session:s.id,p_ref:r});toast('Picture changed. Painters see it next time they sit down.','ok');}catch(e){toast(friendlyError(e),'err');}})},'Change the picture (Studio)'));
+        if(st.host&&open)body.append(h('button',{class:'btn block',style:{margin:'8px 0'},onclick:()=>studio(s.ref||'',async r=>{try{await rpc('paint_room_set_ref',{p_session:s.id,p_ref:r});toast('Picture changed. Painters see it next time they open their canvas.','ok');}catch(e){toast(friendlyError(e),'err');}})},'Change the picture (Studio)'));
         if(st.host&&open){
           const un=h('input',{type:'text',placeholder:'Friend’s username',autocapitalize:'none'}),ib=h('button',{class:'btn small coral'},'Invite');
           ib.onclick=()=>guard(ib,async()=>{if(!un.value.trim())return;await rpc('paint_room_invite',{p_session:s.id,p_username:un.value});toast('Invited','ok');un.value='';});

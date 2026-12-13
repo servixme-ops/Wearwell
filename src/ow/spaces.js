@@ -123,7 +123,7 @@ function inviteSheet(space){
   sheet('Invite people',(b)=>{
     let role='listener',paint=false;const q=h('input',{type:'search',placeholder:'Search by name or @username'}),res=h('div',{class:'sp-list'});
     const seg=h('div',{class:'sp-seg'});const paintSeg=()=>seg.replaceChildren(...[['listener','As listener'],['speaker','As speaker']].map(([k,l])=>h('button',{class:role===k?'on':'',onclick:()=>{role=k;paintSeg();}},l)));paintSeg();
-    const pnt=h('button',{class:'sp-seg-one'+(paint?' on':''),onclick:()=>{paint=!paint;pnt.classList.toggle('on',paint);pnt.textContent=(paint?'\u2713 ':'')+'Seat at a canvas (paint and speak)';}},'Seat at a canvas (paint and speak)');
+    const pnt=h('button',{class:'sp-seg-one'+(paint?' on':''),onclick:()=>{paint=!paint;pnt.classList.toggle('on',paint);pnt.textContent=(paint?'\u2713 ':'')+'Take a canvas (paint and speak)';}},'Take a canvas (paint and speak)');
     let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{const s=q.value.trim().replace(/^@/,'');if(s.length<2){res.replaceChildren();return;}
       try{const rows=(await rpc('space_find_people',{p_q:s}))||[];res.replaceChildren(...(rows.length?rows.map(p=>{const bt=h('button',{class:'btn small'},'Invite');bt.onclick=()=>guard(bt,async()=>{try{await rpc('space_invite',{p_space:space.id,p_user:p.id,p_role:role,p_paint:paint});}catch(e){if(OWPlans.isLimit(e)){OWPlans.limitSheet(space.id);return;}throw e;}bt.textContent='Invited';bt.disabled=true;});return h('div',{class:'sp-person'},sp_av(p,'sm'),h('div',{class:'who'},h('b',null,person(p)),h('span',null,'@'+p.username)),bt);}):[h('p',{class:'tag'},'No one found.')]));}catch(e){toast(friendlyError(e),'err');}},250);});
     let codeBox=null;
