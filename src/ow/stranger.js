@@ -303,27 +303,29 @@ const OWStranger=(()=>{
     }
     function ended(byThem){
       clearInterval(timer);const box=document.getElementById('st-msgs');
-      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),nText>=2?h('button',{class:'st-next alt',onclick:()=>shareCard()},'Share this chat card'):null,h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'),Auth.guest?h('div',{class:'st-signup'},h('b',null,'Enjoyed that?'),h('span',null,'Create a free account to get your own 3D room, keep a profile and find people again.'),h('button',{class:'st-next',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null);try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
+      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),nText>=2?h('div',{class:'st-cardrow'},h('button',{class:'st-next alt',onclick:()=>shareCard(false)},'Share card'),h('button',{class:'st-next alt',onclick:()=>shareCard(true)},'Download card')):null,h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'),Auth.guest?h('div',{class:'st-signup'},h('b',null,'Enjoyed that?'),h('span',null,'Create a free account to get your own 3D room, keep a profile and find people again.'),h('button',{class:'st-next',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null);try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
       if(inp){inp.disabled=true;sendBtn.disabled=true;inp.placeholder='This chat has ended';}
     }
     /* a picture with no message content: only the countries, time and shared interests */
-    async function shareCard(){
+    async function shareCard(download){
       if(!S)return;
-      const W=1080,H=1080,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-      const dark=document.documentElement.dataset.theme==='dark';
-      x.fillStyle=dark?'#0b1020':'#fff8f1';x.fillRect(0,0,W,H);
-      const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#ff6a3d');g.addColorStop(1,'#ffc93c');x.fillStyle=g;x.fillRect(0,0,W,16);
-      const ink=dark?'#f1f3ff':'#1d1a2b';x.fillStyle=ink;x.textAlign='center';
-      x.font='800 64px system-ui,sans-serif';x.fillText('OpenWalls',W/2,150);
-      x.font='220px system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.fillText(flag(country),W/2-230,520);x.fillText(flag(S.them_country),W/2+230,520);
-      x.strokeStyle='#e5262b';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(W/2-110,470);x.quadraticCurveTo(W/2,380,W/2+110,470);x.stroke();
-      x.font='800 66px system-ui,sans-serif';x.fillStyle=ink;x.fillText('I just talked with someone',W/2,680);x.fillText('from '+cname(S.them_country),W/2,760);
-      const mins=Math.max(1,Math.round((Date.now()-new Date(S.started_at||Date.now()))/60000)),sh=(S.shared||[]).slice(0,3);
-      x.font='600 40px system-ui,sans-serif';x.fillStyle=dark?'#aab4d8':'#5a5670';x.fillText((sh.length?'We both like '+sh.join(', ')+' \u00B7 ':'')+mins+' min'+(mins>1?'s':''),W/2,850);
-      x.font='800 46px system-ui,sans-serif';x.fillStyle='#e5262b';x.fillText('Meet someone new at openwalls.app',W/2,980);
+      const W=1200,H=630,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+      const rr=(a,b,w,h2,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h2,r);x.arcTo(a+w,b+h2,a,b+h2,r);x.arcTo(a,b+h2,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();};
+      x.fillStyle='#0d0e16';x.fillRect(0,0,W,H);
+      const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#232536');g.addColorStop(1,'#171824');x.fillStyle=g;rr(40,40,W-80,H-80,44);x.fill();
+      const F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',E='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      const circ=(cx,cy,r,code)=>{x.save();x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.clip();x.fillStyle='#fff';x.fillRect(cx-r,cy-r,r*2,r*2);x.textAlign='center';x.textBaseline='middle';x.font=(r*1.95)+'px '+E;x.fillText(flag(code),cx,cy+r*.08);x.restore();};
+      circ(430,175,78,country);circ(770,175,78,S.them_country);
+      x.strokeStyle='#e5262b';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(520,175);x.lineTo(680,175);x.stroke();
+      x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle='#f1f3ff';x.font='800 46px '+F;x.fillText(cname(country)+' and '+cname(S.them_country),W/2,330);
+      const mins=Math.max(1,Math.round((Date.now()-new Date(S.started_at||Date.now()))/60000)),dur=mins>=60?Math.floor(mins/60)+' h '+(mins%60)+' min':mins+' min';
+      const gm=G.size,stats=[[dur,'talking'],[String(nText),nText===1?'message':'messages'],[String(gm),gm===1?'game':'games']];
+      stats.forEach(([v,l],i)=>{const cx=300+i*300;x.fillStyle='#fff';x.font='800 78px '+F;x.fillText(v,cx,450);x.fillStyle='#9aa0bd';x.font='500 32px '+F;x.fillText(l,cx,500);});
+      const sh=(S.shared||[]).slice(0,3);if(sh.length){x.fillStyle='#9aa0bd';x.font='500 28px '+F;x.fillText('Both into '+sh.join(', '),W/2,545);}
+      x.fillStyle='#ff5a4f';x.font='800 38px '+F;x.fillText('openwalls.app',W/2,sh.length?592:560);
       const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;const f=new File([blob],'openwalls-chat.png',{type:'image/png'});
-      try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Meet someone new at openwalls.app'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='openwalls-chat.png';document.body.append(a);a.click();a.remove();toast('Card saved','ok');
+      if(!download){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Meet someone new at openwalls.app'});return;}}catch(e){if(e&&e.name==='AbortError')return;}}
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='openwalls-chat.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Card saved to your downloads','ok');
     }
     function reportSheet(){
       if(!S)return;
