@@ -56,7 +56,7 @@ const OWStranger=(()=>{
     let S=null,lastId=0,timer=null,mode='start',online=0,alive=true,sending=false,msgs=[],gver=0,gsince='1970-01-01T00:00:00Z';const G=new Map();
     /* ---- end-to-end encryption: ECDH P-256 key agreement, AES-GCM messages. The private key never leaves this device. ---- */
     const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t);},unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-    let X=null,nText=0,lastTyp=0;const msgEls=new Map(),REACT=['\u2764\uFE0F','\u{1F44D}','\u{1F602}','\u{1F62E}','\u{1F525}'];
+    let X=null,nText=0,lastTyp=0;const seenIds=new Set();const msgEls=new Map(),REACT=['\u2764\uFE0F','\u{1F44D}','\u{1F602}','\u{1F62E}','\u{1F525}'];
     function reactPicker(id,el){
       const old=document.querySelector('.st-rpick');if(old)old.remove();if(!S||S.ended)return;
       const pk=h('div',{class:'st-rpick'},REACT.map(e=>h('button',{type:'button',onclick:ev=>{ev.stopPropagation();pk.remove();rpc('st_send',{p_session:S.id,p_kind:'react',p_body:id+'|'+e}).then(()=>poll()).catch(x=>toast(friendlyError(x),'err'));}},e)));
@@ -155,14 +155,14 @@ const OWStranger=(()=>{
       t.onclick=async()=>{on=!on;store.set('ow_near_chat',on?'1':'0');t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));try{await rpc('st_leave_queue');}catch(e){}if(mode==='search')search();};
       return h('div',{class:'st-nearrow'},t,h('span',null,'People near me'));};
     async function search(){
-      mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
+      mode='search';v.classList.remove('st-start');S=null;lastId=0;seenIds.clear();gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'))),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1',p_lang:myLang()});if(r.session){open(r.session);return;}}catch(e){try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(x){}toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
     }
     function open(s){
-      S=s;mode='chat';v.classList.remove('st-start');lastId=0;gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
+      S=s;mode='chat';v.classList.remove('st-start');lastId=0;seenIds.clear();gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
       const shared=(s.shared||[]).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-chiprow'},h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),lockChip,typEl),h('div',{class:'st-msgs',id:'st-msgs'},
         h('div',{class:'st-note'},'You found someone from '+cname(s.them_country)+'. Say hi, or start with this:'),h('div',{class:'st-qcard'},h('b',null,questionsFor(s,1)[0]),h('span',null,'You both see this question.')),
@@ -268,7 +268,7 @@ const OWStranger=(()=>{
       inp=h('input',{type:'text',class:'st-in',maxlength:'2000',placeholder:disabled?'One moment':'Say something','aria-label':'Message',disabled:!!disabled,autocomplete:'off'});
       sendBtn=h('button',{class:'st-send','aria-label':'Send',disabled:!!disabled},'↑');
       skipBtn=h('button',{class:'st-skip'},'Skip');
-      skipBtn.onclick=async()=>{skipBtn.disabled=true;try{if(S&&!S.ended)await rpc('st_skip',{p_session:S.id});else await rpc('st_leave_queue');}catch(e){}await search();};
+      skipBtn.onclick=async()=>{skipBtn.disabled=true;try{if(S&&!S.ended){await rpc('st_skip',{p_session:S.id});if(nText>=2){S.ended=true;skipBtn.disabled=false;ended(false);return;}}else await rpc('st_leave_queue');}catch(e){}await search();};
       const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';const sg=document.querySelector('.st-sugs');if(sg)sg.remove();
         try{await sendText(t);poll();}catch(e){toast(e&&e.message&&!e.code?e.message:friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
       inp.addEventListener('input',()=>{if(S&&!S.ended&&Date.now()-lastTyp>2500){lastTyp=Date.now();rpc('st_typing',{p_session:S.id}).catch(()=>{});}});
@@ -283,7 +283,7 @@ const OWStranger=(()=>{
     let sentOne=false,gotOne=false;
     function addMsgs(list){
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-      list.forEach(m=>{lastId=Math.max(lastId,m.id);
+      list.forEach(m=>{if(seenIds.has(m.id))return;seenIds.add(m.id);lastId=Math.max(lastId,m.id);
         if(m.kind==='text'){if(m.mine)sentOne=true;else gotOne=true;if(sentOne&&gotOne){try{localStorage.setItem('ow_chatted','1');}catch(e){}}}
         if(m.kind==='text'){nText++;const tx=h('span',{class:'tx'},m.nonce?'\u2026':m.body),el=h('div',{class:'st-m '+(m.mine?'me':'them')},tx);msgEls.set(m.id,el);el.addEventListener('click',()=>reactPicker(m.id,el));const sl={me:!!m.mine,t:m.nonce?'':m.body};plain.push(sl);if(plain.length>40)plain.shift();if(m.nonce)openText(m).then(t=>{tx.textContent=t;sl.t=t;});box.append(el);}
         else if(m.kind==='react'){const pr=String(m.body).split('|'),t=msgEls.get(+pr[0]);if(t&&REACT.includes(pr[1])){let r=t.querySelector('.st-rx');if(!r){r=h('span',{class:'st-rx'});t.append(r);}r.textContent+=pr[1];}}

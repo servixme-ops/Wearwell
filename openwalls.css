@@ -1375,3 +1375,11 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .st-inwrap{position:relative;flex:1;min-width:0;display:flex}.st-inwrap .st-in{flex:1;width:100%;padding-right:46px}.st-inwrap .st-emo{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:0;font-size:24px;line-height:1}
 .st-next.alt{color:#15161f;border:2px solid #15161f;background:transparent}:root[data-theme="dark"] .st-next.alt{color:#f1f3ff;border-color:#f1f3ff}
 .st-curve2{margin:8px -12px 0!important}
+
+/* v466 contrast fixes */
+.ac-row .ac-rt b{color:inherit;font:800 15px var(--disp)}.ac-row .ac-rt .f-hint{color:var(--ink2,#5a5670)}
+.seg button{color:#15161f}.seg button.on{color:#15161f}
+html[data-theme=dark] .seg button{color:#f1f3ff}html[data-theme=dark] .seg button.on{color:#fff;border-color:#8a73ff;background:#262d55}
+.pub-t{color:#15161f;background:#fff}.pub-t b{color:#15161f}.pub-t i{color:#5a5670;opacity:1}
+html[data-theme=dark] .pub .seg button{color:#f1f3ff}html[data-theme=dark] .pub .seg button.on{color:#fff;background:#262d55;border-color:#8a73ff}
+html[data-theme=dark] .dsc-ic,html[data-theme=dark] .dsc-ic .ic,html[data-theme=dark] .dsc-ic svg{color:#f1f3ff;stroke:currentColor}

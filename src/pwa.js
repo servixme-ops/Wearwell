@@ -44,7 +44,14 @@ const PWA={
     }catch(e){}
   },
   init(){
-    if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='upd'||document.getElementById('upd-bar'))return;const b=document.createElement('div');b.id='upd-bar';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:999;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#1d1a2b;color:#fff;font:700 13px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.35)';const t=document.createElement('span');t.style.flex='1';t.textContent='A new version of OpenWalls is ready';const r=document.createElement('button');r.textContent='Refresh';r.style.cssText='padding:7px 14px;border-radius:99px;background:#ff5a3c;color:#fff;font-weight:800';r.onclick=()=>location.reload();const x=document.createElement('button');x.textContent='\u2715';x.style.cssText='color:#fff;padding:4px 8px';x.onclick=()=>b.remove();b.append(t,r,x);document.body.append(b);});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>{try{reg.update();}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});setInterval(chk,10*60*1000);}).catch(()=>{}));}
+    if('serviceWorker' in navigator&&location.protocol!=='file:'){/* a new version updates itself quietly: no banner. The page reloads when the person leaves the app, or at a calm moment (not while typing, in a stranger chat or a sheet). */
+      let pending=false;
+      const busy=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)||!!document.querySelector('.st-view,.sheet-ov,.paint-ov,.ap-ov');};
+      const again=force=>{if(!pending)return;if(force||!busy()){pending=false;try{location.reload();}catch(e){}}};
+      navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='upd')return;pending=true;setTimeout(()=>again(false),1500);});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)again(true);});
+      addEventListener('hashchange',()=>setTimeout(()=>again(false),600));
+      setInterval(()=>again(false),20000);addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>{try{reg.update();}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});setInterval(chk,3*60*1000);}).catch(()=>{}));}
     addEventListener('beforeinstallprompt',e=>{e.preventDefault();this.deferred=e;});
     addEventListener('appinstalled',()=>{this.deferred=null;const b=document.getElementById('inst-bar');if(b)b.remove();});
   }
