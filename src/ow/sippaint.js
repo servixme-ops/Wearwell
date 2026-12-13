@@ -761,7 +761,7 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
         /* the price is taken from the wallet by the server when painting starts, and put back if the picture fails */
         let r;try{r=await sb.functions.invoke('photo-art',{body:blob});}catch(e){r={error:e};}
         let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
-        if(d&&d.payment_required){wait.remove();toast('Your wallet balance is too low. Top up first.','err');return;}
+        if(d&&(d.payment_required||d.limit)){wait.remove();toast('You have used today\u2019s free picture. Come back tomorrow for another one.','err');return;}
         if(d&&d.error)throw new Error(d.error);
         if(!d||!d.job)throw new Error('Could not start painting that picture. Try again.');
         wait.remove();walletRefresh();photoArtStarted(d.job);return;
@@ -962,11 +962,11 @@ let paBusy2=false;
   async function photoArtFlow(){
         if(paBusy2)return;paBusy2=true;
         try{
-          await walletRefresh();let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
-          if(!fc&&walBal!=null&&walBal<paPrice*100){const need=Math.max(2000,Math.ceil((paPrice*100-walBal)/100000)*1000);if(await confirmBox('Photo to artwork','The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. Your wallet has '+naira(walBal)+'. Top up '+naira(need*100)+' now?','Top up '+naira(need*100)))walletTopup(need);return;}
-          const txt=fc?'This one is free. It uses 1 of your '+fc+' free picture'+(fc>1?'s':'')+' that came with your Premium Session.':'The fee is '+naira(paPrice*100)+' per picture, taken from your wallet. If the picture cannot be made, the money goes back to your wallet.';
+          let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
+          if(!fc){toast('You have used today\u2019s free picture. Come back tomorrow for another one.','err');return;}
+          const txt='This is your free picture for today. You get one free picture a day.';
           /* pick the photo, see it, and confirm it together with the fee in one box */
-          const f=await pickPhoto({title:'Use this photo?',text:txt,ok:fc?'Make my artwork':'Pay '+naira(paPrice*100)});
+          const f=await pickPhoto({title:'Use this photo?',text:txt,ok:'Make my artwork'});
           if(!f)return;
           closeDialogs();
           await uploadPhoto(()=>{},{fn:'photo-art',max:1024,file:f});
