@@ -101,7 +101,7 @@ function open(o){
   function paintTools(){tools.replaceChildren(...T3.map(([k,l])=>h('button',{class:'pt-b'+(tool===k?' on':''),onclick:()=>{tool=k;paintTools();}},l)),
     act('Undo',()=>{if(allowed()&&pc.undo())mark();}),act('Redo',()=>{if(allowed()&&pc.redoOp())mark();}),
     ...(ref?[h('button',{class:'pt-b'+(guideOn?' on':''),onclick:()=>{guideOn=!guideOn;drawGuide();paintTools();}},'Guide'),h('button',{class:'pt-b'+(numOn?' on':''),onclick:()=>{numOn=!numOn;drawGuide();paintTools();}},'Numbers')]:[]),act('Sign',()=>{if(allowed())signPad();else toast('Painting is locked');}),
-    act('Zoom +',()=>{Z=Math.min(4,Z<1.5?1.5:Z<2?2:Z<3?3:4);applyZ();}),act('Zoom −',()=>{Z=Math.max(1,Z>3?3:Z>2?2:Z>1.5?1.5:1);if(Z===1)PX=PY=0;applyZ();}));}
+    act('Clear all',()=>{if(!allowed()){toast('Painting is locked');return;}if(pc.empty())return;if(!confirm('Clear your whole canvas?'))return;pc.clear();mark();}));}
   function paintSw(){sw.replaceChildren(...PAL.map((c,i)=>h('button',{class:'pt-c'+(c===color?' on':''),style:{background:c,color:ref?(((parseInt(c.slice(1,3),16)*299+parseInt(c.slice(3,5),16)*587+parseInt(c.slice(5,7),16)*114)/1000)<140?'#fff':'#111'):''},'aria-label':'Colour '+(i+1),onclick:()=>{color=c;if(tool==='e')tool='b';paintTools();paintSw();}},ref?String(i+1):null)));}
   size_.oninput=()=>{size=+size_.value;};
 
@@ -121,8 +121,9 @@ function open(o){
     try{ac.abort();}catch(e){}ro&&ro.disconnect();
     flush(true).finally(()=>{ov.remove();o.onClose&&o.onClose();});
   }
+  const zp=h('div',{class:'ap-zp',hidden:true},h('button',{class:'pt-b',onclick:()=>{Z=Math.max(1,Z>3?3:Z>2?2:Z>1.5?1.5:1);if(Z===1)PX=PY=0;applyZ();}},'Zoom \u2212'),h('button',{class:'pt-b',onclick:()=>{Z=Math.min(4,Z<1.5?1.5:Z<2?2:Z<3?3:4);applyZ();}},'Zoom +'),h('button',{class:'pt-b',onclick:()=>{Z=1;PX=PY=0;applyZ();}},'Reset'));
   const ov=h('div',{class:'pt-ov ap-ov'},
-    h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('span',{class:'ap-mid'},h('b',null,o.title||'My canvas'),savedEl),timer),
+    h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('span',{class:'ap-mid'},h('b',null,'My canvas'),savedEl),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),ref?h('button',{class:'pt-ref',onclick:()=>showRef()},'Reference'):null),timer),zp,
     banner,frame,mini,h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw));
   document.body.appendChild(ov);ro&&ro.observe(frame);fit();paintTools();paintSw();tick();mini.style.display=ref?'':'none';drawMini();drawGuide();
   return{close,flush:()=>flush(true)};

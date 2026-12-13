@@ -42,7 +42,7 @@ const OWFeed=(()=>{
     return h('div',{class:'fd-post'},ownerRow(it,true),
       h('button',{class:'fp-art',onclick:()=>go('#/art/'+it.id)},h('img',{src:img(it.image),alt:it.title||'Artwork',loading:'lazy'})),
       it.title||it.caption?h('p',{class:'fp-d'},it.title?h('b',null,it.title+' '):null,it.caption||''):null,actions(it),
-      h('button',{class:'fp-open',onclick:()=>go('#/@'+it.owner.username)},'Visit '+(it.owner.display_name||('@'+it.owner.username))+'’s room'));
+      h('button',{class:'fp-open',onclick:()=>go('#/@'+it.owner.username)},'Visit '+('@'+it.owner.username)+'’s room'));
   }
   function topicCard(it){
     return h('div',{class:'fd-post topic'},ownerRow(it,false),h('button',{class:'fp-topic',onclick:()=>go('#/topic/'+it.id)},h('span',{class:'fd-cat'},it.category||'Discussion'),h('b',null,it.title),it.body?h('span',null,it.body):null),actions(it));
@@ -71,7 +71,7 @@ const OWFeed=(()=>{
     const items=h('div',{class:'li-items'},L.items.map((x,i)=>h('div',{class:'li-it'},h('span',{class:'li-n'},String(i+1)),x.image?h('img',{src:img(x.image),alt:x.title,loading:'lazy'}):null,h('div',{class:'li-tx'},h('b',null,x.title),x.note?h('span',null,x.note):null))));
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},back('#/wall'),h('div',{class:'brand'},h('b',null,'List')))),
       h('h1',{class:'cm-h',style:{padding:'0 16px'}},L.title),L.description?h('p',{class:'cm-desc',style:{padding:'0 16px'}},L.description):null,h('div',{style:{padding:'0 16px'}},ownerRow(L,true))),
-      h('div',{class:'cm-body'},actions(L),h('button',{class:'btn block',style:{margin:'10px 0'},onclick:()=>go('#/@'+L.owner.username)},'Visit '+(L.owner.display_name||('@'+L.owner.username))+'’s room'),
+      h('div',{class:'cm-body'},actions(L),h('button',{class:'btn block',style:{margin:'10px 0'},onclick:()=>go('#/@'+L.owner.username)},'Visit '+('@'+L.owner.username)+'’s room'),
         L.mine?null:h('div',{style:{marginBottom:'6px'}},OWMod.link('list',L.id,L.owner,'Report this list')),L.mine?h('div',{style:{display:'flex',gap:'8px',marginBottom:'10px'}},h('button',{class:'btn small',onclick:()=>listForm(L)},'Edit'),h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this list?','Likes and comments go with it.','Delete')))return;await guard(null,async()=>{await rpc('list_delete',{p_id:L.id});toast('Deleted');go('#/wall');});}},'Delete')):null,items));
   }
   async function artView(id){
@@ -80,7 +80,7 @@ const OWFeed=(()=>{
     if(!A){v.replaceChildren(empty('Not found','It may have been removed.',h('button',{class:'btn',onclick:()=>go('#/wall')},'Back')));return;}
     v.replaceChildren(h('div',{class:'pg-head dsc'},h('div',{class:'dsc-top'},h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},back('#/wall'),h('div',{class:'brand'},h('b',null,A.title||'Artwork')))),h('div',{style:{padding:'0 16px'}},ownerRow(A,true))),
       h('div',{class:'cm-body'},h('img',{class:'art-big',src:img(A.image),alt:A.title||'Artwork'}),A.caption?h('p',{class:'cm-desc'},A.caption):null,actions(A),
-        h('button',{class:'btn block',style:{margin:'10px 0'},onclick:()=>go('#/@'+A.owner.username)},'Visit '+(A.owner.display_name||('@'+A.owner.username))+'’s room'),
+        h('button',{class:'btn block',style:{margin:'10px 0'},onclick:()=>go('#/@'+A.owner.username)},'Visit '+('@'+A.owner.username)+'’s room'),
         A.mine?null:OWMod.link('art',A.id,A.owner,'Report this artwork'),A.mine?h('button',{class:'btn small',style:{color:'#b3261e'},onclick:async()=>{if(!(await confirmBox('Delete this post?','','Delete')))return;await guard(null,async()=>{await rpc('art_delete',{p_id:A.id});toast('Deleted');go('#/wall');});}},'Delete'):null));
   }
 
