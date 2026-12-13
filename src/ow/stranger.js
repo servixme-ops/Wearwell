@@ -152,7 +152,7 @@ const OWStranger=(()=>{
     async function search(){
       mode='search';v.classList.remove('st-start');S=null;lastId=0;gver=0;G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'))),composer(true));
-      try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){toast(friendlyError(e),'err');drawStart();return;}
+      try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1'});if(r.session){open(r.session);return;}}catch(e){try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(x){}toast(friendlyError(e),'err');drawStart();return;}
       clearInterval(timer);timer=setInterval(poll,1500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
     }
@@ -269,7 +269,7 @@ const OWStranger=(()=>{
         try{await sendText(t);poll();}catch(e){toast(e&&e.message&&!e.code?e.message:friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
       inp.addEventListener('input',()=>{if(S&&!S.ended&&Date.now()-lastTyp>2500){lastTyp=Date.now();rpc('st_typing',{p_session:S.id}).catch(()=>{});}});
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
-      const sugs=(!disabled&&S)?h('div',{class:'st-sugs'},questionsFor(S,4).slice(1).map(q=>h('button',{type:'button',onclick:()=>{inp.value=q;inp.focus();}},q))):null;
+      const sugs=null;
       sendBtn.addEventListener('click',()=>{if(sugs&&inp.value==='')sugs.remove();});
       return h('div',{class:'st-compwrap'},sugs,gamesBar,h('div',{class:'st-comp'},skipBtn,inp,sendBtn));
     }
@@ -311,18 +311,19 @@ const OWStranger=(()=>{
       if(!S)return;
       const W=1200,H=630,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
       const rr=(a,b,w,h2,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h2,r);x.arcTo(a+w,b+h2,a,b+h2,r);x.arcTo(a,b+h2,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();};
-      x.fillStyle='#0d0e16';x.fillRect(0,0,W,H);
-      const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#232536');g.addColorStop(1,'#171824');x.fillStyle=g;rr(40,40,W-80,H-80,44);x.fill();
+      x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+      const gr=x.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#ff5a4f');gr.addColorStop(1,'#ffc93c');x.fillStyle=gr;x.fillRect(0,0,W,18);
       const F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',E='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-      const circ=(cx,cy,r,code)=>{x.save();x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.clip();x.fillStyle='#fff';x.fillRect(cx-r,cy-r,r*2,r*2);x.textAlign='center';x.textBaseline='middle';x.font=(r*1.95)+'px '+E;x.fillText(flag(code),cx,cy+r*.08);x.restore();};
-      circ(430,175,78,country);circ(770,175,78,S.them_country);
-      x.strokeStyle='#e5262b';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(520,175);x.lineTo(680,175);x.stroke();
-      x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle='#f1f3ff';x.font='800 46px '+F;x.fillText(cname(country)+' and '+cname(S.them_country),W/2,330);
-      const mins=Math.max(1,Math.round((Date.now()-new Date(S.started_at||Date.now()))/60000)),dur=mins>=60?Math.floor(mins/60)+' h '+(mins%60)+' min':mins+' min';
-      const gm=G.size,stats=[[dur,'talking'],[String(nText),nText===1?'message':'messages'],[String(gm),gm===1?'game':'games']];
-      stats.forEach(([v,l],i)=>{const cx=300+i*300;x.fillStyle='#fff';x.font='800 78px '+F;x.fillText(v,cx,450);x.fillStyle='#9aa0bd';x.font='500 32px '+F;x.fillText(l,cx,500);});
-      const sh=(S.shared||[]).slice(0,3);if(sh.length){x.fillStyle='#9aa0bd';x.font='500 28px '+F;x.fillText('Both into '+sh.join(', '),W/2,545);}
-      x.fillStyle='#ff5a4f';x.font='800 38px '+F;x.fillText('openwalls.app',W/2,sh.length?592:560);
+      const circ=(cx,cy,r,code)=>{x.save();x.shadowColor='rgba(30,20,60,.22)';x.shadowBlur=24;x.shadowOffsetY=8;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.restore();x.save();x.beginPath();x.arc(cx,cy,r-6,0,Math.PI*2);x.clip();x.textAlign='center';x.textBaseline='middle';x.font=(r*1.8)+'px '+E;x.fillText(flag(code),cx,cy+r*.08);x.restore();};
+      x.fillStyle='#8a86a0';x.textAlign='center';x.font='700 26px '+F;x.fillText('OPENWALLS',W/2,76);
+      x.strokeStyle='#ff5a4f';x.lineWidth=6;x.lineCap='round';x.setLineDash([2,16]);x.beginPath();x.moveTo(440,190);x.quadraticCurveTo(W/2,110,760,190);x.stroke();x.setLineDash([]);
+      circ(360,200,86,country);circ(840,200,86,S.them_country);
+      x.textBaseline='alphabetic';x.fillStyle='#1d1a2b';x.font='800 52px '+F;x.fillText(cname(country)+' × '+cname(S.them_country),W/2,360);
+      const mins=Math.max(1,Math.round((Date.now()-new Date(S.started_at||Date.now()))/60000)),dur=mins>=60?Math.floor(mins/60)+'h '+(mins%60)+'m':mins+' min';
+      const gm=G.size,stats=[[dur,'talking','#ffe9e4','#d2431f'],[String(nText),nText===1?'message':'messages','#e6f0ff','#2b6be0'],[String(gm),gm===1?'game played':'games played','#e8f7ec','#1f8f46']];
+      stats.forEach(([v,l,bg,fg],i)=>{const bx=90+i*340;x.fillStyle=bg;rr(bx,400,300,140,30);x.fill();x.fillStyle=fg;x.font='800 64px '+F;x.fillText(v,bx+150,470);x.fillStyle='#5a5670';x.font='600 28px '+F;x.fillText(l,bx+150,512);});
+      const sh=(S.shared||[]).slice(0,3);if(sh.length){x.fillStyle='#8a86a0';x.font='500 26px '+F;x.fillText('Both into '+sh.join(', '),W/2,578);}
+      x.fillStyle='#e5262b';x.font='800 32px '+F;x.fillText('Meet someone new at openwalls.app',W/2,sh.length?614:590);
       const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;const f=new File([blob],'openwalls-chat.png',{type:'image/png'});
       if(!download){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Meet someone new at openwalls.app'});return;}}catch(e){if(e&&e.name==='AbortError')return;}}
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='openwalls-chat.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Card saved to your downloads','ok');
@@ -349,6 +350,7 @@ const OWStranger=(()=>{
         return;
       }
       if(!await ensureSession()){authSheet('signup','Create a free account to start chatting');drawStart();return;}
+      try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(e){}
       search();
     }
     mode='start';begin();
