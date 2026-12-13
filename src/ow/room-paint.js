@@ -71,7 +71,7 @@ const OWRoomPaint=(()=>{
       if(!Auth.user){authSheet('signin','Sign in to paint');return;}
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session,open=s&&s.state==='open';
-      sheet('Talk and paint table',(body,close)=>{
+      sheet('Talk and paint canvas',(body,close)=>{
         if(!st.easels)body.append(h('p',{class:'f-hint'},st.host?'Place at least one Easel in your room so friends have somewhere to paint.':'The host has not put any easels in this room yet.'));
         if(st.host&&!open){
           let title='',ref='',mins=0,inv=false;
@@ -107,7 +107,7 @@ const OWRoomPaint=(()=>{
       if(!Auth.user){authSheet('signin','Sign in to paint');return;}
       let st;try{st=await state();}catch(e){toast(friendlyError(e),'err');return;}
       const s=st.session;
-      if(!s||s.state!=='open'){toast(st.host?'Start a session at the paint table first.':'No painting session right now.');return;}
+      if(!s||s.state!=='open'){toast(st.host?'Start a session from the Canvas button first.':'No painting session right now.');return;}
       if(!st.can){toast(st.full?'All the easels are taken right now.':s.invited_only?'This session is for invited friends.':'You cannot paint in this session.');return;}
       try{await paint(s);}catch(e){toast(friendlyError(e),'err');}
     }
