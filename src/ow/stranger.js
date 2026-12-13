@@ -278,7 +278,7 @@ const OWStranger=(()=>{
       const EMO=['\u{1F600}','\u{1F602}','\u{1F60D}','\u{1F60A}','\u{1F609}','\u{1F618}','\u{1F60E}','\u{1F914}','\u{1F62E}','\u{1F622}','\u{1F62D}','\u{1F621}','\u{1F44D}','\u{1F44B}','\u{1F64F}','\u{1F44F}','\u{1F64C}','\u{1F4AA}','\u2764\uFE0F','\u{1F525}','\u{1F389}','\u{1F37F}','\u26BD','\u{1F3B5}','\u{1F30D}','\u{1F917}','\u{1F644}','\u{1F92D}','\u{1F973}','\u{1F4AF}','\u2728','\u{1F60B}'];
       const emoPanel=h('div',{class:'st-emopanel',style:{display:'none'}},EMO.map(e=>h('button',{type:'button',onclick:()=>{inp.value+=e;inp.focus();}},e)));
       const emoBtn=h('button',{type:'button',class:'st-emo','aria-label':'Emoji',onclick:()=>{emoPanel.style.display=emoPanel.style.display==='none'?'grid':'none';}},'\u{1F642}');
-      return h('div',{class:'st-compwrap'},sugs,gamesBar,emoPanel,h('div',{class:'st-comp'},skipBtn,inp,emoBtn,sendBtn));
+      return h('div',{class:'st-compwrap'},sugs,gamesBar,emoPanel,h('div',{class:'st-comp'},skipBtn,h('div',{class:'st-inwrap'},inp,emoBtn),sendBtn));
     }
     let sentOne=false,gotOne=false;
     function addMsgs(list){
