@@ -872,13 +872,16 @@ async function visitView(hs0,cslug){
     (old?old.el:SOC).replaceWith(d2.el);old&&old.destroy();DOCK=d2;
     const ot=App.teardown;App.teardown=()=>{try{d2.destroy();}catch(e){}ot&&ot();};}
   let LIVE=[];const VID=['watch_together','watch_recaps','match_highlights'],MUS=['listening_party'];
-  const roomItems=()=>(R&&R.items)||d.items||[];
+  const roomItems=()=>{const a=(R&&R.items)||[],b=d.items||[];return[...a,...b.filter(x=>!a.some(y=>y.id===x.id))];};
+  /* the TV or speaker an activity needs: use the one in the room, or (for the owner) put one in the room without asking */
+  async function needItem(type){let it=roomItems().find(i=>i.type===type);if(it)return it;if(!(d.is_me||d.can_build)||!R||!R.addFurniture)return null;
+    try{R.addFurniture(type);it=R.items[R.items.length-1];if(it&&it.type===type){try{await Store.saveItems(d.room.id,[it],[]);}catch(e){}d.items=[...(d.items||[]),it];return it;}}catch(e){}return null;}
   function openSpeaker(it,act){const src=(act&&act.video&&OWTv.parse(act.video))||(it.link&&OWTv.parse(it.link));OWTv.open({host,roomId:d.room.id,uid:Auth.user&&Auth.user.id,isOwner:!!(d.is_me||d.can_build),vid:src||null,title:(act&&act.title)||it.title||null,music:true,seed:d.is_me?(d.room.theme&&d.room.theme.playlist):null,onQueue:d.is_me?(q=>Store.savePlaylist(q)):null});}
-  function openActMedia(x,noDock){
+  async function openActMedia(x,noDock){
     if(!noDock&&x.type!=='gist_paint')enterActivity(x);
-    if(VID.includes(x.type)){const tv=roomItems().find(i=>i.type==='tv');if(!tv){toast('There is no TV in this room');return;}
+    if(VID.includes(x.type)){const tv=await needItem('tv');if(!tv)return;
       const src=(x.video&&OWTv.parse(x.video))||(tv.link&&OWTv.parse(tv.link));if(!src){toast(d.is_me?'Add a video link to this activity first':'The host has not chosen a video yet');return;}tvPlay(Object.assign({},tv,{title:x.title}),src);return;}
-    if(MUS.includes(x.type)){const sp=roomItems().find(i=>i.type==='speaker');if(!sp){toast('There is no speaker in this room');return;}openSpeaker(sp,x);return;}
+    if(MUS.includes(x.type)){const sp=await needItem('speaker');if(!sp)return;openSpeaker(sp,x);return;}
   }
   function roomActivities(L){sheet('Happening in this room',(body,close)=>{body.append(h('div',{class:'ac-list'},L.map(x=>{const row=h('div',null,OWActivity.card(x,{showRoom:false}));row.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();close();if(['discussion','poll','trivia','ranking'].includes(x.type))go('#/activity/'+x.id);else if(x.type==='gist_paint'){enterActivity(x);getRP().table();}else openActMedia(x);},true);return row;})));if(!L.length)body.append(empty('Nothing live','No activity is live in this room right now.'));});}
   if(R){const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);const iv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);const old=App.teardown;App.teardown=()=>{clearInterval(iv);old&&old();};}
