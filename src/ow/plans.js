@@ -124,10 +124,10 @@ const OWPlans=(()=>{
     sheet('Make Room for More Creativity',(b,c)=>{
       const opt=(title,sub,label,kind,cls)=>h('div',{class:'pl-opt'},h('div',null,h('b',null,title),h('span',null,sub)),h('button',{class:'btn '+cls,onclick:e=>buy(kind,spaceId,e.currentTarget)},label));
       if(cur&&cur<20){
-        b.append(h('p',{class:'pl-p'},'This session has Premium for up to '+cur+' painters on canvases. Upgrade it to seat up to 20.'),
+        b.append(h('p',{class:'pl-p'},'This session has Premium for up to '+cur+' painters on canvases. Upgrade it to allow up to 20.'),
           opt('Upgrade to 12 to 20 people – '+fmtKobo(P.upgrade_kobo),'Pay only the difference. Up to 20 painters on canvases in this session.','Upgrade','upgrade','coral'));
       }else{
-        b.append(h('p',{class:'pl-p'},'Your current plan has 4 canvases, you included. Upgrade this session to Premium to seat more painters. Viewers and speakers are unlimited on every plan.'),
+        b.append(h('p',{class:'pl-p'},'Your current plan has 4 canvases, you included. Upgrade this session to Premium to add more painters. Viewers and speakers are unlimited on every plan.'),
           opt('5 to 11 people – '+fmtKobo(P.session_kobo),'Up to 11 painters on canvases. Includes 1 free Photo to artwork.','Choose 5 to 11','session','light'),
           opt('12 to 20 people – '+fmtKobo(P.session20_kobo),'Up to 20 painters on canvases. Includes 1 free Photo to artwork.','Choose 12 to 20','session20','coral'));
       }
@@ -143,7 +143,7 @@ const OWPlans=(()=>{
       if(ok){
         const sess=d.kind==='session'||d.kind==='session20'||d.kind==='upgrade',lim=d.kind==='session'?11:20,free=d.kind!=='upgrade';
         b.append(h('div',{class:'pl-ok'},icon('check')),h('h3',{class:'pl-h'},'This session now has Premium'),
-          h('p',{class:'pl-p'},sess?'You can seat up to '+lim+' painters on canvases in this session.'+(free?' You also got 1 free Photo to artwork. Use it from the studio controls.':''):'Host as many sessions as you like, with up to 20 painters on canvases in each.'),
+          h('p',{class:'pl-p'},sess?'You can have up to '+lim+' painters on canvases in this session.'+(free?' You also got 1 free Photo to artwork. Use it from the studio controls.':''):'Host as many sessions as you like, with up to 20 painters on canvases in each.'),
           h('button',{class:'btn coral block',onclick:()=>{c();if(sess&&(d.space_id||(ret&&ret.space)))go('#/space/'+(d.space_id||ret.space));else go('#/me');}},sess?'Back to my session':'Done'));
         return;
       }
