@@ -643,7 +643,7 @@ async function editorView(cslug){
   const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);let loadIv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);
   const undoB=h('button',{class:'rbtn','aria-label':'Undo',onclick:()=>R.undo()},icon('undo')),redoB=h('button',{class:'rbtn','aria-label':'Redo',onclick:()=>R.redo()},icon('redo'));
   host.append(h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:finish},icon('back')),h('div',{class:'rtitle'},titleEl,statusEl),
-    undoB,redoB,h('button',{class:'rbtn','aria-label':'Reset camera',onclick:()=>R.resetCamera()},icon('reset')),h('button',{class:'rbtn dark',onclick:finish},'Done')));
+    undoB,redoB,h('button',{class:'rbtn','aria-label':'Reset camera',onclick:()=>R.resetCamera()},icon('reset')),(!cslug&&Auth.user&&Auth.profile)?h('button',{class:'rbtn','aria-label':'Activities in this room',onclick:()=>OWActivity.personalSheet({id:Auth.user.id,username:Auth.profile.username},true)},icon('sparkle')):null,h('button',{class:'rbtn dark',onclick:finish},'Done')));
   const hist=()=>{undoB.disabled=!R.canUndo();redoB.disabled=!R.canRedo();};hist();
   const tabs={};let active=null;
   const dock=h('div',{class:'dock'},h('div',{class:'bar'},
@@ -857,9 +857,11 @@ async function visitView(hs0,cslug){
   if(R&&Auth.user&&(d.room.visibility==='public'||d.is_me)){try{const stop=getRP().showOnEasels(R,host);const oE=App.teardown;App.teardown=()=>{try{stop();}catch(e){}oE&&oE();};}catch(e){}}
   let RV=null;const openVoice=()=>{if(!RV){RV=OWRoomVoice.create({room:d.room.id,isHost:!!(d.is_me||d.can_build),title:'Room audio'});host.append(RV.chip);const ot=App.teardown;App.teardown=()=>{try{RV.destroy();}catch(e){}ot&&ot();};}RV.open();};
   if(Auth.user&&(d.room.visibility==='public'||d.is_me)){const rid=d.room.id,ping=()=>{if(!document.hidden)sb.rpc('ow_room_ping',{p_room:rid}).then(r=>{if(r&&typeof r.data==='number'){pingN=r.data;paintN();}},()=>{});};ping();const pi=setInterval(ping,30000);const oT=App.teardown;App.teardown=()=>{clearInterval(pi);try{sb.rpc('ow_room_leave',{p_room:rid}).then(()=>{},()=>{});}catch(e){}oT&&oT();};
-    sb.rpc('activity_in_room',{p_room:rid}).then(r=>{const L=(r.data||[]).filter(x=>x.status==='live');LIVE=L;if(!L.length||!host.isConnected)return;
+    const barUp=(first)=>sb.rpc('activity_in_room',{p_room:rid}).then(r=>{const L=(r.data||[]).filter(x=>x.status==='live');LIVE=L;if(!host.isConnected)return;
+      const old=host.querySelector('.ac-live');if(old)old.remove();if(!L.length)return;
       const bar=h('button',{class:'ac-live',onclick:()=>roomActivities(L)},h('span',{class:'sp-live'},h('i'),'LIVE'),h('b',null,L[0].title+(L.length>1?' +'+(L.length-1):'')),h('span',{class:'ac-lv-go'},'Open'));host.append(bar);
-      if(App.joinAct&&L.some(x=>x.id===App.joinAct)){const a0=L.find(x=>x.id===App.joinAct);App.joinAct=null;if(a0&&a0.type==='gist_paint'){enterActivity(a0);getRP().table();}else if(a0&&['discussion','poll','trivia','ranking'].includes(a0.type))go('#/activity/'+a0.id);else if(a0)openActMedia(a0);}}).catch(()=>{});}
+      if(first&&App.joinAct&&L.some(x=>x.id===App.joinAct)){const a0=L.find(x=>x.id===App.joinAct);App.joinAct=null;if(a0&&a0.type==='gist_paint'){enterActivity(a0);if(d.is_me||d.can_build)getRP().table();else getRP().easel();}else if(a0&&['discussion','poll','trivia','ranking'].includes(a0.type))go('#/activity/'+a0.id);else if(a0)openActMedia(a0);}}).catch(()=>{});
+    barUp(true);const bi=setInterval(()=>{if(!host.isConnected){clearInterval(bi);return;}if(!document.hidden)barUp(false);},10000);const onAct=()=>{if(host.isConnected)barUp(false);};addEventListener('ow-act',onAct);const oB=App.teardown;App.teardown=()=>{clearInterval(bi);removeEventListener('ow-act',onAct);oB&&oB();};}
   /* video activities play in the TV window on the room's TV; music activities play through the room's speaker */
   /* selecting an activity swaps the room's reactions and comments bar for that activity's own */
   let DOCK=null;

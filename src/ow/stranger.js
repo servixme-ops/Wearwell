@@ -362,5 +362,5 @@ const OWStranger=(()=>{
     }
     mode='start';begin();
   }
-  return{view,flag,cname,INTERESTS,detectCountry,rotFlag,CODES};
+  return{view,flag,cname,INTERESTS,detectCountry,rotFlag,CODES,countriesSheet};
 })();

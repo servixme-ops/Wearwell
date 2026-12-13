@@ -1383,3 +1383,4 @@ html[data-theme=dark] .seg button{color:#f1f3ff}html[data-theme=dark] .seg butto
 .pub-t{color:#15161f;background:#fff}.pub-t b{color:#15161f}.pub-t i{color:#5a5670;opacity:1}
 html[data-theme=dark] .pub .seg button{color:#f1f3ff}html[data-theme=dark] .pub .seg button.on{color:#fff;background:#262d55;border-color:#8a73ff}
 html[data-theme=dark] .dsc-ic,html[data-theme=dark] .dsc-ic .ic,html[data-theme=dark] .dsc-ic svg{color:#f1f3ff;stroke:currentColor}
+.lp-met{display:block;margin:14px auto 0;background:none;border:0;color:inherit;font:700 16px var(--disp);text-decoration:underline;text-underline-offset:4px}
