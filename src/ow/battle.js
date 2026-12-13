@@ -1,7 +1,7 @@
 /* ---------- Room vs Room: two hosts, two rooms, one split screen; the audience votes ---------- */
 const OWBattle=(()=>{
 const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
-const who=p=>p?(p.display_name||'@'+p.username):'Waiting…';
+const who=p=>p?(p.username?'@'+p.username:p.display_name):'Waiting…';
 function side(p){return p?'@'+p.username:'open slot';}
 const left=ends=>{const ms=Math.max(0,new Date(ends)-Date.now()),m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return m+':'+String(s).padStart(2,'0');};
 

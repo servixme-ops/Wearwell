@@ -2,7 +2,7 @@
 const OWFeed=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const CATS=['Art','Music','Movies','Football','Anime','Other'];
-  const nm=u=>(u&&(u.display_name||(u.username&&'@'+u.username)))||'Someone';
+  const nm=u=>(u&&u.username?'@'+u.username:(u&&u.display_name)||'Someone');
   const img=p=>p?publicUrl('room-images',p):null;
   const cnt=n=>{n=+n||0;return n>=1000?(n/1000).toFixed(n>=10000?0:1)+'k':String(n);};
   const need=why=>{if(Auth.user)return true;authSheet('signin',why||'Sign in to continue');return false;};
