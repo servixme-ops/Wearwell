@@ -302,7 +302,7 @@ const OWStranger=(()=>{
           if(st.session&&st.session.id===S.id&&st.session.ended&&!S.ended){S.ended=true;ended(true);}
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
           if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
-          typEl.textContent=(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended)?'typing\u2026':'';
+          {const on=!!(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended),bx=document.getElementById('st-msgs');let tb=bx&&bx.querySelector('.st-tbub');if(on&&bx&&!tb){tb=h('div',{class:'st-tbub','aria-label':'Typing'},h('i'),h('i'),h('i'));bx.append(tb);bx.scrollTop=bx.scrollHeight;}else if(on&&tb&&tb!==bx.lastElementChild){bx.append(tb);}else if(!on&&tb)tb.remove();typEl.textContent='';}
           const gr=await rpc('st_games_changed',{p_session:S.id,p_since:gsince});try{gsince=new Date(new Date(gr.now).getTime()-3000).toISOString();}catch(x){}(gr.games||[]).forEach(g=>{if(!(G.get(g.id)&&G.get(g.id).data&&G.get(g.id).data.ver===g.ver))setGame(g);});
           const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
