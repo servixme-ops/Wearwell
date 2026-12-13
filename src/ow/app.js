@@ -62,7 +62,7 @@ async function create(){
     const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
     body.append(h('div',{class:'cr-list'},
       row('house','Personal room','Build or edit your own room',()=>go('#/edit')),
-      row('mic','Start an activity','Host something in your room',()=>startActivityPicker()),
+      row('sparkle','Start an activity','Host something in your room',()=>startActivityPicker()),
       row('list','Create a list','Top 10s, favourites, collections',()=>OWFeed.listForm()),
       row('palette','Publish artwork','Share one of your paintings',()=>OWFeed.artForm()),
       row('topics','Discussion','Start a topic for an interest',()=>OWForum.newTopic(null))));
