@@ -1372,3 +1372,5 @@ html[data-theme=dark] .xp-head{background:#0d1020}
 .st-cardrow{display:flex;gap:10px;justify-content:center;margin-bottom:8px}.st-cardrow .st-next.alt{margin:0}
 .st-emo{border:0;background:none;font-size:26px;padding:0 4px;flex:none}.st-emopanel{grid-template-columns:repeat(8,1fr);gap:2px;background:#fff;border-radius:16px;padding:8px;margin:0 8px 6px;box-shadow:0 4px 16px rgba(0,0,0,.2)}.st-emopanel button{border:0;background:none;font-size:24px;padding:4px 0}:root[data-theme="dark"] .st-emopanel{background:#1c2038}
 .st-lang{display:flex;align-items:center;gap:6px;border:0;border-radius:99px;background:#fff;color:#15161f;padding:8px 14px;font:800 17px var(--disp);flex:none}:root[data-theme="dark"] .st-lang{background:#1c2038;color:#f1f3ff}.st-top .st-on{white-space:nowrap}
+.st-inwrap{position:relative;flex:1;min-width:0;display:flex}.st-inwrap .st-in{flex:1;width:100%;padding-right:46px}.st-inwrap .st-emo{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:0;font-size:24px;line-height:1}
+.st-next.alt{color:#15161f;border:2px solid #15161f;background:transparent}:root[data-theme="dark"] .st-next.alt{color:#f1f3ff;border-color:#f1f3ff}
