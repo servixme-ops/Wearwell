@@ -303,7 +303,7 @@ const OWStranger=(()=>{
     }
     function ended(byThem){
       clearInterval(timer);const box=document.getElementById('st-msgs');
-      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),nText>=2?h('button',{class:'st-next alt',onclick:()=>shareCard()},'Share this chat card'):null,h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'));try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
+      if(box){box.append(h('div',{class:'st-note'},byThem?'They left the chat.':'Chat ended.'),nText>=2?h('button',{class:'st-next alt',onclick:()=>shareCard()},'Share this chat card'):null,h('button',{class:'st-next',onclick:()=>search()},'Meet someone else'),Auth.guest?h('div',{class:'st-signup'},h('b',null,'Enjoyed that?'),h('span',null,'Create a free account to get your own 3D room, keep a profile and find people again.'),h('button',{class:'st-next',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null);try{const ah=h('div',{class:'ad-host st-ad'});box.append(ah);OWAds.banner(ah,null);}catch(e){}box.scrollTop=box.scrollHeight;}
       if(inp){inp.disabled=true;sendBtn.disabled=true;inp.placeholder='This chat has ended';}
     }
     /* a picture with no message content: only the countries, time and shared interests */
