@@ -8,7 +8,7 @@ class OWRoom{
     this.nodes=new Map();this.sel=null;this.loading=0;this.texCache=new Map();this.dirty=true;this.shadowDirty=true;this.alive=true;this.drag=null;this.ptrs=new Map();
     const low=(navigator.hardwareConcurrency||4)<=4;
     this.host=host;const canvas=document.createElement('canvas');canvas.className='ow-canvas';
-    this.r=new THREE.WebGLRenderer({canvas,antialias:!low,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:!!o.preserve});
+    this.r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:!!o.preserve});
     this.r.setPixelRatio(Math.min(window.devicePixelRatio||1,low?1.5:2));this.r.outputEncoding=THREE.sRGBEncoding;
     this.r.shadowMap.enabled=true;this.r.shadowMap.type=THREE.PCFSoftShadowMap;this.r.shadowMap.autoUpdate=false;
     this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(40,1,.4,48);
