@@ -9,8 +9,8 @@ const MIRRORS={mirror_floor:'Change look',dresser:'Change look',wardrobe:'Change
 const USES={tv:'Watch',monitor:'Open',laptop:'Open',record_player:'Play',book_stack:'Read'};
 function shadowTex(){if(shadowTex.t)return shadowTex.t;const c=OW.canvas(64,64),g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return shadowTex.t=OW.tex(c);}
 function makeFigure(room,cfg){const av=OWA.build(cfg);av.group.traverse(o=>{if(o.isMesh)o.castShadow=false;});const holder=new T.Group();holder.add(av.group);
-  const sh=new T.Mesh(new T.PlaneGeometry(.95,.95),new T.MeshBasicMaterial({map:shadowTex(),transparent:true,depthWrite:false}));sh.rotation.x=-PI/2;sh.position.y=.012;holder.add(sh);
-  room.root.add(holder);av.ready.then(()=>{if(holder.userData.resident)holder.traverse(o=>{o.userData.resident=true;});room.markDirty(true);}).catch(()=>{});av.dirty=()=>room.markDirty&&room.markDirty(true);return{av,holder,sh,x:0,z:0,yaw:0,speed:0,pose:'stand'};}
+  const sh=new T.Mesh(new T.PlaneGeometry(.95,.95),new T.MeshBasicMaterial({map:shadowTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));sh.renderOrder=2;sh.rotation.x=-PI/2;sh.position.y=.03;holder.add(sh);
+  room.root.add(holder);av.ready.then(()=>{if(holder.userData.resident)holder.traverse(o=>{o.userData.resident=true;});room.markDirty(true);}).catch(()=>{});av.dirty=()=>room.markDirty&&room.markDirty();return{av,holder,sh,x:0,z:0,yaw:0,speed:0,pose:'stand'};}
 /* ---------- geometry helpers ---------- */
 P.blockers=function(){return this.items.filter(o=>{if(o.kind!=='furniture')return false;const d=OW.furn(o.type);return d&&!d.floor&&!d.surface&&!(o.y>.05);});};
 P.pushOut=function(x,z,r,list){
