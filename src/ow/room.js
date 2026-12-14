@@ -55,7 +55,7 @@ class OWRoom{
   /* ----- lights ----- */
   lights(){
     this.hemi=new THREE.HemisphereLight(0xfff1de,0x7a5a46,.85);this.sun=new THREE.DirectionalLight(0xfff0d6,.75);
-    this.sun.castShadow=true;const s=this.low?1024:2048;this.sun.shadow.mapSize.set(s,s);this.sun.shadow.bias=-.0018;this.sun.shadow.normalBias=.035;this.sun.shadow.radius=3;
+    this.sun.castShadow=true;const s=(this.low||Math.min(innerWidth,innerHeight)<700)?1024:2048;this.sun.shadow.mapSize.set(s,s);this.sun.shadow.bias=-.0018;this.sun.shadow.normalBias=.035;this.sun.shadow.radius=3;
     this.pend=new THREE.PointLight(0xffd9a0,.55,12,1.6);this.scene.add(this.hemi,this.sun,this.sun.target,this.pend);
   }
   /* ----- room shell: walls, floor, ceiling, window, door ----- */
