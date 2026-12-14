@@ -1455,3 +1455,6 @@ html[data-theme=dark] .dw-cover{background:rgba(11,15,29,.92);color:#f1f3ff}
 .tq-a{display:flex;align-items:center;gap:10px;margin-bottom:6px}.tq-a input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--coral)}.tq-a input[type=text]{flex:1;min-width:0}.tq-a.ok input[type=text]{border-color:var(--coral)}
 .tq-x{color:var(--ink2);font-size:13px;font-weight:700;padding:4px 8px}.tq-more{color:var(--coral);font-weight:800;font-size:13px;padding:6px 2px}
 .ap-mid b{white-space:nowrap}.ap-saved{display:none}
+/* room: no live blur over the moving 3D scene (it makes the floor and wall pictures flicker on phones while media plays) */
+#view.full:has(.room) *,.joy,.ac-live,.ow-lbl,.sp-lbl,.rc-tag,.ph-tag{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ac-live{background:rgba(10,8,24,.94)}.joy{background:rgba(255,255,255,.28)}.ow-lbl{background:rgba(21,16,40,.82)}.sp-lbl{background:rgba(15,10,30,.8)}
