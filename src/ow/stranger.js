@@ -293,18 +293,21 @@ const OWStranger=(()=>{
       if(stick||list.some(m=>m.mine))box.scrollTop=box.scrollHeight;
     }
     const roomCard=m=>{let d={};try{d=JSON.parse(m.body);}catch(e){}return h('button',{class:'st-m st-room '+(m.mine?'me':'them'),onclick:()=>{if(d.u)window.open(location.origin+'/#/@'+d.u,'_blank');}},h('b',null,m.mine?'You shared your room':'Shared a room'),h('span',null,d.n||('@'+d.u)));};
+    let noPoll=false;
     async function poll(){
       if(!alive)return;
       try{
-        const st=await rpc('st_state');online=st.online||0;const on=root.querySelector('.st-on');if(on)on.replaceChildren(h('i'),online.toLocaleString()+' online');
+        let st=null,bp=null;
+        if(mode==='chat'&&S&&!S.ended&&!noPoll){try{bp=await rpc('st_poll',{p_session:S.id,p_after:lastId,p_since:gsince});st=bp&&bp.state;}catch(e){noPoll=true;bp=null;}}
+        if(!st)st=await rpc('st_state');online=st.online||0;const on=root.querySelector('.st-on');if(on)on.replaceChildren(h('i'),online.toLocaleString()+' online');
         if(mode==='search'&&st.session&&!st.session.ended){open(st.session);return;}
         if(mode==='chat'&&S){
           if(st.session&&st.session.id===S.id&&st.session.ended&&!S.ended){S.ended=true;ended(true);}
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
           if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
           {const on=!!(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended),bx=document.getElementById('st-msgs');let tb=bx&&bx.querySelector('.st-tbub');if(on&&bx&&!tb){tb=h('div',{class:'st-tbub','aria-label':'Typing'},h('i'),h('i'),h('i'));bx.append(tb);bx.scrollTop=bx.scrollHeight;}else if(on&&tb&&tb!==bx.lastElementChild){bx.append(tb);}else if(!on&&tb)tb.remove();typEl.textContent='';}
-          const gr=await rpc('st_games_changed',{p_session:S.id,p_since:gsince});try{gsince=new Date(new Date(gr.now).getTime()-3000).toISOString();}catch(x){}(gr.games||[]).forEach(g=>{if(!(G.get(g.id)&&G.get(g.id).data&&G.get(g.id).data.ver===g.ver))setGame(g);});
-          const ms=await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
+          const gr=bp&&bp.games?bp.games:await rpc('st_games_changed',{p_session:S.id,p_since:gsince});try{gsince=new Date(new Date(gr.now).getTime()-3000).toISOString();}catch(x){}(gr.games||[]).forEach(g=>{if(!(G.get(g.id)&&G.get(g.id).data&&G.get(g.id).data.ver===g.ver))setGame(g);});
+          const ms=bp&&bp.msgs?bp.msgs:await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
         }
       }catch(e){}
     }
