@@ -168,6 +168,7 @@ OW.buildDecor=(item,def,theme)=>{
     for(const y of[h*.2,-h*.22])bx(g,w*.68,h*.34,.012,'#7a4a28',0,y,.055);
     const hd=new T.Mesh(new T.SphereGeometry(.035,10,8),OW.mat('#d4a82e',.3,.8));hd.position.set(w*.38,-.05,.07);g.add(hd);}
   else if(id==='curtains'){const t=curtainTex(item.color||'#c4532d');for(const sx of[-1,1]){const m=new T.Mesh(new T.PlaneGeometry(w/2-.02,h),new T.MeshStandardMaterial({map:t,roughness:1,side:T.DoubleSide}));m.position.set(sx*(w/4),0,.05);m.castShadow=true;g.add(m);}cy(g,.015,.015,w+.1,'#8a6a4a',0,h/2+.03,.07).rotation.z=Math.PI/2;}
+  if(pic&&pic.material){pic.material.polygonOffset=true;pic.material.polygonOffsetFactor=-2;pic.material.polygonOffsetUnits=-2;}/* the picture always wins over the wall and the frame back: no shimmer */
   return{group:g,pic,tiles,w,h};
 };
 })();

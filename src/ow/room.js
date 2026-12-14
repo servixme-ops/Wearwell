@@ -11,7 +11,7 @@ class OWRoom{
     this.r=new THREE.WebGLRenderer({canvas,antialias:!low,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:!!o.preserve});
     this.r.setPixelRatio(Math.min(window.devicePixelRatio||1,low?1.5:2));this.r.outputEncoding=THREE.sRGBEncoding;
     this.r.shadowMap.enabled=true;this.r.shadowMap.type=THREE.PCFSoftShadowMap;this.r.shadowMap.autoUpdate=false;
-    this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(40,1,.2,60);
+    this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(40,1,.4,48);
     this.shell=new THREE.Group();this.root=new THREE.Group();this.scene.add(this.shell,this.root);
     this.ray=new THREE.Raycaster();this.low=low;
     if(host){host.appendChild(canvas);this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.bind(canvas);}
@@ -62,7 +62,7 @@ class OWRoom{
   buildShell(){
     const old=this.shell;this.scene.remove(old);old.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.map&&n.userData.own)n.material.map.dispose();});
     const g=this.shell=new THREE.Group();this.scene.add(g);const W=this.W,D=this.D,H=this.H,th=this.th,M=OW.mat,hid=(this.room.theme&&this.room.theme.hide)||{};
-    const wallM=new THREE.MeshStandardMaterial({color:th.wall,roughness:.95});
+    const wallM=new THREE.MeshStandardMaterial({color:th.wall,roughness:.95,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
     /* back wall has a real window opening */
     const ww=Math.min(1.7,W*.3),wh=1.25,wx=W*.18,wy=Math.min(1.0,H*.34);
     const sh=new THREE.Shape();sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(W/2,H);sh.lineTo(-W/2,H);sh.lineTo(-W/2,0);
@@ -84,7 +84,7 @@ class OWRoom{
     {const m=/^#?([0-9a-f]{6})$/i.exec(th.floor||'');if(m){const n=parseInt(m[1],16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);if(lum>150){c.fillStyle='rgba(30,26,40,'+Math.min(.26,(lum-150)/400)+')';c.fillRect(0,0,512,512);}}}
     c.fillStyle='rgba(0,0,0,.34)';for(let i=0;i<=2;i++){c.fillRect(i*256-1.5,0,3,512);c.fillRect(0,i*256-1.5,512,3);}
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
-    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
+    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:1.5}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
     const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.003;g.add(slab);
     const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:th.ceil,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.y=H;g.add(ceil);
     /* thickness caps on the wall tops and baseboards */
