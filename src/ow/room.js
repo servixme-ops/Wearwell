@@ -55,7 +55,7 @@ class OWRoom{
   /* ----- lights ----- */
   lights(){
     this.hemi=new THREE.HemisphereLight(0xfff1de,0x7a5a46,.85);this.sun=new THREE.DirectionalLight(0xfff0d6,.75);
-    this.sun.castShadow=true;const s=(this.low||Math.min(innerWidth,innerHeight)<700)?1024:2048;this.sun.shadow.mapSize.set(s,s);this.sun.shadow.bias=-.0018;this.sun.shadow.normalBias=.035;this.sun.shadow.radius=3;
+    this.sun.castShadow=true;const s=(this.low||Math.min(innerWidth,innerHeight)<700)?1024:2048;this.sun.shadow.mapSize.set(s,s);this.sun.shadow.bias=-.001;this.sun.shadow.normalBias=.012;this.sun.shadow.radius=3;
     this.pend=new THREE.PointLight(0xffd9a0,.55,12,1.6);this.scene.add(this.hemi,this.sun,this.sun.target,this.pend);
   }
   /* ----- room shell: walls, floor, ceiling, window, door ----- */
@@ -84,8 +84,8 @@ class OWRoom{
     {const m=/^#?([0-9a-f]{6})$/i.exec(th.floor||'');if(m){const n=parseInt(m[1],16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);if(lum>150){c.fillStyle='rgba(30,26,40,'+Math.min(.26,(lum-150)/400)+')';c.fillRect(0,0,512,512);}}}
     c.fillStyle='rgba(0,0,0,.34)';for(let i=0;i<=2;i++){c.fillRect(i*256-1.5,0,3,512);c.fillRect(0,i*256-1.5,512,3);}
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
-    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:1.5}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
-    const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.003;g.add(slab);
+    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.025;g.add(slab);
     const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:th.ceil,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.y=H;g.add(ceil);
     /* thickness caps on the wall tops and baseboards */
     this.caps=[];const cap=(w,d,x,z,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),M(th.trim,.8));m.position.set(x,H+.04,z);g.add(m);this.caps.push({m,k});};
