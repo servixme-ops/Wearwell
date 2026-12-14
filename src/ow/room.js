@@ -84,7 +84,7 @@ class OWRoom{
     {const m=/^#?([0-9a-f]{6})$/i.exec(th.floor||'');if(m){const n=parseInt(m[1],16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);if(lum>150){c.fillStyle='rgba(30,26,40,'+Math.min(.26,(lum-150)/400)+')';c.fillRect(0,0,512,512);}}}
     c.fillStyle='rgba(0,0,0,.34)';for(let i=0;i<=2;i++){c.fillRect(i*256-1.5,0,3,512);c.fillRect(0,i*256-1.5,512,3);}
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
-    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
+    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
     const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.025;g.add(slab);
     const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:th.ceil,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.y=H;g.add(ceil);
     /* thickness caps on the wall tops and baseboards */
