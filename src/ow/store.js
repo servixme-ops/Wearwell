@@ -76,9 +76,16 @@ const Store={
   async msgEdit(id,body){const r=await sb.rpc('ow_msg_edit',{p_id:id,p_body:body});if(r.error)throw r.error;},
   async msgUnsend(id){const r=await sb.rpc('ow_msg_unsend',{p_id:id});if(r.error)throw r.error;},
   async msgHide(id){const r=await sb.rpc('ow_msg_hide',{p_id:id});if(r.error)throw r.error;},
-  async markRead(peer){await sb.from('messages').update({read_at:new Date().toISOString()}).eq('sender_id',peer).eq('recipient_id',Auth.user.id).is('read_at',null);},
+  async markRead(peer){Store._urT=0;await sb.from('messages').update({read_at:new Date().toISOString()}).eq('sender_id',peer).eq('recipient_id',Auth.user.id).is('read_at',null);},
   async notifs(){const r=await sb.from('notifications').select('*').eq('user_id',Auth.user.id).eq('app','openwalls').order('created_at',{ascending:false}).limit(60);if(r.error)throw r.error;return r.data||[];},
-  async readNotifs(){await sb.from('notifications').update({read:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false);},
-  async unreadParts(){if(!Auth.user)return{msgs:0,notes:0};try{const [a,b]=await Promise.all([sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false),sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',Auth.user.id).is('read_at',null)]);return{msgs:b.count||0,notes:a.count||0};}catch(e){return{msgs:0,notes:0};}},
-  async unread(){if(!Auth.user)return 0;try{const [a,b]=await Promise.all([sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false),sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',Auth.user.id).is('read_at',null)]);return(a.count||0)+(b.count||0);}catch(e){return 0;}}
+  async readNotifs(){Store._urT=0;await sb.from('notifications').update({read:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false);},
+  async unreadParts(){if(!Auth.user)return{msgs:0,notes:0};
+    const now=Date.now();if(Store._ur&&Store._urU===Auth.user.id&&now-Store._urT<3000)return Store._ur;
+    try{
+      let v=null;
+      if(!Store._noUr){try{const r=await sb.rpc('ow_unread');if(r.error)throw r.error;v={msgs:+(r.data&&r.data.msgs)||0,notes:+(r.data&&r.data.notes)||0};}catch(e){Store._noUr=true;}}
+      if(!v){const [a,b]=await Promise.all([sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',Auth.user.id).eq('app','openwalls').eq('read',false),sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',Auth.user.id).is('read_at',null)]);v={msgs:b.count||0,notes:a.count||0};}
+      Store._ur=v;Store._urT=Date.now();Store._urU=Auth.user.id;return v;
+    }catch(e){return{msgs:0,notes:0};}},
+  async unread(){const u=await Store.unreadParts();return u.msgs+u.notes;}
 };
