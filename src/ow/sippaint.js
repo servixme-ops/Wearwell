@@ -759,14 +759,14 @@ function uploadPhoto(onUse,opt){opt=opt||{};const fn=opt.fn||'paint-trace',maxPx
       const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.88));if(!blob)throw new Error('Could not prepare the picture.');
       if(fn==='photo-art'){
         /* the price is taken from the wallet by the server when painting starts, and put back if the picture fails */
-        let r;try{r=await sb.functions.invoke('photo-art',{body:blob});}catch(e){r={error:e};}
+        try{localStorage.setItem('ow_pa_t','0');localStorage.setItem('ow_pa_n','0');}catch(e){}let r;try{r=await sb.functions.invoke('photo-art',{body:blob});}catch(e){r={error:e};}
         let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
         if(d&&(d.payment_required||d.limit)){wait.remove();toast('You have used today\u2019s free picture. Come back tomorrow for another one.','err');return;}
         if(d&&d.error)throw new Error(d.error);
         if(!d||!d.job)throw new Error('Could not start painting that picture. Try again.');
         wait.remove();walletRefresh();photoArtStarted(d.job);return;
       }
-      let r;try{r=await sb.functions.invoke(fn,{body:blob});}catch(e){r={error:e};}
+      try{localStorage.setItem('ow_pa_t','0');localStorage.setItem('ow_pa_n','0');}catch(e){}let r;try{r=await sb.functions.invoke(fn,{body:blob});}catch(e){r={error:e};}
       let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json();}catch(e){}}
       if(!d||!d.path)throw new Error((d&&d.error)||'Could not paint that picture. Try another one.');
       wait.remove();await onUse(d.path);
@@ -923,8 +923,11 @@ async function trackJob(job){
 /* when the app opens or comes back to the front: tell about finished pictures and keep watching unfinished ones */
 async function photoArtCheck(){
   if(!Auth.user)return;
+  /* do not ask the server on every tab switch: at most every 30s, and every 10 min when the last look found nothing recent */
+  try{const t=+localStorage.getItem('ow_pa_t')||0,none=localStorage.getItem('ow_pa_n')==='1';if(t&&Date.now()-t<(none?600000:30000))return;localStorage.setItem('ow_pa_t',String(Date.now()));}catch(e){}
   let q;try{q=await sb.from('photo_artworks').select('id,status,error,seen,created_at').eq('user_id',Auth.user.id).gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(20);}catch(e){return;}
   const rows=(q&&q.data)||[];
+  try{localStorage.setItem('ow_pa_n',rows.some(r=>r.status==='working'||!r.seen)?'0':'1');}catch(e){}
   rows.filter(r=>r.status==='working'&&Date.now()-new Date(r.created_at).getTime()<9*60000).forEach(r=>trackJob(r.id));
   /* a failed picture is told about once, and only while it is recent; then it is marked as seen so it never shows again */
   const failed=rows.filter(r=>r.status==='failed'&&!r.seen);
