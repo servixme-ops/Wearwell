@@ -1,6 +1,8 @@
 /* ---------- OWRoom: the interactive 3D room (edit mode for owners, view mode for visitors) ---------- */
 const WALLF=(W,D)=>({back:{o:[0,0,-D/2],n:[0,0,1],u:[1,0,0],len:W},front:{o:[0,0,D/2],n:[0,0,-1],u:[-1,0,0],len:W},left:{o:[-W/2,0,0],n:[1,0,0],u:[0,0,-1],len:D},right:{o:[W/2,0,0],n:[-1,0,0],u:[0,0,1],len:D}});
-const WALL_AZ={back:.4,left:1.15,right:-1.15,front:Math.PI-.4};
+const WALL_AZ={back:0,left:0,right:0,front:0};
+/* a room is one facing wall and a floor: only a small set of plain furniture, and only paintings and posters on the wall */
+const KEEP_FURN=['sofa','armchair','coffee_table','plant','rug','rug_round','floor_lamp','table_lamp','floor_vase','pouf'];
 class OWRoom{
   static supported(){try{if(!window.THREE)return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}}
   constructor(host,o){
@@ -19,7 +21,7 @@ class OWRoom{
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();});
     canvas.addEventListener('webglcontextrestored',()=>{if(!this.alive)return;try{this.texCache.clear();this.buildShell();this.nodes.forEach(n=>this.disposeNode(n));this.nodes.clear();this.items.forEach(i=>this.mount(i));}catch(x){}this.shadowDirty=true;this.dirty=true;});
     document.addEventListener('visibilitychange',this._vis=()=>{if(document.visibilityState==='visible'&&this.alive){this.shadowDirty=true;this.dirty=true;}});
-    this.canvas=canvas;this.cam0={az:.42,el:.62,dist:9};this.cam1=Object.assign({},this.cam0);this.camT=null;
+    this.canvas=canvas;this.cam0={az:0,el:.3,dist:9};this.cam1=Object.assign({},this.cam0);this.camT=null;
     this.lights();this.buildShell();this.resetCamera(true);this.resize();
     this.loop=this.loop.bind(this);requestAnimationFrame(this.loop);
   }
@@ -61,7 +63,7 @@ class OWRoom{
   /* ----- room shell: walls, floor, ceiling, window, door ----- */
   buildShell(){
     const old=this.shell;this.scene.remove(old);old.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.map&&n.userData.own)n.material.map.dispose();});
-    const g=this.shell=new THREE.Group();this.scene.add(g);const W=this.W,D=this.D,H=this.H,th=this.th,M=OW.mat,hid=(this.room.theme&&this.room.theme.hide)||{};
+    const g=this.shell=new THREE.Group();this.scene.add(g);const W=this.W,D=this.D,H=this.H,th=this.th,M=OW.mat,hid={window:true,door:true};
     const wallM=new THREE.MeshStandardMaterial({color:th.wall,roughness:.95,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
     /* back wall has a real window opening */
     const ww=Math.min(1.7,W*.3),wh=1.25,wx=W*.18,wy=Math.min(1.0,H*.34);
@@ -69,9 +71,9 @@ class OWRoom{
     const hole=new THREE.Path();hole.moveTo(wx-ww/2,wy);hole.lineTo(wx-ww/2,wy+wh);hole.lineTo(wx+ww/2,wy+wh);hole.lineTo(wx+ww/2,wy);hole.lineTo(wx-ww/2,wy);if(!hid.window)sh.holes.push(hole);
     const back=new THREE.Mesh(new THREE.ShapeGeometry(sh),wallM);back.position.z=-D/2;back.receiveShadow=true;g.add(back);
     const mk=(len,ry,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),wallM);m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);};
-    mk(D,Math.PI/2,-W/2,0);mk(D,-Math.PI/2,W/2,0);mk(W,Math.PI,0,D/2);
+    
     /* invisible pick planes in front of each wall (decorations slide along them) */
-    const wf=WALLF(W,D);this.picks=[];OW.WALLS.forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshBasicMaterial({visible:false}));
+    const wf=WALLF(W,D);this.picks=[];['back'].forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshBasicMaterial({visible:false}));
       p.position.set(f.o[0]+f.n[0]*.002,H/2,f.o[2]+f.n[2]*.002);p.rotation.y=Math.atan2(f.n[0],f.n[2]);p.userData.wall=k;g.add(p);this.picks.push(p);});
     /* floor */
     /* glossy marble-style tiles in any colour (same look as the OpenWalls gallery floor) */
@@ -86,12 +88,12 @@ class OWRoom{
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
     const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
     const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.025;g.add(slab);
-    const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:th.ceil,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.y=H;g.add(ceil);
+    
     /* thickness caps on the wall tops and baseboards */
     this.caps=[];const cap=(w,d,x,z,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),M(th.trim,.8));m.position.set(x,H+.04,z);g.add(m);this.caps.push({m,k});};
-    cap(W+.28,.14,0,-D/2-.07,'back');cap(W+.28,.14,0,D/2+.07,'front');cap(.14,D,-W/2-.07,0,'left');cap(.14,D,W/2+.07,0,'right');
+    cap(W+.28,.14,0,-D/2-.07,'back');
     const bb=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),M(th.trim,.7));m.position.set(x,.06,z);m.receiveShadow=true;g.add(m);};
-    bb(W,.025,0,-D/2+.0125);bb(.025,D,-W/2+.0125,0);bb(.025,D,W/2-.0125,0);bb(W,.025,0,D/2-.0125);
+    bb(W,.025,0,-D/2+.0125);
     /* window: sky behind, frame, sill, curtains-ready */
     if(!hid.window){const sc=OW.canvas(8,128),sx=sc.getContext('2d'),gr=sx.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#7cc4ff');gr.addColorStop(1,'#fff1c9');sx.fillStyle=gr;sx.fillRect(0,0,8,128);
     const sky=new THREE.Mesh(new THREE.PlaneGeometry(ww+.4,wh+.4),new THREE.MeshBasicMaterial({map:OW.tex(sc)}));sky.position.set(wx,wy+wh/2,-D/2-.06);g.add(sky);sky.userData.own=1;
@@ -111,7 +113,7 @@ class OWRoom{
   /* ----- loading & serialising ----- */
   load(room,items){
     this.room=Object.assign({size:'medium',theme:{}},room);this.buildShell();this.clearItems();
-    this.items=(items||[]).map(i=>Object.assign({},i));this.items.forEach(i=>this.mount(i));this.items.filter(i=>i.kind==='furniture').forEach(i=>this.settle(i));this.resetCamera(true);
+    this.items=(items||[]).filter(i=>i.kind==='furniture'?KEEP_FURN.includes(i.type):!!(i.image_path||(i.props&&i.props.art))).map(i=>Object.assign({},i,i.kind==='decor'?{wall:'back'}:{}));this.items.forEach(i=>this.mount(i));this.items.forEach(i=>{if(i.kind==='decor'){try{this.clampD(i);this.place(i);}catch(e){}}});this.items.filter(i=>i.kind==='furniture').forEach(i=>this.settle(i));this.resetCamera(true);
   }
   clearItems(){this.select(null);this.nodes.forEach(n=>this.disposeNode(n));this.nodes.clear();this.items=[];}
   disposeNode(n){this.root.remove(n.group);n.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});if(n.helper){this.scene.remove(n.helper);n.helper.geometry.dispose();}if(n.glow){this.scene.remove(n.glow);n.glow.geometry.dispose();n.glow.material.dispose();}}
@@ -205,7 +207,7 @@ class OWRoom{
     /* walking/seated view: close behind your avatar, but zoom out and the view slides back to the whole room, just like the view without an avatar */
     const tg=this.wTarget,free=!!(tg&&this.walkOn&&!this.stage),H0=this.H*.38;let k=0;
     if(free){const mx=this.maxD();k=Math.max(0,Math.min(1,(dist-3.6)/Math.max(.5,mx-3.6)));k=k*k*(3-2*k);}
-    this.az=az;this.el=Math.max(tg&&k<.05?.05:.18,Math.min(tg?1.2:1.3,el));this.dist=dist;const c=this.cam,ce=Math.cos(this.el);
+    if(!tg)az=Math.max(-.75,Math.min(.75,az));this.az=az;this.el=Math.max(tg&&k<.05?.05:.18,Math.min(tg?1.2:1.3,el));this.dist=dist;const c=this.cam,ce=Math.cos(this.el);
     if(tg){const tx=tg.x*(1-k),tz=tg.z*(1-k),ty=tg.y+(H0-tg.y)*k;
       if(k>.02){c.position.set(tx+Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,tz+Math.cos(this.az)*ce*this.dist);}
       else{const hx=this.W/2-.14,hz=this.D/2-.14;c.position.set(Math.max(-hx,Math.min(hx,tx+Math.sin(this.az)*ce*this.dist)),Math.max(.3,Math.min(this.H-.15,ty+Math.sin(this.el)*this.dist)),Math.max(-hz,Math.min(hz,tz+Math.cos(this.az)*ce*this.dist)));}
@@ -224,7 +226,7 @@ class OWRoom{
   }
   minD(){return this.wTarget?1.4:Math.max(1.6,Math.max(this.W,this.D)*.28);}
   /* the distance at which the whole room (walls included) fits the screen, whatever the shape of the screen */
-  fitDist(){const a=this.cam.aspect||1,vf=this.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*a),R=Math.sqrt(this.W*this.W+this.D*this.D+this.H*this.H)*.5;return R/Math.sin(Math.min(vf,hf)/2)*1.04;}
+  fitDist(){const a=this.cam.aspect||1,vf=this.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*a),R=Math.sqrt(this.W*this.W*.9+this.D*this.D*.25+this.H*this.H*1.2)*.5;return R/Math.sin(Math.min(vf,hf)/2)*1.04;}
   maxD(){return this.wTarget?(this.walkOn&&!this.stage?this.fitDist():5):this.fitDist();}
   ndc(e){const r=this.canvas.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);}
   pickItem(e){this.ray.setFromCamera(this.ndc(e),this.cam);const hits=this.ray.intersectObjects(this.root.children,true);for(const h of hits){let o=h.object;while(o&&!o.userData.itemId)o=o.parent;if(o)return this.get(o.userData.itemId);}return null;}
