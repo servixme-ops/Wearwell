@@ -179,7 +179,7 @@ const OWStranger=(()=>{
       mode='search';v.classList.remove('st-start');S=null;lastId=0;seenIds.clear();gver=0;gsince='1970-01-01T00:00:00Z';G.clear();msgs=[];
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(null),h('div',{class:'st-msgs'}),h('div',{class:'st-statwrap'},h('div',{class:'st-status'},'Looking for someone to talk to…'))),composer(true));
       try{const r=await rpc('st_find',{p_country:country,p_interests:interests.map(x=>x.toLowerCase()),p_near:store.get('ow_near_chat')==='1',p_lang:myLang()});if(r.session){open(r.session);return;}}catch(e){try{const st=await rpc('st_state');if(st.session&&!st.session.ended){open(st.session);return;}}catch(x){}toast(friendlyError(e),'err');drawStart();return;}
-      clearInterval(timer);timer=setInterval(poll,1500);
+      clearInterval(timer);timer=setInterval(poll,2500);
       const t0=Date.now(),wi=setInterval(()=>{const el=root.querySelector('.st-status');if(!alive||mode!=='search'||!el){clearInterval(wi);return;}const sec=(Date.now()-t0)/1000;if(sec>15)el.textContent=online>1?'Still looking. '+online+' people are online, so a match should come soon.':'No one else is online right now. Stay here and you will be matched as soon as someone joins.';},3000);
     }
     function open(s){
@@ -188,7 +188,7 @@ const OWStranger=(()=>{
       root.replaceChildren(head(),h('div',{class:'st-chatwrap'},topLine(s),h('div',{class:'st-chiprow'},h('button',{class:'st-gchip',onclick:()=>gamesBtn()},'\u{1F3B2} Games'),lockChip,typEl),h('div',{class:'st-msgs',id:'st-msgs'},
         h('div',{class:'st-note'},'You found someone from '+cname(s.them_country)+'. Say hi, or start with this:'),h('div',{class:'st-qcard'},h('b',null,questionsFor(s,1)[0]),h('span',null,'You both see this question.')),
         shared.length?h('div',{class:'st-note'},'You both enjoy '+(shared.length>1?shared.slice(0,-1).join(', ')+' and '+shared[shared.length-1]:shared[0])+'.'):null)),composer(false));
-      clearInterval(timer);timer=setInterval(poll,1200);poll();
+      clearInterval(timer);timer=setInterval(poll,2000);poll();
       secure(s).then(()=>{try{const f=sessionStorage.getItem('ow_first');if(f){sessionStorage.removeItem('ow_first');sendText(f).catch(()=>{});}}catch(e){}});
     }
     const topLine=s=>h('div',{class:'st-vs'},h('div',{class:'st-p'},h('span',{class:'st-fl'},flag(country)),h('b',null,'You')),
