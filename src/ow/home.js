@@ -23,7 +23,13 @@ const OWHome=(()=>{
         step('3','Open your world','Create a personal room, showcase your interests and invite people you’ve met to explore.')));
     let picked=[];try{picked=JSON.parse(localStorage.getItem('ow_interests')||'[]');}catch(e){}
     const nearRow=()=>{let on=false;try{on=localStorage.getItem('ow_near_chat')==='1';}catch(e){}const t=h('button',{type:'button',class:'st-tog'+(on?' on':''),role:'switch','aria-checked':String(on)},h('i'));t.onclick=()=>{on=!on;try{localStorage.setItem('ow_near_chat',on?'1':'0');}catch(e){}t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));};return h('div',{class:'lp-near'},t,h('span',null,'People near me'));};
-    const metLink=()=>{const b=h('button',{class:'lp-met',onclick:()=>OWStranger.countriesSheet()},'0 countries so far');let tries=0;const load=()=>{try{if(typeof Auth!=="undefined"&&Auth.user){sb.rpc('st_countries').then(r=>{const m=r.data||[];b.textContent=m.length+(m.length===1?' country':' countries')+' so far';}).catch(()=>{});return;}}catch(e){}if(tries++<20)setTimeout(load,800);};load();try{Auth.on&&Auth.on(ev=>{if(ev==="signin")load();});}catch(e){}return b;};
+    const metLink=()=>{let c0=null;try{const v=localStorage.getItem('ow_cc_n');if(v!==null&&v!=='')c0=+v;}catch(e){}
+      const lbl=n=>n+(n===1?' country':' countries')+' so far';
+      const b=h('button',{class:'lp-met',onclick:()=>OWStranger.countriesSheet()},c0===null?'Countries so far':lbl(c0));
+      let tries=0;
+      const retry=()=>{if(tries++<6)setTimeout(load,2500);};
+      const load=()=>{try{if(typeof Auth!=="undefined"&&Auth.user){sb.rpc('st_countries').then(r=>{if(r.error||!Array.isArray(r.data)){retry();return;}const n=r.data.length;b.textContent=lbl(n);try{localStorage.setItem('ow_cc_n',String(n));}catch(e){}}).catch(retry);return;}}catch(e){}if(tries++<20)setTimeout(load,800);};
+      load();try{Auth.on&&Auth.on(ev=>{if(ev==="signin")load();});}catch(e){}return b;};
     const toTop=id=>()=>{const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth'});};
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),

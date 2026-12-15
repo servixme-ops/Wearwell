@@ -38,8 +38,10 @@ const OWStranger=(()=>{
   /* both people get the same questions: they depend only on the session and the shared interests */
   function questionsFor(s,n){const sh=(s.shared||[]).map(x=>String(x).toLowerCase()).filter(k=>QS[k]);const pool=sh.length?sh.flatMap(k=>QS[k]).concat(GEN.slice(0,3)):GEN;const base=hashS(s.id),out=[];for(let i=0;out.length<n&&i<pool.length*2;i++){const q=pool[(base+i*7)%pool.length];if(!out.includes(q))out.push(q);}return out;}
   async function countriesSheet(){
-    let met=[];try{met=Auth.user?await rpc('st_countries'):[];}catch(e){}
+    let met=[],okMet=false;try{if(Auth.user){met=await rpc('st_countries');okMet=Array.isArray(met);}}catch(e){}
+    if(!okMet)met=[];
     const seen=new Set(met.map(x=>x.c));
+    if(okMet){try{localStorage.setItem('ow_cc_n',String(seen.size));}catch(e){}}
     const tile=(c,on)=>h('div',{class:'ct'+(on?' on':'')},h('span',{class:'ct-f'},flag(c)),h('span',{class:'ct-n'},cname(c)));
     sheet(seen.size?'You\u2019ve met people from '+seen.size+(seen.size===1?' country':' countries'):'Countries you\u2019ve met',(body)=>{
       const rest=CODES.filter(c=>!seen.has(c)).map(c=>({c,n:cname(c)})).sort((a,b)=>a.n.localeCompare(b.n));
