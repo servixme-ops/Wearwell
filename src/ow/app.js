@@ -400,11 +400,13 @@ function settingsSheet(){
 }
 function artworksHub(){
   sheet('Artworks',(body,close)=>{
-    const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(fn,200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
+    const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(()=>{try{fn();}catch(e){toast('Not available right now','err');}},200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
     body.append(h('div',{class:'list'},
-      row('palette','My artworks','Paintings from Chat and paint',()=>OWPaint.myArtworks()),
+      row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks()),
+      row('brush','Photo to artwork','Turn a photo into a painting you paint yourself',()=>OWPaint.photoArtFlow()),
+      row('frame','Photo to portrait','Turn a photo into a painted portrait',()=>OWPortrait.open()),
       row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
-      row('brush','Photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
+      row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
   });
 }
 async function meView(){
@@ -422,7 +424,7 @@ async function meView(){
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your wall'):h('div',{class:'pshot ph'},'Your wall is empty. Paint something, then hang it here.'),
       h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Hang on my wall'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
     h('div',{class:'list'},
-      h('button',{onclick:()=>OWPaint.myArtworks()},icon('palette'),h('span',{class:'grow'},'My paintings')),
+      h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
       room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Wall settings')):null,
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
@@ -630,8 +632,8 @@ async function editorView(cslug){
   const hist=()=>{undoB.disabled=!R.canUndo();redoB.disabled=!R.canRedo();};hist();
   const tabs={};let active=null;
   const dock=h('div',{class:'dock'},h('div',{class:'bar'},
-    ...[['hang','Hang a painting','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
-  host.append(dock,h('div',{class:'hint'},'Tap Hang a painting · drag it where you want it'));
+    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['wall','Wall','frame',()=>catalogue(null,true)],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
+  host.append(dock,h('div',{class:'hint'},'Tap Paintings to hang one · drag it where you want it'));
   setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);
   /* ----- catalogue ----- */
   function addDeco(def,extra){return R.addDecor(def.id,extra);}
@@ -664,12 +666,12 @@ async function editorView(cslug){
     });
   }
   function catalogue(start,only){
-    sheet(only?'Wall decorations':'Furniture',(body,close)=>{
+    sheet(only?'Wall decorations':'Add to your room',(body,close)=>{
       let cat=start;const tabsEl=h('div',{class:'scrollx',style:{padding:'0 0 10px'}}),grid=h('div',{class:'cat-grid'});
       const paint=()=>{
-        
+        if(!only)tabsEl.replaceChildren(...OW.CATS.filter(([k])=>!HIDE_CATS.includes(k)).map(([k,l])=>h('button',{class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;paint();}},l)));
         const noPic=d=>!(d.img||d.id==='collage'||d.id==='noticeboard');const list=[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>only?d.deco&&d.cat==='wall'||d.cat==='decor'&&d.deco:d.cat===cat||(d.deco&&d.cat===cat));
-        const lst=only?list:KEEP_FURN.map(id=>OW.FURN.find(d=>d.id===id)).filter(Boolean);
+        const lst=only?list:cat==='activity'?['tv','speaker','easel'].map(id=>OW.FURN.find(d=>d.id===id)).filter(Boolean):[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>d.cat===cat&&!['tv','speaker','mic_stand','paint_table','easel'].includes(d.id));
         grid.replaceChildren(...lst.map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name,d.tag?h('span',{class:'cat-tag'},d.tag):null);
           {let tries=0;const go_=()=>{let u='';try{u=OWRoom.thumb(d.id);}catch(e){}if(u)im.src=u;else if(tries++<4)setTimeout(go_,250*tries);};setTimeout(go_,20);}return b;}));
       };
