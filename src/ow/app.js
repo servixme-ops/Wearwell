@@ -49,7 +49,9 @@ let unreadReady=false;
 function setAppBadge(n){try{if(navigator.setAppBadge){if(n>0)navigator.setAppBadge(n);else navigator.clearAppBadge();}}catch(e){}
   try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'badge',n});}catch(e){}}
 async function refreshUnread(){const n=await Store.unread();setAppBadge(n);if(n>unreadN&&unreadReady&&!/^chat\//.test(App.route)&&window.OWSound)OWSound.play('note');unreadReady=true;if(n!==unreadN){unreadN=n;const m=App.route.split('/')[0];if(['wall','discover','inbox','me'].includes(m||'wall'))drawNav(m||'wall');}}
-setInterval(()=>{if(Auth.user&&!document.hidden)refreshUnread();},20000);
+let lastAct=Date.now(),urTick=0;['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now();},{passive:true,capture:true}));
+/* every 20s while someone is using the app; once they have been idle for 2 minutes, only every minute */
+setInterval(()=>{if(!Auth.user||document.hidden)return;urTick++;if(Date.now()-lastAct>120000&&urTick%3)return;refreshUnread();},20000);
 async function startActivityPicker(){
   if(!Auth.user){authSheet('signin','Sign in to host an activity');return;}
   let me=null;try{me=await Store.mine();}catch(e){}
