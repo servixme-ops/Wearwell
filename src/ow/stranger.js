@@ -65,7 +65,7 @@ const OWStranger=(()=>{
     const lockChip=h('button',{type:'button',class:'st-lock wait',onclick:()=>lockSheet()},'\u{1F512} Securing\u2026');
     function lockUI(){const st=X?X.state:'wait';lockChip.className='st-lock '+st;lockChip.textContent=st==='on'?'\u{1F512} Encrypted':st==='off'?'Not encrypted':'\u{1F512} Securing\u2026';}
     async function secure(s){
-      const x={state:'wait',peer:null,aes:null,code:'',sid:s.id};x.ready=new Promise(r=>{x.res=r;});X=x;plain.length=0;nText=0;msgEls.clear();lockUI();
+      const x={state:'wait',peer:null,aes:null,code:'',sid:s.id};x.ready=new Promise(r=>{x.res=r;});X=x;plain.length=0;pend.length=0;nText=0;msgEls.clear();lockUI();
       if(!(window.crypto&&crypto.subtle)){x.state='off';x.res();lockUI();return;}
       try{
         const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
@@ -100,6 +100,25 @@ const OWStranger=(()=>{
     async function sendText(t){
       if(/(https?:\/\/|www\.)/i.test(t)&&nText<6)throw new Error('Links unlock after a few messages');
       const c=await sealText(t);return rpc('st_send',{p_session:S.id,p_kind:'text',p_body:c.body,p_nonce:c.nonce});}
+    /* messages typed before the chat is secured wait on this phone, then go out encrypted */
+    const pend=[];let flushing=false;
+    function failPend(p,why){try{p.el.style.opacity='1';p.el.classList.add('st-fail');const n=p.el.querySelector('small');if(n)n.textContent='Not sent. '+why;}catch(e){}}
+    function queueText(t){
+      if(/(https?:\/\/|www\.)/i.test(t)&&nText<6){toast('Links unlock after a few messages','err');return false;}
+      const box=document.getElementById('st-msgs'),el=h('div',{class:'st-m me st-pend',style:{opacity:'.6'}},h('span',{class:'tx'},t),h('small',{style:{display:'block',fontSize:'11px',opacity:'.8',marginTop:'2px'}},'Securing the chat\u2026'));
+      if(box){box.append(el);box.scrollTop=box.scrollHeight;}
+      pend.push({t,el,at:Date.now()});flushPend();return true;}
+    async function flushPend(){
+      if(flushing)return;flushing=true;
+      try{while(pend.length){
+        const p=pend[0],x=X;
+        if(S&&S.ended){pend.shift();failPend(p,'The other person left before the chat was secured.');continue;}
+        if(x&&x.state==='wait'){
+          if(Date.now()-p.at<25000){await Promise.race([x.ready,new Promise(r=>setTimeout(r,1000))]);continue;}
+          pend.shift();failPend(p,'The chat could not be secured. Please try again.');continue;}
+        pend.shift();
+        try{await sendText(p.t);p.el.remove();poll();}catch(e){failPend(p,(e&&e.message&&!e.code)?e.message:'Please try again.');}
+      }}finally{flushing=false;}}
     function lockSheet(){
       sheet('Private chat',(body)=>{const st=X?X.state:'wait';
         if(st==='on')body.append(h('p',null,'Your messages are locked on your device and can only be opened by you and the person you are chatting with. We cannot read them.'),
@@ -269,7 +288,7 @@ const OWStranger=(()=>{
       sendBtn=h('button',{class:'st-send','aria-label':'Send',disabled:!!disabled},'↑');
       skipBtn=h('button',{class:'st-skip'},'Skip');
       skipBtn.onclick=async()=>{skipBtn.disabled=true;try{if(S&&!S.ended){await rpc('st_skip',{p_session:S.id});if(nText>=2){S.ended=true;skipBtn.disabled=false;ended(false);return;}}else await rpc('st_leave_queue');}catch(e){}await search();};
-      const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;sending=true;inp.value='';const sg=document.querySelector('.st-sugs');if(sg)sg.remove();
+      const doSend=async()=>{const t=inp.value.trim();if(!t||sending||!S||S.ended)return;if((X&&X.state==='wait')||pend.length){if(queueText(t)){inp.value='';const sg0=document.querySelector('.st-sugs');if(sg0)sg0.remove();}return;}sending=true;inp.value='';const sg=document.querySelector('.st-sugs');if(sg)sg.remove();
         try{await sendText(t);poll();}catch(e){toast(e&&e.message&&!e.code?e.message:friendlyError(e),'err');inp.value=t;}sending=false;inp.focus();};
       inp.addEventListener('input',()=>{if(S&&!S.ended&&Date.now()-lastTyp>2500){lastTyp=Date.now();rpc('st_typing',{p_session:S.id}).catch(()=>{});}});
       sendBtn.onclick=doSend;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSend();}});
