@@ -12,8 +12,15 @@ const OWHome=(()=>{
     d.innerHTML='<svg viewBox="0 0 520 330" role="img" aria-label="A wall with paintings, a sofa and a lamp"><rect x="40" y="10" width="440" height="215" rx="14" fill="#efe4d3"/><polygon points="12,215 508,215 540,320 -20,320" fill="#d4a066"/><rect x="95" y="45" width="118" height="82" rx="6" fill="#6c4bff"/><circle cx="130" cy="72" r="13" fill="#ffd23f"/><path d="M104 115 L140 90 L168 106 L200 84" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="250" y="38" width="76" height="106" rx="6" fill="#ff5a3c"/><rect x="356" y="62" width="96" height="62" rx="6" fill="#3ddc97"/><rect x="85" y="196" width="290" height="86" rx="30" fill="#f0f2fb"/><rect x="62" y="206" width="56" height="74" rx="22" fill="#f0f2fb"/><rect x="340" y="206" width="56" height="74" rx="22" fill="#f0f2fb"/><rect x="438" y="130" width="7" height="146" fill="#8a6a4a"/><polygon points="424,130 460,130 468,104 416,104" fill="#ffd23f"/></svg>';
     return d;
   }
+  /* the split canvas: your half on the left, a stranger\u2019s flag and a question mark on the right */
+  function drawDemo(){
+    const me=h('span',{class:'dw-df'},'\u{1F310}');
+    try{OWStranger.detectCountry().then(c=>{if(c)me.textContent=OWStranger.flag(c);}).catch(()=>{});}catch(e){}
+    const sq=h('span');sq.innerHTML='<svg viewBox="0 0 60 40" width="74" height="50" aria-hidden="true"><path d="M6 30 C 14 6, 30 4, 36 18 S 52 34, 56 12" fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round"/></svg>';
+    return h('div',{class:'dw-demo lp-demo'},h('div',{class:'dw-half l'},sq),h('div',{class:'dw-seam'}),h('div',{class:'dw-half r'},me,h('b',null,'?')));
+  }
   function landing(){
-    const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls · Paint with someone, hang it on your wall';
+    const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls · Draw with someone';
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
     const step=(n,t,d)=>h('div',{class:'lp-step'},h('span',null,n),h('b',null,t),h('p',null,d));
     const lsg=k=>{try{return localStorage.getItem(k)==='1';}catch(e){return false;}},member=lsg('ow_member');
@@ -23,16 +30,19 @@ const OWHome=(()=>{
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),
         member?h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-how')},'How it works')):null,
         h('div',{class:'lp-acts'},themeButton('dsc-ic'),member?h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'):null,member?h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'):null)),
-      sec('lp-hero',h('h1',null,'Paint something. Hang it on your wall.'),
-        h('p',null,'Draw with someone new, or paint on your own. Keep your paintings on a wall that is yours, and share it with anyone.'),
+      sec('lp-hero',h('h1',null,'Draw with someone you have never met.'),
+        h('p',{class:'lp-sub'},'You each draw half of a canvas, blind. Neither of you sees the other\u2019s half until the reveal.'),
+        drawDemo(),
         h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>go('#/draw')},'DRAW WITH SOMEONE')),
-        h('button',{class:'lp-draw',onclick:solo},h('span',{class:'lp-draw-i'},'\u270E'),h('span',null,h('b',null,'Prefer to paint alone?'),h('i',null,'Paint solo'))),
-        wallArt(),
-        h('small',null,'No sign-up needed to draw with someone.')),
+        h('small',null,'No sign-up \u00b7 Instant')),
+      sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. Your painting is saved as you go.'),
+        h('button',{class:'lp-pill dark',onclick:solo},'Paint solo')),
+      sec('lp-alt',h('h2',null,'Hang it on your wall'),h('p',{class:'lp-lead'},'Keep your favourite paintings on a wall that is yours, and share the link with anyone.'),
+        wallArt()),
       sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
-        step('1','Paint','Draw with someone new in a shared canvas, or paint solo at your own pace.'),
-        step('2','Hang it','Put your favourite paintings on your wall.'),
-        step('3','Share your wall','Send the link so anyone can see your paintings.'))),
+        step('1','Draw','Get matched with someone new and draw half a canvas each, or paint solo.'),
+        step('2','Reveal','See the two halves come together as one picture.'),
+        step('3','Hang it','Put your favourite paintings on your wall and share it.'))),
       sec('lp-final',h('h2',null,'Ready to paint?'),h('button',{class:'lp-big',onclick:()=>go('#/draw')},'DRAW WITH SOMEONE')),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls. Paint. Hang it on your wall. Share it.'))));
   }
