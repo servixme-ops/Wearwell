@@ -2,7 +2,8 @@
 const WALLF=(W,D)=>({back:{o:[0,0,-D/2],n:[0,0,1],u:[1,0,0],len:W},front:{o:[0,0,D/2],n:[0,0,-1],u:[-1,0,0],len:W},left:{o:[-W/2,0,0],n:[1,0,0],u:[0,0,-1],len:D},right:{o:[W/2,0,0],n:[-1,0,0],u:[0,0,1],len:D}});
 const WALL_AZ={back:0,left:0,right:0,front:0};
 /* a room is one facing wall and a floor: only a small set of plain furniture, and only paintings and posters on the wall */
-const KEEP_FURN=['sofa','armchair','coffee_table','plant','rug','rug_round','floor_lamp','table_lamp','floor_vase','pouf'];
+const HIDE_CATS=['bedroom','interest'];/* the only things not offered: bedroom and interest items */
+const keepType=t=>{const d=OW.def(t);return !!d&&!HIDE_CATS.includes(d.cat);};
 class OWRoom{
   static supported(){try{if(!window.THREE)return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}}
   constructor(host,o){
@@ -113,7 +114,7 @@ class OWRoom{
   /* ----- loading & serialising ----- */
   load(room,items){
     this.room=Object.assign({size:'medium',theme:{}},room,{size:'medium',width:6,depth:2.8,height:2.4});/* every wall is wide and short: a facing wall and a floor */this.buildShell();this.clearItems();
-    this.items=(items||[]).filter(i=>i.kind==='furniture'?KEEP_FURN.includes(i.type):!!(i.image_path||(i.props&&i.props.art))).map(i=>Object.assign({},i,i.kind==='decor'?{wall:'back'}:{}));this.items.forEach(i=>this.mount(i));this.items.forEach(i=>{if(i.kind==='decor'){try{this.clampD(i);this.place(i);}catch(e){}}});this.items.filter(i=>i.kind==='furniture').forEach(i=>this.settle(i));this.resetCamera(true);
+    this.items=(items||[]).filter(i=>keepType(i.type)).map(i=>Object.assign({},i,i.kind==='decor'?{wall:'back'}:{}));this.items.forEach(i=>this.mount(i));this.items.forEach(i=>{if(i.kind==='decor'){try{this.clampD(i);this.place(i);}catch(e){}}});this.items.filter(i=>i.kind==='furniture').forEach(i=>this.settle(i));this.resetCamera(true);
   }
   clearItems(){this.select(null);this.nodes.forEach(n=>this.disposeNode(n));this.nodes.clear();this.items=[];}
   disposeNode(n){this.root.remove(n.group);n.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});if(n.helper){this.scene.remove(n.helper);n.helper.geometry.dispose();}if(n.glow){this.scene.remove(n.glow);n.glow.geometry.dispose();n.glow.material.dispose();}}
