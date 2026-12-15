@@ -70,7 +70,7 @@ const OWStranger=(()=>{
       try{
         const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
         x.priv=kp.privateKey;x.pub=b64(new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey)));
-        await rpc('st_set_key',{p_session:s.id,p_key:x.pub});
+        for(let k=0;k<3;k++){try{await rpc('st_set_key',{p_session:s.id,p_key:x.pub});break;}catch(e){if(k===2)throw e;await new Promise(r=>setTimeout(r,800*(k+1)));}}
         await peerKey(s.them_key);
       }catch(e){if(X===x&&x.state==='wait'){/* stays waiting for the other person's key */}}
     }
@@ -86,10 +86,10 @@ const OWStranger=(()=>{
         x.peer=k;x.state='on';x.res();lockUI();
       }catch(e){}
     }
-    const waitReady=async()=>{const x=X;if(x&&x.state==='wait')await Promise.race([x.ready,new Promise(r=>setTimeout(r,6000))]);return x;};
+    const waitReady=async()=>{const x=X;if(x&&x.state==='wait')await Promise.race([x.ready,new Promise(r=>setTimeout(r,9000))]);return x;};
     async function sealText(t){const x=await waitReady();
       if(!x||x.state==='off')return{body:t,nonce:null};
-      if(x.state!=='on')throw new Error('Securing this chat took too long. Try again in a moment.');
+      if(x.state!=='on'){if(S&&S.ended)throw new Error('The other person has left this chat.');throw new Error('Securing this chat took too long. Try again in a moment.');}
       const iv=crypto.getRandomValues(new Uint8Array(12));
       const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(x.sid)},x.aes,te.encode(t));
       return{body:b64(new Uint8Array(ct)),nonce:b64(iv)};}
@@ -305,6 +305,7 @@ const OWStranger=(()=>{
           if(st.session&&st.session.id===S.id&&st.session.ended&&!S.ended){S.ended=true;ended(true);}
           else if(!st.session&&!S.ended){S.ended=true;ended(true);}
           if(st.session&&st.session.id===S.id&&st.session.them_key)peerKey(st.session.them_key);
+          if(X&&X.pub&&X.state==='wait'&&st.session&&st.session.id===S.id&&!st.session.me_key&&Date.now()-(X.rt||0)>4000){X.rt=Date.now();rpc('st_set_key',{p_session:S.id,p_key:X.pub}).catch(()=>{});}
           {const on=!!(st.session&&st.session.id===S.id&&st.session.them_typing&&!S.ended),bx=document.getElementById('st-msgs');let tb=bx&&bx.querySelector('.st-tbub');if(on&&bx&&!tb){tb=h('div',{class:'st-tbub','aria-label':'Typing'},h('i'),h('i'),h('i'));bx.append(tb);bx.scrollTop=bx.scrollHeight;}else if(on&&tb&&tb!==bx.lastElementChild){bx.append(tb);}else if(!on&&tb)tb.remove();typEl.textContent='';}
           const gr=bp&&bp.games?bp.games:await rpc('st_games_changed',{p_session:S.id,p_since:gsince});try{gsince=new Date(new Date(gr.now).getTime()-3000).toISOString();}catch(x){}(gr.games||[]).forEach(g=>{if(!(G.get(g.id)&&G.get(g.id).data&&G.get(g.id).data.ver===g.ver))setGame(g);});
           const ms=bp&&bp.msgs?bp.msgs:await rpc('st_messages_since',{p_session:S.id,p_after:lastId});if(ms.length)addMsgs(ms);
