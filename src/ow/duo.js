@@ -49,11 +49,11 @@ const OWDuo=(()=>{
       tick();timer=setInterval(tick,1500);
     }
 
-    const sstate=async()=>{const s=await rpc('dw_state',{p_id:room});if(s){off=s.now-Date.now();}return s;};
+    let lite=false;const sstate=async(light)=>{const s=await rpc('dw_state',light&&lite?{p_id:room,p_full:false}:{p_id:room});if(s){off=s.now-Date.now();}return s;};
     const srv=()=>Date.now()+off;
 
     /* ---- one round ---- */
-    async function begin(id){
+    async function begin(id){lite=false;
       room=id;strokes=[];cur=null;done=false;reported=false;
       let s;try{s=await sstate();}catch(e){toast(friendlyError(e),'err');intro();return;}
       if(!s||!alive){intro();return;}
@@ -136,7 +136,7 @@ const OWDuo=(()=>{
         const left=s.texts_left||0;inp.disabled=gone||left<=0;send.disabled=inp.disabled;
         inp.placeholder=gone?'Partner left':left<=0?'No messages left':'Say something about the drawing… ('+left+' left)';
         note.textContent=blank?'Neither of you drew anything this time.':'';};
-      let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{const n=await sstate();if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
+      let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,s.prompt),h('div',{class:'dw-frame'},cv),
         h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
         reacts,h('div',{class:'dw-acts'},again,next),
