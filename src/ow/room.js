@@ -63,11 +63,11 @@ class OWRoom{
   /* ----- room shell: walls, floor, ceiling, window, door ----- */
   buildShell(){
     const old=this.shell;this.scene.remove(old);old.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.map&&n.userData.own)n.material.map.dispose();});
-    const g=this.shell=new THREE.Group();this.scene.add(g);const W=this.W,D=this.D,H=this.H,th=this.th,M=OW.mat,hid={window:true,door:true};
+    const g=this.shell=new THREE.Group();this.scene.add(g);const W=this.W,D=this.D,H=this.H,th=this.th,M=OW.mat,hid={window:true,door:true},WW=W+60,HH=H+30,DD=D+60;/* the wall and the floor run past every edge of the screen, so nothing but wall and floor is ever in view */
     const wallM=new THREE.MeshStandardMaterial({color:th.wall,roughness:.95,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
     /* back wall has a real window opening */
     const ww=Math.min(1.7,W*.3),wh=1.25,wx=W*.18,wy=Math.min(1.0,H*.34);
-    const sh=new THREE.Shape();sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(W/2,H);sh.lineTo(-W/2,H);sh.lineTo(-W/2,0);
+    const sh=new THREE.Shape();sh.moveTo(-WW/2,0);sh.lineTo(WW/2,0);sh.lineTo(WW/2,HH);sh.lineTo(-WW/2,HH);sh.lineTo(-WW/2,0);
     const hole=new THREE.Path();hole.moveTo(wx-ww/2,wy);hole.lineTo(wx-ww/2,wy+wh);hole.lineTo(wx+ww/2,wy+wh);hole.lineTo(wx+ww/2,wy);hole.lineTo(wx-ww/2,wy);if(!hid.window)sh.holes.push(hole);
     const back=new THREE.Mesh(new THREE.ShapeGeometry(sh),wallM);back.position.z=-D/2;back.receiveShadow=true;g.add(back);
     const mk=(len,ry,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),wallM);m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);};
@@ -86,14 +86,14 @@ class OWRoom{
     {const m=/^#?([0-9a-f]{6})$/i.exec(th.floor||'');if(m){const n=parseInt(m[1],16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);if(lum>150){c.fillStyle='rgba(30,26,40,'+Math.min(.26,(lum-150)/400)+')';c.fillRect(0,0,512,512);}}}
     c.fillStyle='rgba(0,0,0,.34)';for(let i=0;i<=2;i++){c.fillRect(i*256-1.5,0,3,512);c.fillRect(0,i*256-1.5,512,3);}
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<2;i++){c.fillRect(i*256+1.5,0,1.2,512);c.fillRect(0,i*256+1.5,512,1.2);}
-    const fmap=OW.tex(ft,[W/1.2,D/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:fmap,roughness:.28,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
-    const slab=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,D+.4),M('#3a2a22',.9));slab.position.y=-.1-.025;g.add(slab);
+    const fmap=OW.tex(ft,[WW/1.2,DD/1.2]);const floor=new THREE.Mesh(new THREE.PlaneGeometry(WW,DD),new THREE.MeshStandardMaterial({map:fmap,roughness:.7,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.z=(DD-D)/2;floor.receiveShadow=true;g.add(floor);floor.userData.own=1;
+    
     
     /* thickness caps on the wall tops and baseboards */
     this.caps=[];const cap=(w,d,x,z,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),M(th.trim,.8));m.position.set(x,H+.04,z);g.add(m);this.caps.push({m,k});};
-    cap(W+.28,.14,0,-D/2-.07,'back');
+    
     const bb=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),M(th.trim,.7));m.position.set(x,.06,z);m.receiveShadow=true;g.add(m);};
-    bb(W,.025,0,-D/2+.0125);
+    bb(WW,.025,0,-D/2+.0125);
     /* window: sky behind, frame, sill, curtains-ready */
     if(!hid.window){const sc=OW.canvas(8,128),sx=sc.getContext('2d'),gr=sx.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#7cc4ff');gr.addColorStop(1,'#fff1c9');sx.fillStyle=gr;sx.fillRect(0,0,8,128);
     const sky=new THREE.Mesh(new THREE.PlaneGeometry(ww+.4,wh+.4),new THREE.MeshBasicMaterial({map:OW.tex(sc)}));sky.position.set(wx,wy+wh/2,-D/2-.06);g.add(sky);sky.userData.own=1;
@@ -212,7 +212,7 @@ class OWRoom{
       if(k>.02){c.position.set(tx+Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,tz+Math.cos(this.az)*ce*this.dist);}
       else{const hx=this.W/2-.14,hz=this.D/2-.14;c.position.set(Math.max(-hx,Math.min(hx,tx+Math.sin(this.az)*ce*this.dist)),Math.max(.3,Math.min(this.H-.15,ty+Math.sin(this.el)*this.dist)),Math.max(-hz,Math.min(hz,tz+Math.cos(this.az)*ce*this.dist)));}
       c.lookAt(tx,ty,tz);}
-    else{const ty=H0;c.position.set(Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,Math.cos(this.az)*ce*this.dist);c.lookAt(0,ty,0);}if(this.caps){const wf=this.wf();this.caps.forEach(({m,k})=>{const f=wf[k];m.visible=f.n[0]*(c.position.x-f.o[0])+f.n[2]*(c.position.z-f.o[2])>0;});}this.markDirty();}
+    else{const ty=this.H*.27;c.position.set(Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,Math.cos(this.az)*ce*this.dist);c.lookAt(0,ty,0);}if(this.caps){const wf=this.wf();this.caps.forEach(({m,k})=>{const f=wf[k];m.visible=f.n[0]*(c.position.x-f.o[0])+f.n[2]*(c.position.z-f.o[2])>0;});}this.markDirty();}
   setInset(px){this.inset=px||0;this.applyView();}
   applyView(){if(!this.host)return;const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;if(this.inset)this.cam.setViewOffset(w,h,0,this.inset,w,h);else this.cam.clearViewOffset();this.cam.updateProjectionMatrix();this.markDirty();}
   resetCamera(now){this.userZ=false;if(this.wTarget&&this.walkOn&&this.me&&!this.stage){const y=this.me.yaw+Math.PI;this.userZ=true;this.camT={az:y,el:.42,dist:this.fitDist()*.42,t:0};this.markDirty(true);return;}this.camT={az:this.cam0.az,el:this.cam0.el,dist:this.cam0.dist,t:0};if(now)this.setCam(this.cam0.az,this.cam0.el,this.cam0.dist),this.camT=null;}
@@ -226,7 +226,7 @@ class OWRoom{
   }
   minD(){return this.wTarget?1.4:Math.max(1.6,Math.max(this.W,this.D)*.28);}
   /* the distance at which the whole room (walls included) fits the screen, whatever the shape of the screen */
-  fitDist(){const a=this.cam.aspect||1,vf=this.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*a),R=Math.sqrt(this.W*this.W*.9+this.D*this.D*.25+this.H*this.H*1.2)*.5;return R/Math.sin(Math.min(vf,hf)/2)*1.04;}
+  fitDist(){const a=this.cam.aspect||1,vf=this.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*a),R=Math.sqrt(this.W*this.W*.5+this.D*this.D*.1+this.H*this.H*.6)*.5;return R/Math.sin(Math.min(vf,hf)/2)*1.04;}
   maxD(){return this.wTarget?(this.walkOn&&!this.stage?this.fitDist():5):this.fitDist();}
   ndc(e){const r=this.canvas.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);}
   pickItem(e){this.ray.setFromCamera(this.ndc(e),this.cam);const hits=this.ray.intersectObjects(this.root.children,true);for(const h of hits){let o=h.object;while(o&&!o.userData.itemId)o=o.parent;if(o)return this.get(o.userData.itemId);}return null;}
