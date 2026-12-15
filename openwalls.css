@@ -1460,3 +1460,6 @@ html[data-theme=dark] .dw-cover{background:rgba(11,15,29,.92);color:#f1f3ff}
 .ac-live{background:rgba(10,8,24,.94)}.joy{background:rgba(255,255,255,.28)}.ow-lbl{background:rgba(21,16,40,.82)}.sp-lbl{background:rgba(15,10,30,.8)}
 .lp-hero .lp-sub{max-width:420px;margin:10px auto 18px}
 .lp-demo{width:min(300px,80%);height:190px;margin:4px auto 22px}
+/* the wall is a wide, short picture: a card with the facing wall and the floor, nothing else */
+.room-card{position:absolute;left:0;right:0;margin:0 auto;top:calc(70px + var(--sat,0px));width:min(calc(100% - 24px),780px);aspect-ratio:1.55;border-radius:20px;overflow:hidden;background:#efe4d3;box-shadow:0 10px 30px rgba(40,24,8,.18)}
+.room-card .ow-canvas{border-radius:20px}
