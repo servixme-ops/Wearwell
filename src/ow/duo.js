@@ -118,6 +118,16 @@ const OWDuo=(()=>{
         const f=new File([blob],'openwalls-drawing.png',{type:'image/png'});
         if(share){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Our drawing'});return;}}catch(e){if(e&&e.name==='AbortError')return;}}
         const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='openwalls-drawing.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
+      const hangB=h('button',{class:'dw-go',style:{marginTop:'10px'}},'Hang on my wall');
+      hangB.onclick=async()=>{
+        if(Auth.guest||!Auth.user){authSheet('signup','Create a free account to hang this on your wall');return;}
+        hangB.disabled=true;hangB.textContent='Saving\u2026';
+        try{const sc=document.createElement('canvas');sc.width=out.width;sc.height=out.height;const c=sc.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,sc.width,sc.height);c.drawImage(out,0,0);
+          const blob=await new Promise(r=>sc.toBlob(r,'image/jpeg',.9));if(!blob)throw new Error('Could not make the picture');
+          const up=await Store.uploadPicture(new File([blob],'drawing.jpg',{type:'image/jpeg'}));
+          await rpc('ow_save_painting',{p_path:up.path,p_title:s.prompt||null});
+          hangB.textContent='Saved. Hang it on your wall';hangB.disabled=false;hangB.onclick=()=>go('#/edit');toast('Saved to your paintings','ok');
+        }catch(e){hangB.disabled=false;hangB.textContent='Hang on my wall';toast(friendlyError(e),'err');}};
       const rep=h('button',{class:'dw-link'},'Report');rep.onclick=async()=>{if(reported)return;reported=true;try{await rpc('dw_report',{p_id:room});}catch(e){}rep.textContent='Reported';toast('Thanks, we will look at it','ok');};
       const note=h('div',{class:'dw-note'});
       const log=h('div',{class:'dw-log'});
@@ -139,10 +149,10 @@ const OWDuo=(()=>{
       let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,s.prompt),h('div',{class:'dw-frame'},cv),
         h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
-        reacts,h('div',{class:'dw-acts'},again,next),
+        reacts,h('div',{class:'dw-acts'},again,next),hangB,
         h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>dl(true)},'Share'),rep),
         log,h('div',{class:'dw-say'},inp,send),
-        Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to get your own 3D room.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null));
+        Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your drawings on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null));
       try{rpc('dw_cancel');}catch(e){}
       paint();stop();timer=setInterval(poll,1500);
     }
