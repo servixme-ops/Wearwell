@@ -302,6 +302,8 @@ const OWStranger=(()=>{
     let sentOne=false,gotOne=false;
     function addMsgs(list){
       const box=document.getElementById('st-msgs');if(!box)return;const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+      /* the moment their message arrives, the typing dots go */
+      if(list.some(m=>!m.mine&&!seenIds.has(m.id))){const tb0=box.querySelector('.st-tbub');if(tb0)tb0.remove();}
       list.forEach(m=>{if(seenIds.has(m.id))return;seenIds.add(m.id);lastId=Math.max(lastId,m.id);
         if(m.kind==='text'){if(m.mine)sentOne=true;else gotOne=true;if(sentOne&&gotOne){try{localStorage.setItem('ow_chatted','1');}catch(e){}}}
         if(m.kind==='text'){nText++;const tx=h('span',{class:'tx'},m.nonce?'\u2026':m.body),el=h('div',{class:'st-m '+(m.mine?'me':'them')},tx);msgEls.set(m.id,el);el.addEventListener('click',()=>reactPicker(m.id,el));const sl={me:!!m.mine,t:m.nonce?'':m.body};plain.push(sl);if(plain.length>40)plain.shift();if(m.nonce)openText(m).then(t=>{tx.textContent=t;sl.t=t;});box.append(el);}
