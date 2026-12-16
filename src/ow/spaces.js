@@ -267,30 +267,35 @@ async function room(id){
     PT&&PT.seatSync();
   }
   async function initStage(){
-    if(!OWRoom.supported())return;
-    try{
-      let d=null;if(!solo){try{d=await Store.byUsername(D.host.username);}catch(e){}}
-      if(dead||gone)return;
-      const box=stageBox=h('div',{class:'room sp-3d'});if(solo)box.style.cssText='position:fixed;left:-9999px;top:0;width:480px;height:360px;pointer-events:none';v.insertBefore(box,v.firstChild);
-      const r=new OWRoom(box,{edit:false});const rm=d&&d.room?Object.assign({},d.room):{name:'Studio',size:'medium',width:6,depth:5.4,height:2.9,theme:{}};if(paintMode()){const th=Object.assign({},rm.theme),hd=Object.assign({},th.hide);hd.light=1;delete hd.until;th.hide=hd;rm.theme=th;}r.load(rm,d&&d.room?d.items:[]);
-      if(paintMode()&&!solo&&typeof OWTv!=='undefined'&&!musicOn){musicOn=true;try{if(isHost())hostTip();}catch(e){}startMusic=()=>{try{if(isHost())hostTip();}catch(e){}try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.2,vid:null,autoplay:true,seed:null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}};const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}};document.addEventListener('pointerdown',kick,true);try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.3,vid:null,autoplay:true,seed:isHost()?((rm.theme&&rm.theme.playlist&&rm.theme.playlist.length)?rm.theme.playlist:((d&&d.items)||[]).filter(it=>it.type==='speaker'&&it.link).map(it=>OWTv.parse(it.link)).filter(Boolean)):null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}}
-      await r.whenLoaded(3500);if(dead){r.destroy();return;}
-      r.stageStart({onTap:u=>{const p=D.participants.find(x=>x.id===u);p&&personSheet(p);}},{paint:paintMode()});R=r;v.classList.add('sp-has3d');v.classList.toggle('sp-paintroom',!!paintMode());
-      /* painting solo is not a studio: no room, no music. You land straight on your canvas. */
-      if(paintMode()&&typeof OWPaint!=='undefined'){PT=OWPaint.attach(r,{id,solo,isHost,participants:()=>D.participants,refresh:()=>tick()});v.appendChild(PT.hud);PT.update(D);}
-      if(solo){v.classList.add('sp-solo-plain');v.classList.remove('sp-has3d');try{OWTv.stopMusic();}catch(e){}
-        /* a plain page: the hidden scene is frozen and never drawn again */
-        try{const sp0=r.setPaused.bind(r);sp0(true);r.setPaused=()=>{};}catch(e){}
+    if(solo){
+      /* painting solo: a plain page, no 3D scene at all */
+      try{
+        v.classList.add('sp-solo-plain');
+        if(typeof OWPaint!=='undefined'){PT=OWPaint.attach(null,{id,solo:true,isHost,participants:()=>D.participants,refresh:()=>tick()});PT.update(D);}
         const it=(t,d)=>h('div',{class:'sps-it'},h('b',null,t),h('p',null,d));
-        const pg=h('div',{class:'sp-solo-page'},
+        v.appendChild(h('div',{class:'sp-solo-page'},
           h('h1',null,'Paint solo'),
           h('p',{class:'sps-lead'},'A quiet space to paint on your own. No one else joins, nothing is shared until you hang it on your wall.'),
           PT.hud,
           h('div',{class:'sps-list'},
             it('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
             it('Reference','Pick a picture to copy from, like a flower or a face. It stays beside your canvas while you paint.'),
-            it('Studio','Choose or upload the reference picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.')));
-        v.appendChild(pg);}
+            it('Studio','Choose or upload the reference picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.'))));
+      }catch(e){console.error(e);}
+      return;
+    }
+    if(!OWRoom.supported())return;
+    try{
+      let d=null;try{d=await Store.byUsername(D.host.username);}catch(e){}
+      if(dead||gone)return;
+      const box=stageBox=h('div',{class:'room sp-3d'});v.insertBefore(box,v.firstChild);
+      const r=new OWRoom(box,{edit:false});const rm=d&&d.room?Object.assign({},d.room):{name:'Studio',size:'medium',width:6,depth:5.4,height:2.9,theme:{}};if(paintMode()){const th=Object.assign({},rm.theme),hd=Object.assign({},th.hide);hd.light=1;delete hd.until;th.hide=hd;rm.theme=th;}r.load(rm,d&&d.room?d.items:[]);
+      if(paintMode()&&typeof OWTv!=='undefined'&&!musicOn){musicOn=true;try{if(isHost())hostTip();}catch(e){}startMusic=()=>{try{if(isHost())hostTip();}catch(e){}try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.2,vid:null,autoplay:true,seed:null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}};const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}};document.addEventListener('pointerdown',kick,true);try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.3,vid:null,autoplay:true,seed:isHost()?((rm.theme&&rm.theme.playlist&&rm.theme.playlist.length)?rm.theme.playlist:((d&&d.items)||[]).filter(it=>it.type==='speaker'&&it.link).map(it=>OWTv.parse(it.link)).filter(Boolean)):null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}}
+      await r.whenLoaded(3500);if(dead){r.destroy();return;}
+      r.stageStart({onTap:u=>{const p=D.participants.find(x=>x.id===u);p&&personSheet(p);}},{paint:paintMode()});R=r;v.classList.add('sp-has3d');v.classList.toggle('sp-paintroom',!!paintMode());
+      /* painting solo is not a studio: no room, no music. You land straight on your canvas. */
+      if(paintMode()&&typeof OWPaint!=='undefined'){PT=OWPaint.attach(r,{id,solo,isHost,participants:()=>D.participants,refresh:()=>tick()});v.appendChild(PT.hud);PT.update(D);}
+      
       applyLook(true);
       paintStage();R.stageSpeaking(speaking);
     }catch(e){console.error(e);R=null;}
