@@ -51,12 +51,13 @@ const Auth={
     this.ready=true;
     sb.auth.onAuthStateChange((ev,session)=>{
       if(ev==='INITIAL_SESSION')return;
+      if(ev==='PASSWORD_RECOVERY'){this.recovery=true;setTimeout(()=>this.emit('recovery'),50);}
       // Never call Supabase inside this callback (it deadlocks the client): defer to the next tick.
       setTimeout(async()=>{
         try{
           if(session&&session.user){
             if(this.user&&this.user.id===session.user.id&&ev!=='USER_UPDATED'){this.user=session.user;return;}
-            const was=this.user&&this.user.id;await this._load(session.user);if(was!==session.user.id)this.emit('signin');else this.emit('refresh');
+            const was=this.user&&this.user.id;await this._load(session.user);await this._claimGuest(session.user);if(was!==session.user.id)this.emit('signin');else this.emit('refresh');
           }else if(ev==='SIGNED_OUT'){this.user=null;this.profile=null;this.settings=null;this.isAdmin=false;this.emit('signout');}
         }catch(e){console.warn(e);}
       },0);

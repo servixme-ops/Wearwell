@@ -80,6 +80,7 @@ function authSheet(mode,why){
     const pw2=h('input',{type:'password',autocomplete:'new-password',placeholder:'Type the password again'}),name=h('input',{type:'text',maxlength:'60',placeholder:'Your name'}),user=h('input',{type:'text',maxlength:'24',autocapitalize:'none',placeholder:'username'}),hint=h('span',{class:'f-hint'},'3 to 24 letters, numbers or underscores.');
     let t;user.addEventListener('input',()=>{user.value=slugify(user.value);clearTimeout(t);if(user.value.length<3){hint.textContent='3 to 24 letters, numbers or underscores.';return;}t=setTimeout(async()=>{const r=await sb.rpc('username_available',{p_username:user.value});hint.textContent=r.error?'':(r.data?'✓ Available':'Already taken');},350);});
     const eye=h('button',{type:'button',class:'pw-eye','aria-label':'Show password'},icon('eye'));eye.onclick=()=>{const s=pw.type==='password';pw.type=s?'text':'password';eye.replaceChildren(icon(s?'eyeOff':'eye'));};
+    const eye2=h('button',{type:'button',class:'pw-eye','aria-label':'Show password'},icon('eye'));eye2.onclick=()=>{const s=pw2.type==='password';pw2.type=s?'text':'password';eye2.replaceChildren(icon(s?'eyeOff':'eye'));};
     const go1=h('button',{class:'btn primary block',type:'submit'},mode==='signup'?'Create account':mode==='reset'?'Send reset link':'Sign in');
     const form=h('form',{onsubmit:async e=>{e.preventDefault();err.textContent='';
       if(mode==='signup'&&user.value.length<3){err.textContent='Choose a username (3+ characters).';return;}
@@ -97,7 +98,7 @@ function authSheet(mode,why){
           h('span',{class:'gmark'},'G'),'Continue with Google'),
         h('div',{class:'or-line'},h('span',null,'or use email'))),
       mode==='signup'?[field('Name',name),h('label',{class:'field'},h('span',{class:'f-label'},'Username'),user,hint)]:null,
-      field('Email',em),mode==='reset'?null:field('Password',h('div',{class:'pw-wrap'},pw,eye)),mode==='signup'?field('Confirm password',pw2):null,err,go1,
+      field('Email',em),mode==='reset'?null:field('Password',h('div',{class:'pw-wrap'},pw,eye)),mode==='signup'?field('Confirm password',h('div',{class:'pw-wrap'},pw2,eye2)):null,err,go1,
       h('div',{style:{display:'flex',justifyContent:'space-between',marginTop:'12px'}},
         mode==='signin'?h('button',{type:'button',class:'btn small',onclick:()=>{close();authSheet('reset');}},'Forgot password'):null,
         h('button',{type:'button',class:'btn small',onclick:()=>{close();authSheet(mode==='signup'?'signin':'signup');}},mode==='signup'?'I have an account':'Create account')));
@@ -462,15 +463,15 @@ function activeSpaces(uid,close){
 function photoSheet(R,name,hasMe){
   sheet('Take a photo',(body,close)=>{
     let withMe=hasMe,url='';const img=h('img',{style:{width:'100%',borderRadius:'12px',display:'block'},alt:'Photo preview'});
-    const snap=()=>{try{url=R.photo(withMe);img.src=url;}catch(e){toast('Could not take the photo','err');}};
+    const snap=()=>{try{url=(!withMe&&R.hiPhoto&&R.hiPhoto(2400))||R.photo(withMe);img.src=url;}catch(e){toast('Could not take the photo','err');}};
     const seg=h('div',{class:'seg'});
     const ps=()=>seg.replaceChildren(h('button',{class:withMe?'on':'',onclick:()=>{withMe=true;ps();snap();}},'With me'),h('button',{class:withMe?'':'on',onclick:()=>{withMe=false;ps();snap();}},'Room only'));
     if(hasMe)ps();
-    const fname='openwalls-'+(name||'room').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.png';
+    const fname=()=>'openwalls-'+(name||'room').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+(/^data:image\/jpeg/.test(url)?'.jpg':'.png'),ftype=()=>/^data:image\/jpeg/.test(url)?'image/jpeg':'image/png';
     const blob=()=>fetch(url).then(r=>r.blob());
     body.append(img,hasMe?h('div',{class:'field',style:{marginTop:'10px'}},seg):null,
-      h('button',{class:'btn coral block',style:{marginTop:'10px'},onclick:()=>{const a=h('a',{href:url,download:fname});document.body.append(a);a.click();a.remove();toast('Photo saved','ok');}},'Save photo'),
-      navigator.canShare?h('button',{class:'btn block',style:{marginTop:'8px'},onclick:async()=>{try{const f=new File([await blob()],fname,{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name||'OpenWalls'});else toast('Sharing images is not supported here');}catch(e){}}},'Share'):null);
+      h('button',{class:'btn coral block',style:{marginTop:'10px'},onclick:()=>{const a=h('a',{href:url,download:fname()});document.body.append(a);a.click();a.remove();toast('Photo saved','ok');}},'Save photo'),
+      navigator.canShare?h('button',{class:'btn block',style:{marginTop:'8px'},onclick:async()=>{try{const f=new File([await blob()],fname(),{type:ftype()});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name||'OpenWalls'});else toast('Sharing images is not supported here');}catch(e){}}},'Share'):null);
     snap();
   });
 }
@@ -622,7 +623,7 @@ async function editorView(cslug){
       if(!rm.id){const r=await Store.createRoom(rm,items);Object.assign(rm,r);if(R&&R.room)R.room.id=rm.id;room.id=rm.id;}
       else{if(rm.theme&&rm.theme.pvv)rm.theme=Object.assign({},rm.theme,{pvv:0});const ids=new Set(items.map(i=>i.id));const removed=[...savedIds].filter(i=>!ids.has(i));await Store.saveRoom(rm);await Store.saveItems(rm.id,items,removed);}
       savedIds=new Set(items.map(i=>i.id));
-      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,360,450);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:8});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
+      if(withPreview&&items.length){say('Saving preview…');try{const url=await OWRoom.preview(rm,items,960,620);const path=await Store.uploadPreview(url);rm.theme=Object.assign({},rm.theme,{preview:path,pv:Date.now(),pvv:9});if(R&&R.alive)R.room.theme=rm.theme;room.theme=rm.theme;await Store.saveRoom(rm);stale=false;}catch(e){console.warn('preview',e);}}
       say('Saved');if(!ui){try{if(/^#\/(me|wall)?$/.test(location.hash||''))route();}catch(e){}}return true;
     }catch(e){console.error(e);say('Could not save');if(ui)toast(friendlyError(e),'err');return false;}
   }
@@ -687,7 +688,7 @@ async function editorView(cslug){
         if(!only)tabsEl.replaceChildren(...OW.CATS.filter(([k])=>!HIDE_CATS.includes(k)).map(([k,l])=>h('button',{class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;paint();}},l)));
         const noPic=d=>!(d.img||d.id==='collage'||d.id==='noticeboard');const list=[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>only?d.deco&&d.cat==='wall'||d.cat==='decor'&&d.deco:d.cat===cat||(d.deco&&d.cat===cat));
         const lst=only?list:[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>d.cat===cat&&!['tv','speaker','mic_stand','paint_table','easel'].includes(d.id)).concat(cat==='decor'?OW.FURN.filter(d=>d.id==='speaker'):[]);
-        grid.replaceChildren(...lst.map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name,d.tag?h('span',{class:'cat-tag'},d.tag):null);
+        grid.replaceChildren(...lst.filter(d=>!HIDE_TYPES.includes(d.id)).map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name,d.tag?h('span',{class:'cat-tag'},d.tag):null);
           {let tries=0;const go_=()=>{let u='';try{u=OWRoom.thumb(d.id);}catch(e){}if(u)im.src=u;else if(tries++<4)setTimeout(go_,250*tries);};setTimeout(go_,20);}return b;}));
       };
       paint();body.append(only?null:tabsEl,grid);
@@ -1043,6 +1044,16 @@ window.addEventListener('hashchange',route);
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|meet|draw|space\/)/.test(App.route))route();});
   Auth.on(ev=>{if(ev==='signout')setAppBadge(0);});
+  /* a password reset link: ask for a new password instead of just signing the person in */
+  const newPwSheet=()=>{Auth.recovery=false;sheet('Set a new password',(b,c)=>{
+    const a1=h('input',{type:'password',autocomplete:'new-password',placeholder:'New password (8+ characters)'}),z=h('input',{type:'password',autocomplete:'new-password',placeholder:'Type it again'});
+    b.append(h('p',{class:'f-hint'},'Choose a new password for your account.'),field('New password',a1),field('Confirm',z),h('button',{class:'btn primary',style:{marginTop:'10px',width:'100%'},onclick:e=>guard(e.currentTarget,async()=>{
+      if(a1.value.length<8){toast('Use at least 8 characters','err');return;}
+      if(a1.value!==z.value){toast('The two do not match','err');return;}
+      const r=await sb.auth.updateUser({password:a1.value});if(r.error){toast(errMsg(r.error),'err');return;}
+      toast('Password changed','ok');c();go('#/me');})},'Save password'));});};
+  Auth.on(ev=>{if(ev==='recovery')newPwSheet();});
+  if(Auth.recovery)setTimeout(newPwSheet,300);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshUnread();});
   Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);setTimeout(()=>{try{OWPaint.photoArtReturn();}catch(e){}},700);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
     if(Auth.user&&window.OWA&&OWA.prefetch){let g='f';try{g=(JSON.parse(localStorage.getItem('ow_avatar')||'{}').g)||'f';}catch(e){}OWA.prefetch([g]);setTimeout(()=>OWA.prefetch(['m','f']),5000);}
