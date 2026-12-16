@@ -1474,3 +1474,7 @@ html[data-theme=dark] .dw-cover{background:rgba(11,15,29,.92);color:#f1f3ff}
 .ow-lb-x{position:absolute;top:calc(14px + var(--sat,0px));right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer}
 .ow-zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:5}
 .ow-zb{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.92);color:#1d1a2b;font:700 20px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation}
+/* the wall sits in the middle of the screen, on a plain page: white for the light theme, black for the dark theme */
+.room{background:#fff}
+html[data-theme=dark] .room{background:#000}
+.room-card{top:50%;transform:translateY(-50%)}
