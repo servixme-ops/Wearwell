@@ -246,7 +246,7 @@ class OWRoom{
   move(e){
     const p=this.ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
     if(this.pinch&&this.ptrs.size>=2){const[a,b]=[...this.ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(this.pinch.item){const k=Math.max(.4,Math.min(2.4,this.pinch.s0*d/Math.max(20,this.pinch.d)));if(Math.abs(k-(this.pinch.item.scale||1))>.02&&!this.pinchBusy){this.pinchBusy=1;requestAnimationFrame(()=>{this.pinchBusy=0;if(this.pinch&&this.pinch.item){this.update(this.pinch.item.id,{scale:+k.toFixed(2)});}});}return;}this.userZ=true;this.setCam(this.az,this.el,Math.max(this.minD(),Math.min(this.maxD(),this.pinch.dist*this.pinch.d/Math.max(20,d))));return;}
-    if(Math.hypot(e.clientX-this.sx,e.clientY-this.sy)>6)this.tapOk=false;
+    if(Math.hypot(e.clientX-this.sx,e.clientY-this.sy)>10)this.tapOk=false;
     if(this.drag){if(!this.tapOk||this.drag.moved)this.dragTo(e);return;}
     if(!this.tapOk){if(!this.wTarget&&this.dist<this.maxD()-.15){const pn=this.pan||(this.pan={x:0,y:0}),u=2*this.dist*Math.tan(this.cam.fov*Math.PI/360)/Math.max(1,this.host.clientHeight);pn.x-=dx*u;pn.y+=dy*u;this.setCam(this.az,this.el,this.dist);}else this.setCam(this.az-dx*.007,this.el+dy*.005,this.dist);}
   }

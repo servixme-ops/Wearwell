@@ -126,6 +126,12 @@ const OWDuo=(()=>{
           await rpc('ow_save_painting',{p_path:up.path,p_title:s.prompt||null});
           hangB.textContent='Saved. Hang it on your wall';hangB.disabled=false;hangB.onclick=()=>go('#/edit');toast('Saved to your paintings','ok');
         }catch(e){hangB.disabled=false;hangB.textContent='Hang on my wall';toast(friendlyError(e),'err');}};
+      const wallB=h('button',{class:'dw-ghost',style:{marginTop:'8px'}},'Send my wall');
+      wallB.onclick=async()=>{
+        if(Auth.guest||!Auth.user||!Auth.profile||!Auth.profile.username){authSheet('signup','Create a free account to send your wall');return;}
+        wallB.disabled=true;
+        try{await rpc('dw_say',{p_id:room,p_kind:'text',p_body:'My wall: '+CFG.site+'#/@'+Auth.profile.username});wallB.textContent='Wall sent';await poll();}
+        catch(e){wallB.disabled=false;toast(friendlyError(e),'err');}};
       const rep=h('button',{class:'dw-link'},'Report');rep.onclick=async()=>{if(reported)return;reported=true;try{await rpc('dw_report',{p_id:room});}catch(e){}rep.textContent='Reported';toast('Thanks, we will look at it','ok');};
       const note=h('div',{class:'dw-note'});
       const log=h('div',{class:'dw-log'});
@@ -137,7 +143,7 @@ const OWDuo=(()=>{
       next.onclick=()=>find();
       again.onclick=async()=>{again.disabled=true;again.textContent='Waiting for them…';try{const n=await rpc('dw_rematch',{p_id:room});if(n){begin(n);return;}}catch(e){toast(friendlyError(e),'err');}};
       const paint=()=>{
-        log.replaceChildren(...(s.msgs||[]).map(m=>m.kind==='react'?h('div',{class:'dw-m react '+(m.mine?'me':'them')},m.body):h('div',{class:'dw-m '+(m.mine?'me':'them')},m.body)));log.scrollTop=log.scrollHeight;
+        log.replaceChildren(...(s.msgs||[]).map(m=>m.kind==='react'?h('div',{class:'dw-m react '+(m.mine?'me':'them')},m.body):h('div',{class:'dw-m '+(m.mine?'me':'them')},...(/^My wall: https?:\/\/\S+$/.test(m.body)?['My wall: ',h('a',{href:m.body.slice(9),target:'_blank',rel:'noopener',style:{color:'inherit',textDecoration:'underline'}},m.body.slice(9).replace(/^https?:\/\//,''))]:[m.body]))));log.scrollTop=log.scrollHeight;
         const gone=!!s.gone;
         again.disabled=gone;if(gone)again.textContent='Partner left';else if(!again.disabled&&again.textContent==='Partner left')again.textContent='Rematch';
         if(!gone&&s.their_re&&again.textContent==='Rematch')again.textContent='Rematch (they want one)';
@@ -147,7 +153,7 @@ const OWDuo=(()=>{
       let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,s.prompt),h('div',{class:'dw-frame'},cv),
         h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
-        reacts,h('div',{class:'dw-acts'},again,next),hangB,
+        reacts,h('div',{class:'dw-acts'},again,next),hangB,wallB,
         h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>dl(true)},'Share'),rep),
         log,h('div',{class:'dw-say'},inp,send),
         Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your drawings on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null));

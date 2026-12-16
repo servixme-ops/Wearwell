@@ -425,7 +425,7 @@ async function meView(){
   let mine=null;try{mine=await Store.mine();}catch(e){console.warn(e);}
   const room=mine&&mine.room;
   let vis=0;try{const rv=await sb.rpc('ow_my_wall_visits');if(!rv.error)vis=+rv.data||0;}catch(e){}
-  v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(30),h('b',null,'Profile')),themeButton('dsc-ic')),
+  v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(30),h('b',null,'OpenWalls')),themeButton('dsc-ic')),
     h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,'@'+(p.username||'you')),p.bio?h('p',null,p.bio):null,h('p',{class:'me-visits'},vis+(vis===1?' wall visit':' wall visits')),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'me-acts'},
       h('button',{class:'btn coral block',onclick:()=>go('#/draw')},icon('palette'),'Draw with someone'),
@@ -831,9 +831,9 @@ async function visitView(hs0,cslug){
   function openItem(it){
     if(!it||!it.image_path)return;
     /* a full-screen viewer: tap anywhere or press the cross to close */
-    const lb=h('div',{class:'ow-lb',role:'dialog','aria-label':it.title||'Painting'});const close=()=>{lb.remove();document.removeEventListener('keydown',esc);};const esc=e=>{if(e.key==='Escape')close();};
+    const lb=h('div',{class:'ow-lb',role:'dialog','aria-label':it.title||'Painting'});const close=()=>{lb.remove();document.removeEventListener('keydown',esc);};const t0=Date.now();const esc=e=>{if(e.key==='Escape')close();};
     const sp=spinner();const im=h('img',{alt:it.title||'Painting',style:{display:'none'}});im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>{sp.remove();im.style.display='';};im.onerror=()=>{sp.remove();im.replaceWith(h('p',null,'This painting could not be loaded.'));};im.src=publicUrl('room-images',it.image_path);
-    lb.append(h('button',{class:'ow-lb-x','aria-label':'Close',onclick:close},icon('close')),sp,im,it.title?h('b',null,it.title):null);lb.onclick=e=>{if(e.target!==im)close();};
+    lb.append(h('button',{class:'ow-lb-x','aria-label':'Close',onclick:()=>{if(Date.now()-t0>=500)close();}},icon('close')),sp,im,it.title?h('b',null,it.title):null);lb.onclick=e=>{if(Date.now()-t0<500)return;if(e.target!==im)close();};
     document.addEventListener('keydown',esc);document.body.append(lb);
   }
 }
