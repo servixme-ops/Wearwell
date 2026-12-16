@@ -141,7 +141,7 @@ class OWRoom{
       if(b.tiles&&this.edit)b.tiles.forEach(m=>this.setPic({pic:m},publicUrl('room-images',m.userData.path)));
       if(b.pic){const url=(it.image_path&&art)?publicUrl('room-images',it.image_path):null;if(url)this.setPic(node,url,it.props&&it.props.adj);else if(this.edit){b.pic.material.map=this.ph||(this.ph=OW.placeholder());b.pic.material.needsUpdate=true;}}
     }
-    if(!this.edit&&(it.link||it.title||it.description||def.hint&&it.kind==='furniture'&&def.link))this.hotspot(node,it);
+    
     this.root.add(node.group);this.nodes.set(it.id,node);this.place(it);this.markDirty(true);return node;
   }
   hotspot(node,it){const c=OW.canvas(64,64),g=c.getContext('2d');g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.arc(32,32,26,0,7);g.fill();g.fillStyle='#ff5a3c';g.beginPath();g.arc(32,32,14,0,7);g.fill();
