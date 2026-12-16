@@ -1,5 +1,5 @@
 /* OpenWalls service worker: offline shell, never caches API or payment traffic. */
-const VER='openwalls-v525';
+const VER='openwalls-v526';
 const SHELL=['vendor/three.min.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js','./','index.html','openwalls.css','manifest.webmanifest','src/config.js','src/logo.js','src/ui.js','src/util.js','src/api.js','src/ow/ads.js','src/ow/plans.js','src/ow/catalog.js','src/ow/items2.js','src/ow/lights.js','src/ow/real.js','src/ow/rugs.js','src/ow/templates.js','src/ow/avatar-data.js','src/ow/glb-lite.js','src/ow/avatar-wear.js','src/ow/avatar.js','src/ow/room.js','src/ow/walk.js','src/ow/store.js','src/ow/tv.js','src/ow/previews.js','src/ow/app.js','src/ow/avatar-ui.js','src/ow/presence.js','src/ow/podcast.js','src/ow/portrait.js','src/ow/sippaint.js','src/ow/gallery.js','assets/gallery/zuma.jpg','assets/gallery/bridge.jpg','assets/gallery/eyo.jpg','assets/gallery/lagoon.jpg','assets/gallery/uli.jpg','src/ow/sound.js','src/ow/forum.js','src/ow/community.js','src/ow/activity.js','src/ow/feed.js','src/ow/room-voice.js','src/ow/room-paint.js','src/ow/moderation.js','src/ow/globe.js','src/ow/stranger.js','src/ow/duo.js','src/ow/home.js','src/ow/activity-dock.js','src/ow/spaces.js','src/ow/battle.js','src/ow/venue.js','src/ow/arena.js','src/ow/arena-paint.js','src/ow/arena-judge.js','src/ow/arena-gallery.js','src/ow/arena-voice.js','src/ow/arena-chat.js','https://cdn.jsdelivr.net/npm/livekit-client@2.5.7/dist/livekit-client.umd.js','src/pwa.js','icons/icon-192.png','icons/icon-512.png','icons/logo.png'];
 const OFFLINE=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenWalls</title>
 <body style="margin:0;font-family:system-ui,sans-serif;background:#f6efe4;color:#1d1a2b;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px">
@@ -35,6 +35,7 @@ let told=0;const tell=()=>{if(Date.now()-told<20000)return;told=Date.now();self.
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
+  if(u.origin===location.origin&&u.pathname.startsWith('/cdn-cgi/'))return; /* live network info (the visitor's country): never saved */
   if(u.origin===location.origin&&/\/assets\/avatars\/[\w.-]+\.glb$/.test(u.pathname)){
     /* avatar models are big (3-4 MB): serve the saved copy instantly, refresh it quietly in the background */
     e.respondWith((async()=>{const c=await caches.open('ow-glb'),hit=await c.match(u.pathname);
