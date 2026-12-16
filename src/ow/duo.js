@@ -130,7 +130,7 @@ const OWDuo=(()=>{
       wallB.onclick=async()=>{
         if(Auth.guest||!Auth.user||!Auth.profile||!Auth.profile.username){authSheet('signup','Create a free account to send your wall');return;}
         wallB.disabled=true;
-        try{await rpc('dw_say',{p_id:room,p_kind:'text',p_body:'My wall: '+CFG.site+'#/@'+Auth.profile.username});wallB.textContent='Wall sent';await poll();}
+        try{await rpc('dw_say',{p_id:room,p_kind:'wall',p_body:'wall'});wallB.textContent='Wall sent';await poll();}
         catch(e){wallB.disabled=false;toast(friendlyError(e),'err');}};
       const rep=h('button',{class:'dw-link'},'Report');rep.onclick=async()=>{if(reported)return;reported=true;try{await rpc('dw_report',{p_id:room});}catch(e){}rep.textContent='Reported';toast('Thanks, we will look at it','ok');};
       const note=h('div',{class:'dw-note'});
@@ -143,7 +143,7 @@ const OWDuo=(()=>{
       next.onclick=()=>find();
       again.onclick=async()=>{again.disabled=true;again.textContent='Waiting for them…';try{const n=await rpc('dw_rematch',{p_id:room});if(n){begin(n);return;}}catch(e){toast(friendlyError(e),'err');}};
       const paint=()=>{
-        log.replaceChildren(...(s.msgs||[]).map(m=>m.kind==='react'?h('div',{class:'dw-m react '+(m.mine?'me':'them')},m.body):h('div',{class:'dw-m '+(m.mine?'me':'them')},...(/^My wall: https?:\/\/\S+$/.test(m.body)?['My wall: ',h('a',{href:m.body.slice(9),target:'_blank',rel:'noopener',style:{color:'inherit',textDecoration:'underline'}},m.body.slice(9).replace(/^https?:\/\//,''))]:[m.body]))));log.scrollTop=log.scrollHeight;
+        log.replaceChildren(...(s.msgs||[]).map(m=>m.kind==='react'?h('div',{class:'dw-m react '+(m.mine?'me':'them')},m.body):m.kind==='wall'?h('div',{class:'dw-m '+(m.mine?'me':'them')},(m.mine?'My wall: ':'Their wall: '),h('a',{href:m.body,target:'_blank',rel:'noopener',style:{color:'inherit',textDecoration:'underline'}},m.body.replace(/^https?:\/\//,''))):h('div',{class:'dw-m '+(m.mine?'me':'them')},m.body)));log.scrollTop=log.scrollHeight;
         const gone=!!s.gone;
         again.disabled=gone;if(gone)again.textContent='Partner left';else if(!again.disabled&&again.textContent==='Partner left')again.textContent='Rematch';
         if(!gone&&s.their_re&&again.textContent==='Rematch')again.textContent='Rematch (they want one)';
