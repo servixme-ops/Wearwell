@@ -478,10 +478,11 @@ async function room(id){
   window.addEventListener('pagehide',()=>{if(!dead){try{rpc('space_leave',{p_space:id});}catch(e){}}},{once:true});
 
   /* join */
-  v.append(h('div',{class:'sp-joining'},spinner('Joining…')));
+  v.append(h('div',{class:'sp-joining'},spinner('')));
   try{
     connecting=true;
     try{const pre=await rpc('space_get',{p_space:id});solo=!!(pre&&pre.space&&pre.space.solo);}catch(e){}
+    if(!solo){const jn0=v.querySelector('.sp-joining');if(jn0)jn0.replaceChildren(spinner('Joining…'));}
     if(gone){try{await audio.close();}catch(e){}return;}
     if(solo){v.classList.add('sp-solo');await rpc('space_join',{p_space:id}).catch(()=>{});}else await audio.connect(id);
     if(gone){try{await audio.close();}catch(e){}if(solo)rpc('space_leave',{p_space:id}).catch(()=>{});return;}
