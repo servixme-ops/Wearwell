@@ -3,7 +3,10 @@
    - strokes are batched over a realtime broadcast channel (pt:<space>) and saved to the database (paint_canvases)
    - the host chooses the reference picture, starts / pauses the session; everyone paints their own version */
 const OWPaint=(()=>{
-const T=THREE,PAPER='#fffdf8',CW=512,CH=640;
+const T_REAL=THREE,T=T_REAL;
+/* a do-nothing stand-in for the 3D library: solo painting has no scene, so every 3D call lands here and does nothing */
+const NO=(()=>{const f=function(){};const p=new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='then'?undefined:p,apply:()=>p,construct:()=>p,set:()=>true});return p;})();
+const PAPER='#fffdf8',CW=512,CH=640;
 const COLS=[['Red','#e63946'],['Blue','#2d6cdf'],['Yellow','#ffd23f'],['Green','#2bb673'],['Purple','#7b4dff'],['Orange','#ff8a1f'],['Black','#1a1a1f'],['White','#ffffff'],['Brown','#8b5a3c'],['Pink','#ff6fae']];
 const STATES=['Painting','Almost done','Completed'];
 
@@ -977,6 +980,12 @@ let paBusy2=false;
 
 /* ---------------- attach the studio to a running Space stage ---------------- */
 function attach(R,ctx){
+  const T=ctx.solo?NO:T_REAL;
+  if(ctx.solo&&!R){const me0=Auth.user.id,hostEl=document.createElement('div'),lbl=document.createElement('div');
+    const lay={cap:4,pos:[{x:0,y:0,z:0}],rowN:[1],rows:1,maxX:0};
+    R={host:hostEl,cam:null,room:null,markDirty(){},setPaused(){},walkTick(){},stagePaint(){},push(){},
+      STAGE:{SX:1,SZ:0,DESKY:1,RY:0,RS:0},
+      stage:{g:NO,lay,map:new Map([[me0,{}]]),seats:[me0],cv:[],cvMesh:[],cb:null,shift:0,lbl}};}
   const st=R.stage,S=R.STAGE,SX=S.SX,SZ=S.SZ,DESKY=S.DESKY,me=Auth.user.id,spaceId=ctx.id;paSpace=spaceId;
   const canv=new Map();let dead=false,ch=null,chOk=false,saveT=null,flushT=null,pending=null,cur=null,sp={ref:null,state:'waiting',note:'',title:'',ends:0},award=null,upFlag=false,skew=0,nSeated=0,lastPaintPing=0,ov=null,lockUntil=0;
   const redraw=(()=>{let q=false;return()=>{if(q||dead)return;q=true;requestAnimationFrame(()=>{q=false;if(dead||ov)return;canv.forEach(pc=>{if(pc.tex)pc.tex.needsUpdate=true;});R.markDirty&&R.markDirty();});};})();
