@@ -403,8 +403,6 @@ function artworksHub(){
     const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(()=>{try{fn();}catch(e){toast('Not available right now','err');}},200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
     body.append(h('div',{class:'list'},
       row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks()),
-      row('brush','Photo to artwork','Turn a photo into a painting you paint yourself',()=>OWPaint.photoArtFlow()),
-      row('frame','Photo to portrait','Turn a photo into a painted portrait',()=>OWPortrait.open()),
       row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
       row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
   });
