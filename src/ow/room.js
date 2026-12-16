@@ -2,7 +2,7 @@
 const WALLF=(W,D)=>({back:{o:[0,0,-D/2],n:[0,0,1],u:[1,0,0],len:W},front:{o:[0,0,D/2],n:[0,0,-1],u:[-1,0,0],len:W},left:{o:[-W/2,0,0],n:[1,0,0],u:[0,0,-1],len:D},right:{o:[W/2,0,0],n:[-1,0,0],u:[0,0,1],len:D}});
 const WALL_AZ={back:0,left:0,right:0,front:0};
 /* a room is one facing wall and a floor: only a small set of plain furniture, and only paintings and posters on the wall */
-const HIDE_CATS=['bedroom','interest','activity'],HIDE_TYPES=['tv','mic_stand','paint_table','easel'];/* not offered: bedroom, interest and activity items, the TV and the canvas easel. The speaker is a decoration. */
+const HIDE_CATS=['bedroom','interest','activity'],HIDE_TYPES=['tv','mic_stand','paint_table','easel','door','window','curtains','mirror_floor'];/* not offered: bedroom, interest and activity items, the TV and the canvas easel. The speaker is a decoration. */
 const keepType=t=>{const d=OW.def(t);return !!d&&!HIDE_CATS.includes(d.cat)&&!HIDE_TYPES.includes(t);};
 class OWRoom{
   static supported(){try{if(!window.THREE)return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}}
