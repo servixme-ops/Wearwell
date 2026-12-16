@@ -1468,3 +1468,7 @@ html[data-theme=dark] .dw-cover{background:rgba(11,15,29,.92);color:#f1f3ff}
 .lp-flag{display:inline-flex;align-items:center;justify-content:center;height:36px;min-width:36px;padding:0 8px;border-radius:12px;background:var(--soft,rgba(0,0,0,.06));font-size:22px;line-height:1}
 .dw-online{display:flex;width:fit-content;align-items:center;gap:8px;margin:6px auto 10px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.06);font-size:14px;font-weight:600}
 .dw-online i{width:9px;height:9px;border-radius:50%;background:#2bb673;display:inline-block}
+.ow-lb{position:fixed;inset:0;z-index:100000;background:rgba(10,8,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 14px 24px;color:#fff}
+.ow-lb img{max-width:100%;max-height:calc(100% - 40px);object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.ow-lb b{font-size:15px;opacity:.9}
+.ow-lb-x{position:absolute;top:calc(14px + var(--sat,0px));right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer}
