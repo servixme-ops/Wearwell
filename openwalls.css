@@ -1478,3 +1478,7 @@ html[data-theme=dark] .dw-cover{background:rgba(11,15,29,.92);color:#f1f3ff}
 .room{background:#fff}
 html[data-theme=dark] .room{background:#000}
 .room-card{top:50%;transform:translateY(-50%)}
+/* painting solo: a plain page, no 3D studio */
+.sp-solo-plain{background:#fff}
+html[data-theme=dark] .sp-solo-plain{background:#000}
+.sp-solo-plain .pt-hud{position:fixed;left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:90vw}

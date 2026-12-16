@@ -269,14 +269,17 @@ async function room(id){
   async function initStage(){
     if(!OWRoom.supported())return;
     try{
-      let d=null;try{d=await Store.byUsername(D.host.username);}catch(e){}
+      let d=null;if(!solo){try{d=await Store.byUsername(D.host.username);}catch(e){}}
       if(dead||gone)return;
-      const box=stageBox=h('div',{class:'room sp-3d'});v.insertBefore(box,v.firstChild);
+      const box=stageBox=h('div',{class:'room sp-3d'});if(solo)box.style.cssText='position:fixed;left:-9999px;top:0;width:480px;height:360px;pointer-events:none';v.insertBefore(box,v.firstChild);
       const r=new OWRoom(box,{edit:false});const rm=d&&d.room?Object.assign({},d.room):{name:'Studio',size:'medium',width:6,depth:5.4,height:2.9,theme:{}};if(paintMode()){const th=Object.assign({},rm.theme),hd=Object.assign({},th.hide);hd.light=1;delete hd.until;th.hide=hd;rm.theme=th;}r.load(rm,d&&d.room?d.items:[]);
-      if(paintMode()&&typeof OWTv!=='undefined'&&!musicOn){musicOn=true;try{if(isHost())hostTip();}catch(e){}startMusic=()=>{try{if(isHost())hostTip();}catch(e){}try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.2,vid:null,autoplay:true,seed:null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}};const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}};document.addEventListener('pointerdown',kick,true);try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.3,vid:null,autoplay:true,seed:isHost()?((rm.theme&&rm.theme.playlist&&rm.theme.playlist.length)?rm.theme.playlist:((d&&d.items)||[]).filter(it=>it.type==='speaker'&&it.link).map(it=>OWTv.parse(it.link)).filter(Boolean)):null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}}
+      if(paintMode()&&!solo&&typeof OWTv!=='undefined'&&!musicOn){musicOn=true;try{if(isHost())hostTip();}catch(e){}startMusic=()=>{try{if(isHost())hostTip();}catch(e){}try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.2,vid:null,autoplay:true,seed:null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}};const kick=()=>{if(dead){document.removeEventListener('pointerdown',kick,true);return;}try{OWTv.kickMusic();}catch(e){}};document.addEventListener('pointerdown',kick,true);try{OWTv.open({host:document.body,roomId:'gp'+id,uid:Auth.user&&Auth.user.id,isOwner:isHost(),music:true,quiet:true,vol:.3,vid:null,autoplay:true,seed:isHost()?((rm.theme&&rm.theme.playlist&&rm.theme.playlist.length)?rm.theme.playlist:((d&&d.items)||[]).filter(it=>it.type==='speaker'&&it.link).map(it=>OWTv.parse(it.link)).filter(Boolean)):null,onQueue:isHost()?(q=>Store.savePlaylist(q)):null});}catch(e){}}
       await r.whenLoaded(3500);if(dead){r.destroy();return;}
       r.stageStart({onTap:u=>{const p=D.participants.find(x=>x.id===u);p&&personSheet(p);}},{paint:paintMode()});R=r;v.classList.add('sp-has3d');v.classList.toggle('sp-paintroom',!!paintMode());
+      /* painting solo is not a studio: no room, no music. You land straight on your canvas. */
+      if(solo){try{localStorage.setItem('ow_ps_view',JSON.stringify({id,v:'canvas',t:Date.now()}));}catch(e){}}
       if(paintMode()&&typeof OWPaint!=='undefined'){PT=OWPaint.attach(r,{id,isHost,participants:()=>D.participants,refresh:()=>tick()});v.appendChild(PT.hud);PT.update(D);}
+      if(solo){v.classList.add('sp-solo-plain');v.classList.remove('sp-has3d');try{OWTv.stopMusic();}catch(e){}}
       applyLook(true);
       paintStage();R.stageSpeaking(speaking);
     }catch(e){console.error(e);R=null;}
@@ -355,7 +358,7 @@ async function room(id){
       const vs=h('input',{type:'range',min:'0',max:'100',value:String(Math.round(audio.voiceVol()*100)),'aria-label':'Voices volume',style:{width:'100%'}});vs.addEventListener('input',()=>audio.setVoiceVol(vs.value/100));
       b.append(...[solo?null:h('div',{class:'sp-vv'},h('b',null,'Voices volume'),h('span',{class:'muted small-t',style:{display:'block',margin:'2px 0 6px'}},'Only changes how loud people speaking sound. Music has its own volume in the music player.'),vs),D.space.description?h('p',{class:'tag',style:{marginBottom:'12px'}},D.space.description):null,
         solo||D.space.visibility==='private'?null:row('Share link','share',async()=>{const u=CFG.pretty?CFG.site+'s/'+id:CFG.site+'#/space/'+id;try{if(navigator.share)await navigator.share({title:D.space.title,text:(D.space.category==='sipandpaint'?'Join my Chat and paint session':'Join my live space')+' "'+D.space.title+'" on OpenWalls'+(D.space.category==='sipandpaint'?' and paint along.':'.'),url:u});else{await navigator.clipboard.writeText(u);toast('Link copied');}}catch(e){}}),
-        paintMode()&&typeof OWTv!=='undefined'?row('Music','music',()=>{if(!OWTv.showMusic()&&startMusic)startMusic();}):null,
+        paintMode()&&!solo&&typeof OWTv!=='undefined'?row('Music','music',()=>{if(!OWTv.showMusic()&&startMusic)startMusic();}):null,
         R?row(camAuto?'Camera: stay wide':'Camera: follow speaker','eye',()=>{camAuto=!camAuto;R.stageAuto(camAuto);}):null,
         paintMode()&&isHost()?row('Chat and paint look: text and colours','palette',lookSheet):null,
         isMgr()&&!solo?row(D.space.visibility==='private'?'Session code and invite people':'Invite people','people',()=>inviteSheet(D.space)):null,
@@ -464,7 +467,7 @@ async function room(id){
     if(solo){v.classList.add('sp-solo');await rpc('space_join',{p_space:id}).catch(()=>{});}else await audio.connect(id);
     if(gone){try{await audio.close();}catch(e){}if(solo)rpc('space_leave',{p_space:id}).catch(()=>{});return;}
     connecting=false;connState='connected';
-    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();try{if(sessionStorage.getItem('ow_inv_open')===id){sessionStorage.removeItem('ow_inv_open');if(isMgr()&&!solo&&D.space.visibility==='private')setTimeout(()=>inviteSheet(D.space),500);}}catch(e){}
+    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(solo?'Opening your canvas\u2026':paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();try{if(sessionStorage.getItem('ow_inv_open')===id){sessionStorage.removeItem('ow_inv_open');if(isMgr()&&!solo&&D.space.visibility==='private')setTimeout(()=>inviteSheet(D.space),500);}}catch(e){}
     pollT=setInterval(()=>{if(!document.hidden)tick();},3000);hbT=setInterval(hb,15000);chatT=setInterval(()=>{if(!document.hidden)chat();},3000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dead){tick();chat();hb();if(audio.room)audio.startPlayback();}});
     await chat();await syncMic();paintBanner();
