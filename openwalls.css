@@ -1493,3 +1493,4 @@ html[data-theme=dark] .sp-solo-plain{background:#000}
 .sp-solo-page .sps-it{border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:13px 15px}
 .sp-solo-page .sps-it b{display:block;margin-bottom:3px}
 .sp-solo-page .sps-it p{margin:0;opacity:.75;font-size:14px;line-height:1.45}
+.sp-solo-page .sps-back{display:block;margin:0 0 18px;background:none;border:0;color:inherit;font:600 15px var(--body,inherit);opacity:.75;padding:6px 0;text-align:left;cursor:pointer}
