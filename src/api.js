@@ -65,12 +65,28 @@ const Auth={
   },
   async _load(user){
     this.user=user;
+    /* a slow or missing network must never look like a different, empty account */
+    const T=(q)=>Promise.race([Promise.resolve(q).catch(e=>({data:null,error:e||{message:'failed'}})),new Promise(r=>setTimeout(()=>r({data:null,error:{message:'timeout'}}),7000))]);
     const [p,s,a]=await Promise.all([
-      sb.from('profiles').select('*').eq('id',user.id).maybeSingle(),
-      sb.from('user_settings').select('*').eq('user_id',user.id).maybeSingle(),
-      sb.rpc('am_i_admin')
+      T(sb.from('profiles').select('*').eq('id',user.id).maybeSingle()),
+      T(sb.from('user_settings').select('*').eq('user_id',user.id).maybeSingle()),
+      T(sb.rpc('am_i_admin'))
     ]);
-    this.profile=p.data||null;this.settings=s.data||null;this.isAdmin=a&&a.data===true;
+    this.loadFailed=!!p.error;
+    if(p.data)this.profile=p.data;else if(!p.error)this.profile=null;
+    if(s.data||!s.error)this.settings=s.data||null;
+    if(!a.error)this.isAdmin=a.data===true;
+    if(this.loadFailed)this._retryLoad(); else this._retrying=false;
+  },
+  _retryLoad(){
+    if(this._retrying)return;this._retrying=true;let n=0;
+    const go=async()=>{
+      if(!this._retrying||!this.user)return;n++;
+      try{await this._load(this.user);}catch(e){}
+      if(!this.loadFailed){this._retrying=false;this.emit('refresh');this.emit('reconnected');return;}
+      setTimeout(go,Math.min(8000,1500+n*1000));
+    };
+    setTimeout(go,1500);
   },
   async _stashGuest(){try{if(!this.guest||!sb)return;const r=await sb.auth.getSession();const x=r&&r.data&&r.data.session;if(x)localStorage.setItem('ow_guest_tok',JSON.stringify({a:x.access_token,r:x.refresh_token,u:x.user.id,t:Date.now()}));}catch(e){}},
   async _claimGuest(user){try{if(!user||user.is_anonymous)return;const raw=localStorage.getItem('ow_guest_tok');if(!raw)return;localStorage.removeItem('ow_guest_tok');const o=JSON.parse(raw);if(!o||o.u===user.id||Date.now()-o.t>30*864e5)return;await sb.functions.invoke('claim-guest',{body:{access_token:o.a,refresh_token:o.r}});}catch(e){}},
