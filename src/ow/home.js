@@ -19,23 +19,42 @@ const OWHome=(()=>{
     const sq=h('span');sq.innerHTML='<svg viewBox="0 0 60 40" width="74" height="50" aria-hidden="true"><path d="M6 30 C 14 6, 30 4, 36 18 S 52 34, 56 12" fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round"/></svg>';
     return h('div',{class:'dw-demo lp-demo'},h('div',{class:'dw-half l'},sq),h('div',{class:'dw-seam'}),h('div',{class:'dw-half r'},me,h('b',null,'?')));
   }
+  /* "N countries so far": the countries you have drawn with. Kept on this device so it never flashes back to zero. */
+  function metLink(){
+    const b=h('button',{class:'lp-met',onclick:()=>{try{OWStranger.countriesSheet();}catch(e){}}});
+    const show=n=>{b.textContent=n+(n===1?' country so far':' countries so far');};
+    let c=0;try{c=+localStorage.getItem('ow_cc_n')||0;}catch(e){}show(c);
+    (async()=>{for(let k=0;k<6;k++){
+      if(!b.isConnected&&k>0)return;
+      try{
+        if(Auth.user){const r=await sb.rpc('st_countries');if(!r.error&&Array.isArray(r.data)){const n=r.data.length;try{localStorage.setItem('ow_cc_n',String(n));}catch(e){}show(n);return;}}
+        else return;
+      }catch(e){}
+      await new Promise(r=>setTimeout(r,1500*(k+1)));}})();
+    return b;
+  }
+  function myFlag(){
+    const e=h('span',{class:'lp-flag','aria-label':'Your country'},'\u{1F310}');
+    try{OWStranger.detectCountry().then(c=>{if(c)e.textContent=OWStranger.flag(c);}).catch(()=>{});}catch(x){}
+    return e;
+  }
   function landing(){
     const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls · Draw with someone';
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
     const step=(n,t,d)=>h('div',{class:'lp-step'},h('span',null,n),h('b',null,t),h('p',null,d));
     const lsg=k=>{try{return localStorage.getItem(k)==='1';}catch(e){return false;}},member=lsg('ow_member');
-    const solo=()=>{if(Auth.user&&!Auth.guest){go('#/me');setTimeout(()=>soloSheet(),400);}else authSheet('signup','Create a free account to paint solo and keep your paintings');};
+    const solo=()=>soloSheet();
     const toTop=id=>()=>{const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth'});};
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),
         member?h('nav',null,h('button',{onclick:()=>window.scrollTo({top:0,behavior:'smooth'})},'Home'),h('button',{onclick:toTop('lp-how')},'How it works')):null,
-        h('div',{class:'lp-acts'},themeButton('dsc-ic'),member?h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'):null,member?h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'):null)),
+        h('div',{class:'lp-acts'},myFlag(),themeButton('dsc-ic'),member?h('button',{class:'lp-link',onclick:()=>authSheet('signin')},'Login'):null,member?h('button',{class:'lp-pill',onclick:()=>authSheet('signup')},'Sign up'):null)),
       sec('lp-hero',h('h1',null,'Two strangers.',h('br'),'One drawing.'),
         h('p',{class:'lp-sub'},'20 seconds. Draw your half blind, then see the reveal.'),
         drawDemo(),
         h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>go('#/draw')},'DRAW WITH SOMEONE')),
-        h('small',null,'No sign-up \u00b7 Instant')),
-      sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. Your painting is saved as you go.'),
+        h('small',null,'No sign-up \u00b7 Instant'),metLink()),
+      sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. No sign-up needed. Create an account only when you want to hang a painting on your wall.'),
         h('button',{class:'lp-pill dark',onclick:solo},'Paint solo')),
       sec('lp-alt',h('h2',null,'Hang it on your wall'),h('p',{class:'lp-lead'},'Keep your favourite paintings on a wall that is yours, and share the link with anyone.'),
         wallArt()),
@@ -56,7 +75,7 @@ const OWHome=(()=>{
   const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:fn},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)));
   function soloSheet(){
     sheet('New solo painting',(b,close)=>{const t=h('input',{type:'text',maxlength:'80',placeholder:'Name your painting (optional)'}),go1=h('button',{class:'btn coral block'},'Start painting');
-      go1.onclick=()=>guard(go1,async()=>{const id=await rpc('solo_create',{p_title:t.value});Store.hostLight&&Store.hostLight(true);close();go('#/space/'+id);});
+      go1.onclick=()=>guard(go1,async()=>{if(!Auth.user){const r1=await sb.auth.signInAnonymously();if(r1.error)throw r1.error;await Auth._adopt(r1.data.user||r1.data.session.user);}const r0=await sb.rpc('solo_create',{p_title:t.value});if(r0.error)throw r0.error;const id=r0.data;Store.hostLight&&Store.hostLight(true);close();go('#/space/'+id);});
       b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Just you. No timer and no one else in the room. Your painting is saved as you go, so you can come back and continue any time.'),go1);});
   }
   function roomsSheet(){

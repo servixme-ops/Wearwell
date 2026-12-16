@@ -1463,3 +1463,8 @@ html[data-theme=dark] .dw-cover{background:rgba(11,15,29,.92);color:#f1f3ff}
 /* the wall is a wide, short picture: a card with the facing wall and the floor, nothing else */
 .room-card{position:absolute;left:0;right:0;margin:0 auto;top:calc(70px + var(--sat,0px));width:min(calc(100% - 24px),780px);aspect-ratio:1.55;border-radius:20px;overflow:hidden;background:#efe4d3;box-shadow:0 10px 30px rgba(40,24,8,.18)}
 .room-card .ow-canvas{border-radius:20px}
+.me-visits{margin:6px 0 10px;font-size:14px;opacity:.75}
+.lp-met{display:block;margin:12px auto 0;background:none;border:0;font:inherit;font-size:14px;font-weight:600;opacity:.8;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:inherit}
+.lp-flag{display:inline-flex;align-items:center;justify-content:center;height:36px;min-width:36px;padding:0 8px;border-radius:12px;background:var(--soft,rgba(0,0,0,.06));font-size:22px;line-height:1}
+.dw-online{display:flex;width:fit-content;align-items:center;gap:8px;margin:6px auto 10px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.06);font-size:14px;font-weight:600}
+.dw-online i{width:9px;height:9px;border-radius:50%;background:#2bb673;display:inline-block}

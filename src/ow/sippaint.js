@@ -1315,6 +1315,13 @@ function attach(R,ctx){
       const timerSet=async m=>{try{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'timer',p_val:String(m)});if(r.error)throw r.error;sp.ends=m?nowS()+m*60000:0;if(m)sp.state='painting';upFlag=false;award=null;lockUntil=Date.now()+6000;seatSync();paintHud();tickClock();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();toast(m?'Countdown started: '+m+' minutes':'Countdown cleared');draw();}catch(e){if(/PREMIUM_REQUIRED/.test(String(e&&e.message||e))){close();typeof OWPlans!=='undefined'&&OWPlans.limitSheet(spaceId);return;}toast(friendlyError(e),'err');}};
       const tmRow=h('div',{class:'pt-neon pt-tmrow'},...[10,15,20,30,45,60].map(m=>h('button',{class:'btn small',onclick:()=>timerSet(m)},m+' min')),sp.ends?h('button',{class:'btn small',onclick:()=>timerSet(0)},'Clear'):null);
       const neonRow=h('div',{class:'pt-neon'},NEONS.map(c=>h('button',{class:'pt-nsw'+(c.toLowerCase()===String(neonC).toLowerCase()?' on':''),style:{background:c},'aria-label':'Neon colour '+c,onclick:()=>{drawSign(c);send('neon',{c});Store.hostNeon&&Store.hostNeon(c);[...neonRow.children].forEach(x=>x.classList.toggle('on',x===neonRow.children[NEONS.indexOf(c)]));}})));
+      const myPaintings=()=>{const box=h('div',{style:{marginTop:'10px'}});
+        sb.from('paint_artworks').select('id,image_path').eq('user_id',me).order('created_at',{ascending:false}).limit(12).then(q=>{
+          const rows=(q&&q.data)||[];if(!rows.length)return;
+          box.append(h('div',{class:'f-label',style:{margin:'0 0 6px'}},'From my artworks'),
+            h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);if(sp.ref==='img:'+r.image_path)toast('Reference changed');}},h('img',{src:publicUrl('room-images',r.image_path),alt:'My artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
+        }).catch(()=>{});
+        return box;};
       const mineArt=()=>{const box=h('div',{style:{marginTop:'10px'}});
         sb.from('photo_artworks').select('id,image_path').eq('user_id',me).eq('status','done').order('created_at',{ascending:false}).limit(12).then(q=>{
           const rows=(q&&q.data)||[];if(!rows.length)return;
@@ -1322,17 +1329,16 @@ function attach(R,ctx){
             h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);if(sp.ref==='img:'+r.image_path)toast('Reference changed');}},h('img',{src:publicUrl('room-images',r.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
         }).catch(()=>{});
         return box;};
-      const photoBtn=h('button',{class:'btn small',style:{display:'none'},onclick:()=>photoArtFlow()},'Photo to artwork');
+      const photoBtn=h('button',{class:'btn small',onclick:()=>{close();photoArtFlow();}},'Photo to artwork'),portraitBtn=h('button',{class:'btn small',onclick:()=>{close();try{OWPortrait.open();}catch(e){toast('Photo to portrait is not available right now','err');}}},'Photo to portrait');
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
-      sb.rpc('app_flags_get').then(r=>{if(r.data&&r.data.photo_art===true){photoBtn.style.display='';}}).catch(()=>{});
-      const upBox=h('div',{class:'pt-up'},h('b',null,'Photo to artwork'),
-        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into Afrocentric Retro-Pop Art you can paint easily yourself.'),
-        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
-        photoStatus(),mineArt());
+      
+      const upBox=h('div',{class:'pt-up'},h('b',null,'Start from a photo'),
+        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into a painting you paint yourself, or into a painted portrait.'),
+        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,portraitBtn),
+        photoStatus(),mineArt(),myPaintings());
       body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
-        h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Painting countdown (Premium)'),h('p',{class:'f-hint',style:{margin:'0 0 6px'}},'Starts now and ends painting for everyone. The first painter to mark Completed wins the Fastest finisher award.'),tmRow,
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Neon sign colour'),neonRow,
-        h('div',{class:'pt-hc',style:{marginTop:'14px'}},h('button',{class:'btn small',onclick:()=>{close();galleryModal();}},'Show all paintings')));
+        null);
     };build();
     },{onClose:()=>mark(null)});
   }
@@ -1345,7 +1351,6 @@ function attach(R,ctx){
     sp.ends?tchip:null,
     h('button',{class:'pt-hb coral',onclick:openPaint},st.map.has(me)?'Paint':'Watching'),
     h('button',{class:'pt-hb',onclick:showRef},'Reference'),
-    h('button',{class:'pt-hb',onclick:galleryModal},'Gallery'),
     ctx.isHost()?h('button',{class:'pt-hb',onclick:studio},'Studio'):null,
     sp.state!=='painting'?h('span',{class:'pt-hs'},sp.state==='paused'?'Paused':ctx.isHost()?'Press Studio, pick a picture, then start':'Waiting for the host to start'):null].filter(Boolean));}
   async function loadAward(){try{const r=await sb.rpc('paint_award',{p_space:spaceId});if(!r.error){award=r.data||null;drawWall();ov&&ov._upd&&ov._upd();}}catch(e){}}

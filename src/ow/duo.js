@@ -16,22 +16,17 @@ const OWDuo=(()=>{
     const stop=()=>{clearInterval(timer);timer=null;};
     const prevT=App.teardown;App.teardown=()=>{alive=false;stop();try{rpc('dw_cancel');}catch(e){}if(prevT)try{prevT();}catch(e){}};
     const root=h('div',{class:'dw'});v.append(root);
-    const top=()=>h('div',{class:'dw-top'},h('button',{class:'dw-x','aria-label':'Back',onclick:()=>go('#/wall')},icon('back')),h('b',null,'Draw with someone'));
+    const top=()=>h('div',{class:'dw-top'},h('button',{class:'dw-x','aria-label':'Back',onclick:leave},icon('back')),h('b',null,'Draw with someone'));
     const show=(...c)=>{if(alive)root.replaceChildren(top(),...c);};
     const cc=async()=>{try{return O&&await O.detectCountry();}catch(e){return null;}};
     const fl=c=>O?O.flag(c):'\u{1F310}';
 
-    /* ---- intro ---- */
-    function intro(){
+    /* ---- start: no landing page, the search for someone to draw with begins at once ---- */
+    const leave=()=>go(Auth.user&&!Auth.guest?'#/me':'#/');
+    async function intro(){
       stop();try{rpc('dw_cancel');}catch(e){}
-      const me=h('span',{class:'dw-df'},fl(null));cc().then(c=>{if(c)me.textContent=fl(c);});
-      const sq=h('span');sq.innerHTML='<svg viewBox="0 0 60 40" width="74" height="50" aria-hidden="true"><path d="M6 30 C 14 6, 30 4, 36 18 S 52 34, 56 12" fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round"/></svg>';
-      const demo=h('div',{class:'dw-demo'},h('div',{class:'dw-half l'},sq),h('div',{class:'dw-seam'}),h('div',{class:'dw-half r'},me,h('b',null,'?')));
-      const go1=h('button',{class:'dw-go'},'Start drawing');
-      go1.onclick=async()=>{go1.disabled=true;
-        if(!Auth.user){let ok2=false;try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);ok2=true;}catch(e){}if(!ok2){go1.disabled=false;authSheet('signup','Create a free account to draw with someone');return;}}
-        find();};
-      show(h('div',{class:'dw-hero'},h('h1',null,'Draw with someone.'),h('p',null,'You each get half a canvas and 20 seconds. Neither of you can see the other\u2019s half until the reveal.'),demo,go1,h('small',null,'Only the country flag is shown. Drawings are deleted after a couple of hours.')));
+      if(!Auth.user){let ok2=false;try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);ok2=true;}catch(e){}if(!ok2){authSheet('signup','Create a free account to draw with someone');leave();return;}}
+      if(alive)find();
     }
 
     /* ---- find a partner ---- */
@@ -39,12 +34,14 @@ const OWDuo=(()=>{
       const c=await cc();let t0=Date.now(),fi=0;const flags=O?O.CODES:['NG'];
       const fe=h('span',{class:'dw-fl'},fl(c)),ge=h('span',{class:'dw-fl q'},'?'),msg=h('p',null,'Finding someone to draw with…');
       const rot=setInterval(()=>{if(!alive||!ge.isConnected){clearInterval(rot);return;}ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
-      show(h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,h('button',{class:'dw-ghost',onclick:()=>{clearInterval(rot);intro();}},'Cancel')));
+      const onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
+      const loadOn=async()=>{if(!alive||!onl.isConnected)return;try{const n=await rpc('dw_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};const onT=setInterval(()=>{if(!alive||!onl.isConnected){clearInterval(onT);return;}loadOn();},6000);
+      show(h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,h('button',{class:'dw-ghost',onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}leave();}},'Cancel')));loadOn();
       stop();
       const tick=async()=>{if(!alive)return;
         try{const r=await rpc('dw_find',{p_cc:c||''});
           if(r.status==='match'){stop();clearInterval(rot);begin(r.id);return;}
-          if(Date.now()-t0>60000){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'No one is around right now'),h('p',null,'Try again in a moment, or share OpenWalls so more people are online.'),h('button',{class:'dw-go',onclick:find},'Try again'),h('button',{class:'dw-ghost',onclick:intro},'Back')));try{rpc('dw_cancel');}catch(e){}}
+          if(Date.now()-t0>60000){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'No one is around right now'),h('p',null,'No one is around to draw with right now. Paint on your own while you wait, or try again in a moment.'),h('button',{class:'dw-go',onclick:()=>{go('#/solo');}},'Paint solo instead'),h('button',{class:'dw-ghost',onclick:find},'Try again'),h('button',{class:'dw-ghost',onclick:leave},'Back')));try{rpc('dw_cancel');}catch(e){}}
         }catch(e){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'Something went wrong'),h('p',null,friendlyError(e)),h('button',{class:'dw-go',onclick:find},'Try again')));}};
       tick();timer=setInterval(tick,1500);
     }

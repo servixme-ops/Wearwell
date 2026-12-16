@@ -409,9 +409,8 @@ async function room(id){
     dead=true;clearInterval(pollT);clearInterval(hbT);clearInterval(chatT);if(PT){try{await PT.finalSave();}catch(e){}}killStage();try{await audio.close();}catch(e){}
     try{OWTv.stopMusic();}catch(e){}
     if(wasPaint&&isHost())Store.hostLight(false);
-    const end=h('div',{class:'sp-ended'},h('h2',null,'This space has ended'),h('p',{class:'tag'},msg||'Thanks for listening.'),h('button',{class:'btn coral',onclick:()=>go('#/spaces')},'Back to Spaces'));
+    const end=h('div',{class:'sp-ended'},h('h2',null,'This space has ended'),h('p',{class:'tag'},msg||'Thanks for listening.'),h('button',{class:'btn coral',onclick:()=>go('#/me')},'Back to my profile'));
     v.replaceChildren(end);
-    if(wasPaint&&typeof OWPaint!=='undefined'){v.classList.add('pt-endv');end.after(await OWPaint.galleryView(id,title));}
   }
 
   let unread=0,total=0;
