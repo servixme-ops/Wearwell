@@ -395,7 +395,7 @@ function settingsSheet(){
       h('button',{onclick:async()=>{if(!await confirmBox('Log out of all devices?','You will be signed out here and on every other phone or computer.','Log out everywhere',true))return;
         try{await sb.auth.signOut({scope:'global'});}catch(e){}
         try{await Auth.signOut();OWTv.stopMusic();}catch(e){}close();toast('Signed out everywhere');go('#/');}},icon('lock'),h('span',{class:'grow'},'Log out of all devices')),
-      h('button',{onclick:async()=>{close();try{await Auth.signOut();OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/');}},icon('lock'),h('span',{class:'grow'},'Sign out'))));
+      null));
   });
 }
 function soloList(){
@@ -438,6 +438,7 @@ async function meView(){
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
+      h('button',{onclick:async()=>{try{await Auth.signOut();OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/');}},icon('lock'),h('span',{class:'grow'},'Sign out')),
     null));
 }
 function followSheet(uid,kind){
