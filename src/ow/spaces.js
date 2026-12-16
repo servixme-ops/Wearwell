@@ -272,17 +272,18 @@ async function room(id){
       try{
         v.classList.add('sp-solo-plain');
         if(typeof OWPaint!=='undefined'){PT=OWPaint.attach(null,{id,solo:true,isHost,participants:()=>D.participants,refresh:()=>tick()});PT.update(D);}
-        const it=(t,d)=>h('div',{class:'sps-it'},h('b',null,t),h('p',null,d));
+        const press=lab=>{const b=[...PT.hud.querySelectorAll('button')].find(x=>x.textContent.trim()===lab);if(b)b.click();};
+        const item=(lab,txt)=>h('div',{class:'sps-item'},h('button',{class:'sps-btn',onclick:()=>press(lab)},lab),h('p',null,txt));
+        PT.hud.style.display='none';
         v.appendChild(h('div',{class:'sp-solo-page'},
           h('button',{class:'sps-back',onclick:()=>go(Auth.guest?'#/':'#/me')},'\u2190 Back'),
           h('h1',null,'Paint solo'),
           h('p',{class:'sps-lead'},'Paint at your own pace. Your painting saves as you go, so you can come back and continue any time.'),
           PT.hud,
-          h('div',{class:'sps-list'},
-            it('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
-            it('Reference','Pick a picture to copy from, like a flower or a face. It stays beside your canvas while you paint.'),
-            it('Studio','Choose or upload the reference picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.'),
-            it('Gallery','See your painting as a picture. Save it to My artworks or download it.'))));
+          item('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
+          item('Reference','Shows the picture you are copying from, like a flower or a face. It stays beside your canvas while you paint.'),
+          item('Studio','Choose or upload that picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.'),
+          item('Gallery','See your painting as a picture. Save it to My artworks or download it.')));
       }catch(e){console.error(e);}
       return;
     }
@@ -485,7 +486,7 @@ async function room(id){
     if(solo){v.classList.add('sp-solo');await rpc('space_join',{p_space:id}).catch(()=>{});}else await audio.connect(id);
     if(gone){try{await audio.close();}catch(e){}if(solo)rpc('space_leave',{p_space:id}).catch(()=>{});return;}
     connecting=false;connState='connected';
-    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(solo?'Opening your canvas\u2026':paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();try{if(sessionStorage.getItem('ow_inv_open')===id){sessionStorage.removeItem('ow_inv_open');if(isMgr()&&!solo&&D.space.visibility==='private')setTimeout(()=>inviteSheet(D.space),500);}}catch(e){}
+    await tick();if(gone)return;{const jn=v.querySelector('.sp-joining');if(jn&&OWRoom.supported())jn.replaceChildren(spinner(solo?'':paintMode()?'Opening the studio\u2026':'Joining\u2026'));}await initStage();if(gone)return;v.querySelector('.sp-joining')&&v.querySelector('.sp-joining').remove();try{if(sessionStorage.getItem('ow_inv_open')===id){sessionStorage.removeItem('ow_inv_open');if(isMgr()&&!solo&&D.space.visibility==='private')setTimeout(()=>inviteSheet(D.space),500);}}catch(e){}
     pollT=setInterval(()=>{if(!document.hidden)tick();},3000);hbT=setInterval(hb,15000);chatT=setInterval(()=>{if(!document.hidden)chat();},3000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dead){tick();chat();hb();if(audio.room)audio.startPlayback();}});
     await chat();await syncMic();paintBanner();
