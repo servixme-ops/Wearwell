@@ -779,12 +779,12 @@ async function editorView(cslug){
     if(t==='jersey_stand')return Object.assign(C,{jersey:true,desc:false,tl:'Name on jersey',tp:'Name on jersey',sheet:'Edit jersey'});
     if(t==='neon')return Object.assign(C,{tl:'Sign text',tp:'Text on the sign',desc:false,sheet:'Edit sign'});
     if(t==='noticeboard')return Object.assign(C,{tl:'Heading',tp:'Notice board',dl:'Notes',dp:'One note per line',sheet:'Edit notice board'});
-    if(t==='speaker')return Object.assign(C,{link:true,tl:'Playlist or vibe',tp:'Playlist or vibe',dp:'What visitors will hear',lh:'Paste a YouTube, Spotify, SoundCloud or Audiomack link. It plays right inside the room.',lp:'Music link',sheet:'Speaker'});
-    if(t==='tv')return Object.assign(C,{link:true,tl:'What is on?',tp:'What is on?',dp:'About this video',lh:'Paste a YouTube or Vimeo link. It plays on the screen for everyone in the room.',lp:'Video link',sheet:'TV'});
-    if(t==='record_player')return Object.assign(C,{link:true,tl:'Song or album',tp:'Song or album',dp:'Artist, and why it matters to you',lh:'Paste a Spotify, Apple Music, YouTube or SoundCloud link to play it.',lp:'Music link',sheet:'Record player'});
-    if(t==='laptop')return Object.assign(C,{link:true,tl:'Project or site name',tp:'Project or site name',dp:'What visitors will find',lh:'Visitors who tap the laptop can open this link.',lp:'Your site or project link',sheet:'Laptop'});
-    if(t==='book_stack')return Object.assign(C,{link:true,tl:'Book title',tp:'Book title',dp:'Author, and what you thought',lh:'Add a link to read or buy the book.',lp:'Link to read or buy',sheet:'Books'});
-    if(it.kind==='decor'&&def.img)return Object.assign(C,{link:true,tl:'Title of the picture',tp:'Title',dl:'About this picture',dp:'What it is about',lh:'Tapping the picture opens the link you add.',lp:'Optional link',sheet:'Picture details'});
+    if(t==='speaker')return Object.assign(C,{link:false,tl:'Playlist or vibe',tp:'Playlist or vibe',dp:'What visitors will hear',lh:'Paste a YouTube, Spotify, SoundCloud or Audiomack link. It plays right inside the room.',lp:'Music link',sheet:'Speaker'});
+    if(t==='tv')return Object.assign(C,{link:false,tl:'What is on?',tp:'What is on?',dp:'About this video',lh:'Paste a YouTube or Vimeo link. It plays on the screen for everyone in the room.',lp:'Video link',sheet:'TV'});
+    if(t==='record_player')return Object.assign(C,{link:false,tl:'Song or album',tp:'Song or album',dp:'Artist, and why it matters to you',lh:'Paste a Spotify, Apple Music, YouTube or SoundCloud link to play it.',lp:'Music link',sheet:'Record player'});
+    if(t==='laptop')return Object.assign(C,{link:false,tl:'Project or site name',tp:'Project or site name',dp:'What visitors will find',lh:'Visitors who tap the laptop can open this link.',lp:'Your site or project link',sheet:'Laptop'});
+    if(t==='book_stack')return Object.assign(C,{link:false,tl:'Book title',tp:'Book title',dp:'Author, and what you thought',lh:'Add a link to read or buy the book.',lp:'Link to read or buy',sheet:'Books'});
+    if(it.kind==='decor'&&def.img)return Object.assign(C,{link:false,tl:'Title of the picture',tp:'Title',dl:'About this picture',dp:'What it is about',lh:'Tapping the picture opens the link you add.',lp:'Optional link',sheet:'Picture details'});
     return Object.assign(C,{sheet:'Edit '+(def.name||'item').toLowerCase()});
   }
   function detailsSheet(it,def){
