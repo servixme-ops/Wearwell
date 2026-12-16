@@ -416,8 +416,9 @@ async function meView(){
   const p=Auth.profile||{};
   let mine=null;try{mine=await Store.mine();}catch(e){console.warn(e);}
   const room=mine&&mine.room;
+  let vis=0;try{const rv=await sb.rpc('ow_my_wall_visits');if(!rv.error)vis=+rv.data||0;}catch(e){}
   v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(30),h('b',null,'Profile')),themeButton('dsc-ic')),
-    h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,'@'+(p.username||'you')),p.bio?h('p',null,p.bio):null,h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
+    h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,'@'+(p.username||'you')),p.bio?h('p',null,p.bio):null,h('p',{class:'me-visits'},vis+(vis===1?' wall visit':' wall visits')),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'me-acts'},
       h('button',{class:'btn coral block',onclick:()=>go('#/draw')},icon('palette'),'Draw with someone'),
       h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>OWHome.soloSheet()},icon('brush'),'Paint solo')),
@@ -425,7 +426,6 @@ async function meView(){
       h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Hang on my wall'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
     h('div',{class:'list'},
       h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
-      room?h('button',{onclick:()=>roomSettings(room,()=>meView())},icon('sliders'),h('span',{class:'grow'},'Wall settings')):null,
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
@@ -987,13 +987,15 @@ function route(){
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
+  /* painting solo needs no account: only hanging a painting on a wall does */
+  if(hs==='solo'){history.replaceState(null,'',Auth.user&&!Auth.guest?'#/me':'#/');route();setTimeout(()=>OWHome.soloSheet(),400);return;}
+  if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
   if(Auth.guest&&hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs==='edit')return editorView();
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
-  if(hs==='solo'){history.replaceState(null,'','#/me');route();setTimeout(()=>OWHome.soloSheet(),400);return;}
   if(hs!=='me'){history.replaceState(null,'','#/me');App.route='me';}
   return meView();
 }
