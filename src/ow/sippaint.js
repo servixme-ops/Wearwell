@@ -1349,7 +1349,7 @@ function attach(R,ctx){
   const tchip=h('span',{class:'pt-hs pt-tm'});
   function paintHud(){hud.replaceChildren(...[
     sp.ends?tchip:null,
-    h('button',{class:'pt-hb coral',onclick:openPaint},st.map.has(me)?'Paint':'Watching'),
+    h('button',{class:'pt-hb coral',onclick:openPaint},ctx.solo?'Canvas':st.map.has(me)?'Paint':'Watching'),
     h('button',{class:'pt-hb',onclick:showRef},'Reference'),
     ctx.isHost()?h('button',{class:'pt-hb',onclick:studio},'Studio'):null,
     sp.state!=='painting'?h('span',{class:'pt-hs'},sp.state==='paused'?'Paused':ctx.isHost()?'Press Studio, pick a picture, then start':'Waiting for the host to start'):null].filter(Boolean));}

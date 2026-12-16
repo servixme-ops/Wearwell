@@ -278,7 +278,7 @@ async function room(id){
       r.stageStart({onTap:u=>{const p=D.participants.find(x=>x.id===u);p&&personSheet(p);}},{paint:paintMode()});R=r;v.classList.add('sp-has3d');v.classList.toggle('sp-paintroom',!!paintMode());
       /* painting solo is not a studio: no room, no music. You land straight on your canvas. */
       if(solo){try{localStorage.setItem('ow_ps_view',JSON.stringify({id,v:'canvas',t:Date.now()}));}catch(e){}}
-      if(paintMode()&&typeof OWPaint!=='undefined'){PT=OWPaint.attach(r,{id,isHost,participants:()=>D.participants,refresh:()=>tick()});v.appendChild(PT.hud);PT.update(D);}
+      if(paintMode()&&typeof OWPaint!=='undefined'){PT=OWPaint.attach(r,{id,solo,isHost,participants:()=>D.participants,refresh:()=>tick()});v.appendChild(PT.hud);PT.update(D);}
       if(solo){v.classList.add('sp-solo-plain');v.classList.remove('sp-has3d');try{OWTv.stopMusic();}catch(e){}}
       applyLook(true);
       paintStage();R.stageSpeaking(speaking);

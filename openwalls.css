@@ -1482,3 +1482,6 @@ html[data-theme=dark] .room{background:#000}
 .sp-solo-plain{background:#fff}
 html[data-theme=dark] .sp-solo-plain{background:#000}
 .sp-solo-plain .pt-hud{position:fixed;left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:90vw}
+/* painting solo: nothing but Canvas, Reference, Studio */
+.sp-solo-plain>*:not(.pt-hud){display:none!important}
+.sp-solo-plain>.room.sp-3d{display:block!important}
