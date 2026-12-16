@@ -523,10 +523,10 @@ function roomSettings(room,done){
 
 /* ---------- starter room: an improved Lagos living room ---------- */
 function starterRoom(){
-  const room={name:'My wall',size:'medium',width:6,depth:2.8,height:2.4,theme:{key:'lagos',wall:'#efe4d3',floor:'#d4a066'},categories:[],visibility:'public'};
+  const room={name:'My wall',size:'medium',width:6,depth:3.2,height:2.4,theme:{key:'lagos',wall:'#efe4d3',floor:'#d4a066'},categories:[],visibility:'public'};
   const f=(type,x,z,rot,extra)=>Object.assign({id:uuid(),kind:'furniture',type,x,y:0,z,rot:rot||0,scale:1,color:null,z_index:0,props:{}},extra||{});
   /* one facing wall, a floor, a sofa and a lamp: the paintings go on the wall */
-  const items=[f('sofa',-.2,-.9,0,{color:'#f0f2fb'}),f('floor_lamp',2.4,-1.05)];
+  const items=[f('sofa',-.2,-1.1,0,{color:'#f0f2fb'}),f('floor_lamp',2.4,-1.25)];
   return{room,items};
 }
 
@@ -671,7 +671,7 @@ async function editorView(cslug){
       const paint=()=>{
         if(!only)tabsEl.replaceChildren(...OW.CATS.filter(([k])=>!HIDE_CATS.includes(k)).map(([k,l])=>h('button',{class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;paint();}},l)));
         const noPic=d=>!(d.img||d.id==='collage'||d.id==='noticeboard');const list=[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>only?d.deco&&d.cat==='wall'||d.cat==='decor'&&d.deco:d.cat===cat||(d.deco&&d.cat===cat));
-        const lst=only?list:cat==='activity'?['tv','speaker','easel'].map(id=>OW.FURN.find(d=>d.id===id)).filter(Boolean):[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>d.cat===cat&&!['tv','speaker','mic_stand','paint_table','easel'].includes(d.id));
+        const lst=only?list:[...OW.FURN,...OW.DECOR].filter(noPic).filter(d=>d.cat===cat&&!['tv','speaker','mic_stand','paint_table','easel'].includes(d.id)).concat(cat==='decor'?OW.FURN.filter(d=>d.id==='speaker'):[]);
         grid.replaceChildren(...lst.map(d=>{const im=h('img',{alt:'',width:112,height:112});const b=h('button',{class:'cat',onclick:()=>addFromCatalogue(d,close)},im,d.name,d.tag?h('span',{class:'cat-tag'},d.tag):null);
           {let tries=0;const go_=()=>{let u='';try{u=OWRoom.thumb(d.id);}catch(e){}if(u)im.src=u;else if(tries++<4)setTimeout(go_,250*tries);};setTimeout(go_,20);}return b;}));
       };
