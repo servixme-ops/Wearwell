@@ -647,7 +647,7 @@ async function editorView(cslug){
   const hist=()=>{undoB.disabled=!R.canUndo();redoB.disabled=!R.canRedo();};hist();
   const tabs={};let active=null;
   const dock=h('div',{class:'dock'},h('div',{class:'bar'},
-    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['wall','Wall','frame',()=>catalogue(null,true)],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
+    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['wall','Wall','frame',()=>catalogue(null,true)],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
   host.append(dock,h('div',{class:'hint'},'Tap Paintings to hang one · drag it where you want it'));
   setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);
   /* ----- catalogue ----- */
@@ -705,6 +705,20 @@ async function editorView(cslug){
         (()=>{const gap=h('input',{type:'range',min:'3',max:'40',value:'12',style:{width:'100%',accentColor:'var(--violet)'}});const lab=h('span',{class:'f-hint'},'Spacing: 12 cm');gap.oninput=()=>{lab.textContent='Spacing: '+gap.value+' cm';};
           const run=mode=>{const w=R.facing(),n=R.arrangeWall(w,mode,gap.value/100);toast(n?'Arranged '+n+' on the '+w+' wall':'No pictures on the '+w+' wall to arrange',n?'ok':'err');};
           return h('div',null,lab,gap,h('div',{style:{display:'flex',gap:'8px',marginTop:'8px'}},h('button',{class:'btn',style:{flex:1},onclick:()=>{run('grid');}},'Grid'),h('button',{class:'btn',style:{flex:1},onclick:()=>{run('row');}},'Single row')),h('p',{class:'f-hint',style:{marginTop:'8px'}},'You can also pinch a selected picture to resize it.'));})());
+    });
+  }
+  function colourSheet(){
+    sheet('Wall and floor colours',(body)=>{
+      const floors=h('div',{class:'fl-row'}),walls=h('div',{class:'fl-row'});
+      const paint=()=>{
+        const cur=(R.room.theme&&R.room.theme.floor)||'',FC=[['','Default'],['#ffffff','White'],['#111111','Black'],['#8a8f98','Grey'],['#f1e6d0','Cream'],['#d8b98a','Light wood'],['#7a5230','Dark wood'],['#c9a26b','Sand'],['#3b5bdb','Blue'],['#2f9e6f','Green'],['#e8749a','Pink'],['#c0392b','Red'],['#7b4dff','Purple']];
+        floors.replaceChildren(...FC.map(([c,l])=>h('button',{class:'fl-sw'+(cur.toLowerCase()===c?' on':''),'aria-label':l,title:l,onclick:()=>{R.setFloor(c);paint();}},h('i',{style:{background:c||'repeating-linear-gradient(45deg,#e6dcc8,#e6dcc8 5px,#f6efe4 5px,#f6efe4 10px)'}}),h('span',null,l))),
+          h('label',{class:'fl-sw fl-own'+(cur&&!FC.some(x=>x[0]===cur.toLowerCase())?' on':'')},h('i',{style:{background:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}}),h('span',null,'Your colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(cur)?cur:'#ffffff',onchange:e=>{R.setFloor(e.target.value);paint();}})));
+        const wc=(R.room.theme&&R.room.theme.wall)||'',WC=[['','Default'],['#ffffff','White'],['#f1e6d0','Cream'],['#d9d2f0','Lilac'],['#f4a28c','Coral'],['#9bc4a8','Sage'],['#a9c7ee','Sky'],['#f2c94c','Yellow'],['#8a8f98','Grey'],['#232a4a','Navy'],['#111111','Black'],['#7b4dff','Purple']];
+        walls.replaceChildren(...WC.map(([c,l])=>h('button',{class:'fl-sw'+(wc.toLowerCase()===c?' on':''),'aria-label':l,title:l,onclick:()=>{R.setWall(c);paint();}},h('i',{style:{background:c||'repeating-linear-gradient(45deg,#e6dcc8,#e6dcc8 5px,#f6efe4 5px,#f6efe4 10px)'}}),h('span',null,l))),
+          h('label',{class:'fl-sw fl-own'+(wc&&!WC.some(x=>x[0]===wc.toLowerCase())?' on':'')},h('i',{style:{background:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}}),h('span',null,'Your colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(wc)?wc:'#ffffff',onchange:e=>{R.setWall(e.target.value);paint();}})));
+      };paint();
+      body.append(h('div',{class:'f-label',style:{margin:'4px 0 8px'}},'Wall colour'),walls,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Floor tile colour'),floors);
     });
   }
   function roomSheet(){
