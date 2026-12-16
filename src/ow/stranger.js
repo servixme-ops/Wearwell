@@ -11,8 +11,9 @@ const OWStranger=(()=>{
   const LANGS=[['en','English'],['fr','Fran\u00e7ais'],['es','Espa\u00f1ol'],['pt','Portugu\u00eas'],['ar','\u0627\u0644\u0639\u0631\u0628\u064a\u0629'],['hi','\u0939\u093f\u0928\u094d\u0926\u0940'],['zh','\u4e2d\u6587'],['ru','\u0420\u0443\u0441\u0441\u043a\u0438\u0439'],['de','Deutsch'],['sw','Kiswahili'],['yo','Yor\u00f9b\u00e1'],['ha','Hausa'],['id','Indonesia'],['tr','T\u00fcrk\u00e7e']];
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
   async function detectCountry(){
+    /* where the connection is from right now (follows a VPN), then a country picked by hand, then the device time zone */
+    try{const t=await (await fetch('/cdn-cgi/trace?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/^loc=([A-Z]{2})$/m);if(m&&m[1]!=='XX'&&m[1]!=='T1'){return m[1];}}catch(e){}
     const saved=store.get('ow_country');if(saved&&/^[A-Z]{2}$/.test(saved))return saved;
-    try{const t=await (await fetch('/cdn-cgi/trace',{cache:'no-store'})).text();const m=t.match(/^loc=([A-Z]{2})$/m);if(m&&m[1]!=='XX'&&m[1]!=='T1'){return m[1];}}catch(e){}
     try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(TZ[z])return TZ[z];}catch(e){}
     return null;
   }
