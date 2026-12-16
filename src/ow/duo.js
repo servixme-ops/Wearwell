@@ -13,7 +13,7 @@ const OWDuo=(()=>{
   async function view(){
     const v=setView(true);v.classList.add('dw-view');document.title='OpenWalls · Draw with someone';
     let alive=true,timer=null,room=null,off=0,strokes=[],cur=null,done=false,reported=false;
-    const stop=()=>{clearInterval(timer);timer=null;};
+    let timer2=null;const stop=()=>{clearInterval(timer);timer=null;clearInterval(timer2);timer2=null;};
     const prevT=App.teardown;App.teardown=()=>{alive=false;stop();try{rpc('dw_cancel');}catch(e){}if(prevT)try{prevT();}catch(e){}};
     const root=h('div',{class:'dw'});v.append(root);
     const top=()=>h('div',{class:'dw-top'},h('button',{class:'dw-x','aria-label':'Back',onclick:leave},icon('back')),h('b',null,'Draw with someone'));
@@ -78,8 +78,8 @@ const OWDuo=(()=>{
       const tools=h('div',{class:'dw-tools'},h('div',{class:'dw-row'},sw),h('div',{class:'dw-row'},sizes,er,un,doneBtn));
       show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt)),mate,h('div',{class:'dw-sw'},stage,cover),tools));
       let sent=false;
-      const send=async()=>{if(sent)return;sent=true;done=true;cur=null;doneBtn.disabled=true;doneBtn.textContent='Waiting…';
-        try{await rpc('dw_submit',{p_id:id,p_strokes:strokes});}catch(e){console.warn(e);}waitReveal();};
+      const send=async()=>{if(sent)return;sent=true;done=true;cur=null;doneBtn.disabled=true;
+        try{await rpc('dw_submit',{p_id:id,p_strokes:strokes});}catch(e){console.warn(e);}waitReveal(true);};
       doneBtn.onclick=()=>{if(srv()>=ds)send();};
       stop();
       timer=setInterval(()=>{if(!alive||!cv.isConnected){stop();return;}const n=srv();
@@ -90,11 +90,11 @@ const OWDuo=(()=>{
     }
 
     /* ---- wait for the other half, then reveal ---- */
-    async function waitReveal(){
-      stop();
-      show(h('div',{class:'dw-wait'},h('div',{class:'dw-spin'}),h('p',null,'Waiting for the other half…')));
-      const poll=async()=>{if(!alive)return;try{const s=await sstate();if(s&&s.over){stop();reveal(s);}}catch(e){}};
-      poll();timer=setInterval(poll,1000);
+    async function waitReveal(stay){
+      if(!stay)stop();
+      if(!stay)show(h('div',{class:'dw-wait'},h('div',{class:'dw-spin'}),h('p',null,'Waiting for the other half…')));
+      let fin=false;const poll=async()=>{if(!alive||fin)return;try{const s=await sstate();if(s&&s.over){fin=true;stop();reveal(s);}}catch(e){}};
+      poll();if(stay)timer2=setInterval(poll,1000);else timer=setInterval(poll,1000);
     }
     function compose(s,scale){
       const w=300*scale,hh=Math.round(300*AR)*scale,cv=document.createElement('canvas');cv.width=w*2;cv.height=hh;const c=cv.getContext('2d');
