@@ -1291,7 +1291,7 @@ function attach(R,ctx){
       const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:'ref',p_val:'img:'+a.image_path});if(r.error)throw r.error;
       lockUntil=Date.now()+6000;sp.ref='img:'+a.image_path;seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();
       try{await sb.rpc('photo_art_seen');}catch(e){}
-      toast('Your photo artwork is ready and is now your reference picture.','ok');
+      toast(ctx.solo?'Your photo artwork is ready and is now your reference. You can go to Canvas now to paint.':'Your photo artwork is ready and is now your reference picture.','ok');
     }catch(e){}finally{paBusy=false;}
   }
   paWatch.add(autoPhotoRef);setTimeout(autoPhotoRef,2500);
@@ -1309,12 +1309,12 @@ function attach(R,ctx){
   /* ---- host studio panel ---- */
   function studio(){
     mark('studio');
-    sheet('Studio controls',(body,close)=>{
+    sheet('Studio',(body,close)=>{
       const draw=()=>{body.replaceChildren();build();};
       const build=()=>{
       const send0=(a,v)=>guard(null,async()=>{const r=await sb.rpc('paint_host',{p_space:spaceId,p_action:a,p_val:v==null?null:v});if(r.error)throw r.error;
         lockUntil=Date.now()+6000;if(a==='ref')sp.ref=v||null;else if(a==='note')sp.note=(v||'').trim().slice(0,200);else if(a==='start'||a==='resume')sp.state='painting';else if(a==='pause')sp.state='paused';
-        seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();if(a==='start'||a==='resume'){toast('Painting started');close();}else if(a!=='note')draw();});
+        seatSync();paintHud();ov&&ov._upd&&ov._upd();ctx.refresh&&ctx.refresh();if(a==='start'||a==='resume'){toast('Painting started');close();}else if(a!=='note'){if(a==='ref'&&v)toast(ctx.solo?'Reference changed. You can go to Canvas now to paint.':'Reference changed');draw();}});
       const send_=(a,v)=>send0(a,v);
       const grid=h('div',null,...refGroups().map(([title,items])=>h('div',null,h('div',{class:'pt-cat'},title),h('div',{class:'pt-refs'},items.map(([id,n])=>{const c=refCanvas('ref:'+id);const t=h('canvas',{width:100,height:125});t.getContext('2d').drawImage(c,0,0,100,125);return h('button',{class:'pt-rb'+(sp.ref==='ref:'+id?' on':''),onclick:async()=>{await send_('ref','ref:'+id);if(sp.ref==='ref:'+id)toast('Reference changed');}},t,h('span',null,n));})))));
       const note=h('textarea',{maxlength:'200',rows:'2',placeholder:'Instructions for everyone (optional)'});note.value=sp.note||'';
@@ -1328,14 +1328,14 @@ function attach(R,ctx){
         sb.from('paint_artworks').select('id,image_path').eq('user_id',me).order('created_at',{ascending:false}).limit(12).then(q=>{
           const rows=(q&&q.data)||[];if(!rows.length)return;
           box.append(h('div',{class:'f-label',style:{margin:'0 0 6px'}},'From my artworks'),
-            h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);if(sp.ref==='img:'+r.image_path)toast('Reference changed');}},h('img',{src:publicUrl('room-images',r.image_path),alt:'My artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
+            h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);}},h('img',{src:publicUrl('room-images',r.image_path),alt:'My artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
         }).catch(()=>{});
         return box;};
       const mineArt=()=>{const box=h('div',{style:{marginTop:'10px'}});
         sb.from('photo_artworks').select('id,image_path').eq('user_id',me).eq('status','done').order('created_at',{ascending:false}).limit(12).then(q=>{
           const rows=(q&&q.data)||[];if(!rows.length)return;
           box.append(h('div',{class:'f-label',style:{margin:'0 0 6px'}},'From my photo artworks'),
-            h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);if(sp.ref==='img:'+r.image_path)toast('Reference changed');}},h('img',{src:publicUrl('room-images',r.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
+            h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);}},h('img',{src:publicUrl('room-images',r.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
         }).catch(()=>{});
         return box;};
       const photoBtn=h('button',{class:'btn small',onclick:()=>{close();photoArtFlow();}},'Photo to artwork'),portraitBtn=h('button',{class:'btn small',onclick:()=>{close();try{OWPortrait.open();}catch(e){toast('Photo to portrait is not available right now','err');}}},'Photo to portrait');
@@ -1344,7 +1344,7 @@ function attach(R,ctx){
       const upBox=h('div',{class:'pt-up'},h('b',null,'Start from a photo'),
         h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into a painting you paint yourself, or into a painted portrait.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,portraitBtn),
-        photoStatus(),mineArt(),myPaintings());
+        photoStatus(),mineArt());
       body.append(...(ctx.solo?[]:[h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl]),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),
         null);
     };build();
