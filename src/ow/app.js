@@ -59,7 +59,7 @@ async function startActivityPicker(){
   sheet('You need a room first',(body,close)=>body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'Build your room, then host activities in it.'),h('button',{class:'btn coral block',onclick:()=>{close();go('#/edit');}},'Build my room')));
 }
 async function create(){
-  if(!Auth.user){authSheet('signup','Create an account to build your room');return;}
+  if(!Auth.user){authSheet('signup','Create an account to build your wall');return;}
   sheet('Create',(body,close)=>{
     const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
     body.append(h('div',{class:'cr-list'},
@@ -373,7 +373,7 @@ function settingsSheet(){
     const del=()=>sheet('Delete my account',async(b,c)=>{
       let bal=0;try{const r=await sb.rpc('wallet_balance');bal=Number(r.data)||0;}catch(e){}
       const t=h('input',{type:'text',autocomplete:'off',autocapitalize:'characters',placeholder:'Type DELETE'});
-      b.append(h('p',{class:'pl-p'},'This permanently deletes your account, your room, your pictures and artworks, your messages and your spaces. It cannot be undone.'),
+      b.append(h('p',{class:'pl-p'},'This permanently deletes your account, your wall, your pictures and artworks, your messages and your spaces. It cannot be undone.'),
         bal>0?h('p',{class:'pl-p',style:{color:'#b3261e'}},'Your wallet still has \u20a6'+Math.round(bal/100).toLocaleString('en-NG')+'. It cannot be withdrawn and will be lost.'):null,
         field('To confirm, type DELETE',t),
         h('button',{class:'btn danger block',style:{marginTop:'10px'},onclick:e=>guard(e.currentTarget,async()=>{
@@ -499,7 +499,7 @@ function inviteField(room){
   let code='';const isPriv=()=>(room.visibility||'public')==='private';
   const load=async(reset)=>{codeEl.style.fontSize='24px';
     for(let k=0;k<3;k++){try{code=await Store.inviteCode(!!reset);codeEl.textContent=code;return code;}catch(e){const m=String((e&&e.message)||'');if(/no room/i.test(m))break;await new Promise(r=>setTimeout(r,700));}}
-    code='';codeEl.style.fontSize='15px';codeEl.textContent=room.id?'Could not load the code. Tap to try again':'Save your room once, then your code appears here';return '';};
+    code='';codeEl.style.fontSize='15px';codeEl.textContent=room.id?'Could not load the code. Tap to try again':'Save your wall once, then your code appears here';return '';};
   codeEl.onclick=()=>{if(!code)load(false);};load(false);
   const need=()=>{if(!isPriv())toast('The code works once the room is saved as Private','ok');return false;};
   return h('div',{class:'field'},h('span',{class:'f-label'},'Private room code'),codeEl,
@@ -594,10 +594,10 @@ function communityStart(R,CM,room,saved){
   });
 }
 async function editorView(cslug){
-  if(!Auth.user){go('#/me');authSheet('signin','Sign in to edit your room');return;}
+  if(!Auth.user){go('#/me');authSheet('signin','Sign in to edit your wall');return;}
   const v=setView(true);const host=h('div',{class:'room'});v.append(host);
-  if(!OWRoom.supported()){host.append(empty('3D is not available on this device','Try another browser or device to build your room.',h('button',{class:'btn',onclick:()=>go('#/me')},'Back')));return;}
-  host.append(spinner('Opening your room…'));
+  if(!OWRoom.supported()){host.append(empty('3D is not available on this device','Try another browser or device to build your wall.',h('button',{class:'btn',onclick:()=>go('#/me')},'Back')));return;}
+  host.append(spinner('Opening your wall…'));
   /* cslug: building the 3D room of a community instead of your own room */
   let CM=null;const backTo=cslug?'#/c/'+cslug:'#/me';
   let data;try{
@@ -605,7 +605,7 @@ async function editorView(cslug){
       if(!g.room){await Store.communityRoomEnsure(g.community.id);g=await Store.communityRoom(cslug);}
       CM=g.community;data={room:g.room,items:g.items||[]};}
     else data=await Store.mine();
-  }catch(e){host.replaceChildren(empty('Could not open your room',friendlyError(e),h('button',{class:'btn',onclick:()=>go(backTo)},'Back')));return;}
+  }catch(e){host.replaceChildren(empty('Could not open your wall',friendlyError(e),h('button',{class:'btn',onclick:()=>go(backTo)},'Back')));return;}
   let fresh=false;if(!data){const st=starterRoom();data={room:st.room,items:st.items};fresh=true;}
   host.replaceChildren();
   let room=data.room,dirty=fresh,saving=false,savedIds=new Set(fresh?[]:data.items.map(i=>i.id)),timer=0,panel=null,statusEl=h('span',{class:'save'},fresh?'Not saved yet':'Saved'),titleEl=h('b',null,'My wall');
@@ -648,7 +648,7 @@ async function editorView(cslug){
   const hist=()=>{undoB.disabled=!R.canUndo();redoB.disabled=!R.canRedo();};hist();
   const tabs={};let active=null;
   const dock=h('div',{class:'dock'},h('div',{class:'bar'},
-    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
+    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your wall first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
   host.append(dock,h('div',{class:'hint'},'Tap Paintings to hang one · drag it where you want it'));
   setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);
   /* ----- catalogue ----- */
@@ -664,7 +664,7 @@ async function editorView(cslug){
   /* only paintings made in Chat and paint can hang on a wall */
   /* posters: upload any picture from the phone and hang it as a poster (or swap the picture on one already hung) */
   async function posterUpload(swapId,type){
-    const f=await pickPhoto({title:'Use this image as a poster?',text:'It will be shown on your wall to everyone who visits your room.',ok:'Use it'});if(!f)return;
+    const f=await pickPhoto({title:'Use this image as a poster?',text:'It will be shown on your wall to everyone who visits your wall.',ok:'Use it'});if(!f)return;
     await guard(null,async()=>{toast('Uploading\u2026');const up=await Store.uploadPicture(f,{alpha:true});const asp=(up.width/up.height)||.7,hh=+Math.sqrt(.54/asp).toFixed(3),w=+(hh*asp).toFixed(3);
       if(swapId)R.update(swapId,{image_path:up.path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined,alpha:up.alpha||undefined})});
       else R.addDecor(type||'poster',{image_path:up.path,width:w,height:hh,props:up.alpha?{art:true,alpha:true}:{art:true}});
@@ -682,7 +682,7 @@ async function editorView(cslug){
     });
   }
   function catalogue(start,only){
-    sheet(only?'Wall decorations':'Add to your room',(body,close)=>{
+    sheet(only?'Wall decorations':'Add to your wall',(body,close)=>{
       let cat=start;const tabsEl=h('div',{class:'scrollx',style:{padding:'0 0 10px'}}),grid=h('div',{class:'cat-grid'});
       const paint=()=>{
         if(!only)tabsEl.replaceChildren(...OW.CATS.filter(([k])=>!HIDE_CATS.includes(k)).map(([k,l])=>h('button',{class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;paint();}},l)));
@@ -761,7 +761,7 @@ async function editorView(cslug){
     const ib=(ic,label,fn,cls)=>h('button',{class:'icon-btn'+(cls?' '+cls:''),'aria-label':label,title:label,onclick:fn},icon(ic));
     const hdr=h('div',{class:'ph'},h('b',null,def.name),
       ib('move','Move with arrows',()=>moveMode(it,def)),ib('copy','Duplicate',()=>R.duplicate(it.id)),(it.kind==='decor'&&def.img&&!def.ph)?null:ib(detailCfg(it,def).link?'link':'pencil',detailCfg(it,def).link?'Text and link':'Edit text',()=>detailsSheet(it,def)),
-      ib('trash','Remove',async()=>{if(await confirmBox('Remove this?','It will be taken out of your room.','Remove',true)){R.remove(it.id);}},'danger'),
+      ib('trash','Remove',async()=>{if(await confirmBox('Remove this?','It will be taken out of your wall.','Remove',true)){R.remove(it.id);}},'danger'),
       ib('close','Close',()=>R.select(null)));
     panel=h('div',{class:'panel compact'},hdr,rows,acts.children.length?acts:null);
     host.append(panel);dk&&dk.classList.add('off');R.setInset((panel.offsetHeight+20)/2);
@@ -952,7 +952,7 @@ const introDone=()=>{try{localStorage.setItem('ow_intro','1');}catch(e){}};
 function introView(){
   try{return introBuild();}catch(e){console.error(e);
     const v=setView(true);v.classList.add('intro-view');
-    v.append(h('div',{class:'in-wrap'},h('div',{class:'in-hero',style:{marginTop:'20vh'}},logoEl(64),h('h1',null,'Your wall. Your passion.')),h('div',{class:'in-cta',style:{marginTop:'auto'}},h('button',{class:'btn coral block',onclick:()=>{introDone();authSheet('signup','Create an account to build your room');}},'Create account'),h('button',{class:'btn block',onclick:()=>{introDone();authSheet('signin');}},'Sign in'))));}
+    v.append(h('div',{class:'in-wrap'},h('div',{class:'in-hero',style:{marginTop:'20vh'}},logoEl(64),h('h1',null,'Your wall. Your passion.')),h('div',{class:'in-cta',style:{marginTop:'auto'}},h('button',{class:'btn coral block',onclick:()=>{introDone();authSheet('signup','Create an account to build your wall');}},'Create account'),h('button',{class:'btn block',onclick:()=>{introDone();authSheet('signin');}},'Sign in'))));}
 }
 function introBuild(){
   document.title='Welcome to OpenWalls';
@@ -972,7 +972,7 @@ function introBuild(){
      art:`<rect x="14" y="16" width="86" height="108" rx="8" fill="#fffdf8" stroke="${C.i}" stroke-width="4"/><circle cx="57" cy="52" r="14" fill="#f2c9a0"/><path d="M30 118c4-26 20-32 27-32s23 6 27 32z" fill="${C.v}"/><path d="M108 70h22m-8-8l8 8-8 8" stroke="${C.i}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="138" y="30" width="50" height="80" rx="6" fill="${C.c}"/><circle cx="163" cy="62" r="14" fill="${C.s}"/><path d="M142 106c3-20 14-26 21-26s18 6 21 26z" fill="${C.m}"/><circle cx="148" cy="44" r="3" fill="${C.i}"/><circle cx="178" cy="44" r="3" fill="${C.i}"/>`},
     {t:'Anyone can make art',d:'No painting experience? No problem. Pick up a brush, explore your creativity and have fun. Making art has never been this easy.',
      art:`<rect x="26" y="14" width="148" height="104" rx="8" fill="#fffdf8" stroke="${C.i}" stroke-width="4"/><path d="M42 94c18-40 34 10 52-26s32 6 48-18" stroke="${C.c}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M44 62c20-22 32 12 54-10" stroke="${C.b}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="132" cy="94" r="12" fill="${C.s}"/><circle cx="62" cy="38" r="8" fill="${C.m}"/><path d="M150 138l26-46" stroke="#8a6b4a" stroke-width="9" stroke-linecap="round"/><path d="M146 146c-6 0-10-5-8-10 4-2 12 0 12 6z" fill="${C.k}"/>`},
-    {t:'Hang it. Print it. Share it.',d:'Put your paintings and photos on your digital walls, print them for your real space, and share your room with a link anyone can open.',
+    {t:'Hang it. Print it. Share it.',d:'Put your paintings and photos on your digital walls, print them for your real space, and share your wall with a link anyone can open.',
      art:`<rect x="20" y="14" width="160" height="92" rx="6" fill="#efe4d2"/><path d="M20 106h160l14 34H6z" fill="#d9a066"/><rect x="38" y="28" width="38" height="30" rx="3" fill="${C.v}"/><circle cx="50" cy="40" r="6" fill="${C.s}"/><path d="M40 56l12-10 10 8 10-8" stroke="#fff" stroke-width="3" fill="none"/><rect x="92" y="26" width="26" height="36" rx="3" fill="${C.c}"/><rect x="128" y="32" width="34" height="24" rx="3" fill="${C.m}"/><rect x="52" y="78" width="96" height="14" rx="7" fill="#7c63f0"/><rect x="52" y="86" width="96" height="26" rx="10" fill="#5b3fd4"/><rect x="42" y="90" width="18" height="26" rx="8" fill="#4a31b8"/><rect x="140" y="90" width="18" height="26" rx="8" fill="#4a31b8"/><rect x="165" y="78" width="4" height="30" fill="#8a6b4a"/><path d="M157 78h20l-4-13h-12z" fill="${C.s}"/>`},
     {t:'Watch and listen together',d:'Play a video or music on your room’s TV in sync, so everyone inside sees and hears the same thing.',
      art:`<rect x="32" y="22" width="136" height="82" rx="8" fill="${C.i}"/><rect x="40" y="30" width="120" height="66" rx="4" fill="${C.v}"/><path d="M92 48l30 15-30 15z" fill="#fff"/><rect x="88" y="104" width="24" height="8" fill="${C.i}"/><rect x="60" y="112" width="80" height="6" rx="3" fill="${C.i}"/><path d="M22 52v-14l14-3v14" stroke="${C.c}" stroke-width="4" fill="none"/><circle cx="22" cy="54" r="5" fill="${C.c}"/><circle cx="36" cy="49" r="5" fill="${C.c}"/>${av(60,138,C.c,10)}${av(100,138,C.m,10)}${av(140,138,C.s,10)}`},
@@ -993,7 +993,7 @@ function introBuild(){
     h('div',{class:'in-hero'},logoEl(52),h('h1',null,'Your wall. Your passion.')),
     view,dots,
     h('div',{class:'in-cta'},
-      h('button',{class:'btn coral block',onclick:()=>{introDone();authSheet('signup','Create an account to build your room');}},'Create account'),
+      h('button',{class:'btn coral block',onclick:()=>{introDone();authSheet('signup','Create an account to build your wall');}},'Create account'),
       h('button',{class:'btn block',onclick:()=>{introDone();authSheet('signin');}},'Sign in'))));
   show(0);restart();
 }
