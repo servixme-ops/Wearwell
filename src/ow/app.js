@@ -398,13 +398,23 @@ function settingsSheet(){
       h('button',{onclick:async()=>{close();try{await Auth.signOut();OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/');}},icon('lock'),h('span',{class:'grow'},'Sign out'))));
   });
 }
+function soloList(){
+  sheet('Solo paintings',async(body,close)=>{
+    body.append(spinner());
+    const r=await sb.from('spaces').select('id,title,created_at').eq('solo',true).eq('host_id',Auth.user.id).order('created_at',{ascending:false}).limit(50);
+    const L=r.data||[];
+    if(r.error||!L.length){body.replaceChildren(h('p',{class:'tag',style:{padding:'12px 0'}},r.error?'Could not load your solo paintings.':'No solo paintings yet. Tap Paint solo on your profile to start one.'));return;}
+    body.replaceChildren(h('div',{class:'list'},...L.map(x=>h('button',{onclick:()=>{close();go('#/space/'+x.id);}},icon('palette'),h('span',{class:'grow'},h('b',null,x.title||'Untitled'),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},new Date(x.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})))))));
+  });
+}
 function artworksHub(){
   sheet('Artworks',(body,close)=>{
     const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(()=>{try{fn();}catch(e){toast('Not available right now','err');}},200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
     body.append(h('div',{class:'list'},
       row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks()),
       row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
-      row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
+      row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo')),
+      row('palette','My solo paintings','Solo paintings you started',()=>soloList())));
   });
 }
 async function meView(){

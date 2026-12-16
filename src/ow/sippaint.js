@@ -1291,7 +1291,7 @@ function attach(R,ctx){
   const PSK='ow_ps_view';
   const mark=v=>{try{if(v)localStorage.setItem(PSK,JSON.stringify({id:spaceId,v,t:Date.now()}));else{const o=JSON.parse(localStorage.getItem(PSK)||'null');if(o&&o.id===spaceId)localStorage.removeItem(PSK);}}catch(e){}};
   try{const o=JSON.parse(localStorage.getItem(PSK)||'null');
-    if(o&&o.id===spaceId&&Date.now()-o.t<12*3600*1000){let n=0;const again=()=>{if(dead||ov||++n>8)return;
+    if(o&&o.id===spaceId&&!ctx.solo&&Date.now()-o.t<12*3600*1000){let n=0;const again=()=>{if(dead||ov||++n>8)return;
         try{if(o.v==='canvas'){if(st.map.has(me))openPaint();else setTimeout(again,1200);}
         else if(o.v==='studio'){if(ctx.isHost())studio();else setTimeout(again,1200);}}catch(e){setTimeout(again,1200);}};
       setTimeout(again,1800);}}catch(e){}
@@ -1336,7 +1336,7 @@ function attach(R,ctx){
         h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into a painting you paint yourself, or into a painted portrait.'),
         h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,portraitBtn),
         photoStatus(),mineArt(),myPaintings());
-      body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Instructions'),note,h('div',{style:{marginTop:'6px'}},saveN),
+      body.append(h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl,h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),
         h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Neon sign colour'),neonRow,
         null);
     };build();
