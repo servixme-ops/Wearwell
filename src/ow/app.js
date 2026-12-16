@@ -648,7 +648,7 @@ async function editorView(cslug){
   const hist=()=>{undoB.disabled=!R.canUndo();redoB.disabled=!R.canRedo();};hist();
   const tabs={};let active=null;
   const dock=h('div',{class:'dock'},h('div',{class:'bar'},
-    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['wall','Wall','frame',()=>catalogue(null,true)],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
+    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your room first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
   host.append(dock,h('div',{class:'hint'},'Tap Paintings to hang one · drag it where you want it'));
   setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);
   /* ----- catalogue ----- */
