@@ -512,7 +512,7 @@ async function shareRoom(username,name,vis){
   let url=roomUrl(username);
   if(vis==='private'){try{url+='/'+await Store.inviteCode();}catch(e){toast('Could not make the invite link','err');return;}}
   const gal=String(username).toLowerCase()==='openwalls',mine=Auth.user&&Auth.profile&&Auth.profile.username===username;
-  const ttl=gal?'The OpenWalls Gallery':(name||'A wall on OpenWalls'),txt=mine?'Come and see the paintings on my wall on OpenWalls':'Have a look at this wall on OpenWalls';
+  const ttl=gal?'The OpenWalls Gallery':'A wall on OpenWalls',txt=mine?'Come and see the paintings on my wall on OpenWalls':'Have a look at this wall on OpenWalls';
   if(navigator.share){try{await navigator.share({title:ttl,text:txt,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
   if(await copyText(url))toast('Wall link copied','ok');else dialog({title:'Your wall link',body:url});
 }
@@ -607,7 +607,7 @@ async function editorView(cslug){
   }catch(e){host.replaceChildren(empty('Could not open your room',friendlyError(e),h('button',{class:'btn',onclick:()=>go(backTo)},'Back')));return;}
   let fresh=false;if(!data){const st=starterRoom();data={room:st.room,items:st.items};fresh=true;}
   host.replaceChildren();
-  let room=data.room,dirty=fresh,saving=false,savedIds=new Set(fresh?[]:data.items.map(i=>i.id)),timer=0,panel=null,statusEl=h('span',{class:'save'},fresh?'Not saved yet':'Saved'),titleEl=h('b',null,room.name||'Open room');
+  let room=data.room,dirty=fresh,saving=false,savedIds=new Set(fresh?[]:data.items.map(i=>i.id)),timer=0,panel=null,statusEl=h('span',{class:'save'},fresh?'Not saved yet':'Saved'),titleEl=h('b',null,'My wall');
   const card=h('div',{class:'room-card'});host.append(card);
   const R=new OWRoom(card,{edit:true,zoomUI:true,onHistory:()=>{try{hist();}catch(e){}},onSelect:it=>showPanel(it),onChange:()=>{dirty=true;statusEl.textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(()=>save(),2200);}});
   window.__room=R;
@@ -720,7 +720,7 @@ async function editorView(cslug){
         walls.replaceChildren(...WC.map(([c,l])=>h('button',{class:'fl-sw'+(wc.toLowerCase()===c?' on':''),'aria-label':l,title:l,onclick:()=>{R.setWall(c);paint();}},h('i',{style:{background:c||'repeating-linear-gradient(45deg,#e6dcc8,#e6dcc8 5px,#f6efe4 5px,#f6efe4 10px)'}}),h('span',null,l))),
           h('label',{class:'fl-sw fl-own'+(wc&&!WC.some(x=>x[0]===wc.toLowerCase())?' on':'')},h('i',{style:{background:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}}),h('span',null,'Your colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(wc)?wc:'#ffffff',onchange:e=>{R.setWall(e.target.value);paint();}})));
       };paint();
-      nm.addEventListener('change',()=>{room.name=nm.value.trim()||'Open room';R.room.name=room.name;titleEl.textContent=room.name;R.changed();});
+      nm.addEventListener('change',()=>{room.name=nm.value.trim()||'Open room';R.room.name=room.name;R.changed();});
             const tplBox=h('div',null,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Furnish for an interest'),h('div',{class:'chips'},...OW.TEMPLATES.map(t=>h('button',{class:'chip',onclick:async()=>{if(!(await confirmBox('Furnish as '+t.name+'?','This replaces the furniture and decorations in your room with a ready-made '+t.tag+' room. You can undo it right after.','Furnish')))return;close();if(R.applyTemplate(t.key)){room.categories=[t.tag];toast(t.name+' is ready. Tap Undo to go back.','ok');}}},t.tag))),h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'One tap furnishes your whole room with matching items. Then move, add or remove anything you like.'));
       const hideBox=h('div',null);const drawHide=()=>{const hd=(R.room.theme&&R.room.theme.hide)||{};hideBox.replaceChildren(h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Built-in window and door'),h('div',{class:'chips'},...[['window','Window'],['door','Door']].map(([k,l])=>h('button',{class:'chip'+(hd[k]?'':' on'),onclick:()=>{R.setHide(k,!hd[k]);drawHide();}},l+(hd[k]?': removed':': shown')))),h('p',{class:'f-hint',style:{margin:'6px 0 0'}},'Remove the built-in window or door, then add a Window, Curtains or Door from Wall and place them wherever you like.'));};drawHide();
       body.append(field('Room name',nm),h('div',{class:'f-label',style:{margin:'4px 0 8px'}},'Room size'),sizes,h('div',{class:'f-label',style:{margin:'12px 0 8px'}},'Style'),themes,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Floor tile colour'),floors,h('div',{class:'f-label',style:{margin:'14px 0 8px'}},'Wall colour'),walls,tplBox,hideBox,
@@ -819,7 +819,7 @@ async function visitView(hs0,cslug){
   let d;try{d=await Store.byUsername(username,code);}catch(e){host.replaceChildren(empty('Could not open this wall',friendlyError(e),h('button',{class:'btn',onclick:home},'Back')));return;}
   if(!d||!d.room){host.replaceChildren(empty('Wall not found','This wall does not exist or has not been set up yet.',h('button',{class:'btn',onclick:home},'Back')));return;}
   const o=d.owner;
-  host.replaceChildren();document.title=d.room.name+' · @'+o.username+' · OpenWalls';
+  host.replaceChildren();document.title='@'+o.username+' · OpenWalls';
   if(!Auth.user||Auth.guest){const pc=h('div',{class:'vs-promo'},h('b',null,'Like this wall?'),h('span',null,'Paint something and hang it on a wall of your own.'),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>authSheet('signup','Create your free account to hang your paintings')},'Create my wall'),h('button',{class:'btn light',onclick:()=>pc.remove()},'Not now')));setTimeout(()=>{if(v.isConnected)v.append(pc);},6000);}
   let R=null;
   if(OWRoom.supported()){const card=h('div',{class:'room-card'});host.append(card);R=new OWRoom(card,{edit:false,zoomUI:true,onOpen:openItem,onToast:t=>toast(t)});R.load(d.room,d.items);App.teardown=()=>{R.destroy();document.title='OpenWalls';};}
@@ -827,10 +827,10 @@ async function visitView(hs0,cslug){
   if(!App.visited[d.room.id]&&!d.is_me){App.visited[d.room.id]=1;Store.visit(d.room.id);}
   if(!host.isConnected){try{R&&R.destroy();}catch(e){}return;} /* left the page while it was still loading */
   const top=h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go(d.is_me?'#/me':'#/')},icon('back')),
-    h('div',{class:'owner'},h('div',{class:'who'},h('b',null,d.room.name),h('span',{class:'s'},'@'+o.username))),
+    h('div',{class:'owner'},h('div',{class:'who'},h('b',null,'@'+o.username))),
     d.is_me?h('button',{class:'rbtn dark','aria-label':'Hang paintings',onclick:()=>go('#/edit')},icon('edit')):null,
-    h('button',{class:'rbtn','aria-label':'Share wall',onclick:()=>shareRoom(o.username,d.room.name,d.room.visibility)},icon('share')),
-    R?h('button',{class:'rbtn','aria-label':'Take a photo',onclick:()=>photoSheet(R,d.room.name,false)},icon('cam')):null);
+    h('button',{class:'rbtn','aria-label':'Share wall',onclick:()=>shareRoom(o.username,'',d.room.visibility)},icon('share')),
+    R?h('button',{class:'rbtn','aria-label':'Take a photo',onclick:()=>photoSheet(R,'@'+o.username,false)},icon('cam')):null);
   v.querySelector('.rtop').replaceWith(top);
   if(R){host.append(h('div',{class:'hint'},'Tap a painting to see it'));setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);}
   host.append(socialBar(d,o));
