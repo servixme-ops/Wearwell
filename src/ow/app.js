@@ -1030,6 +1030,12 @@ function route(){
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs==='edit')return editorView();
   if(hs.startsWith('space/'))return Spaces.room(hs.slice(6));
+  if(Auth.loadFailed&&!Auth.profile){
+    /* no connection yet: show a calm waiting screen, never an empty look-alike profile */
+    App.route='me';
+    const v=setView(false);drawNav('me');v.append(h('div',{style:{padding:'90px 24px',textAlign:'center'}},logoEl(56),h('h2',{style:{margin:'18px 0 6px'}},'Reconnecting\u2026'),h('p',{class:'tag'},'We are waiting for your connection. Your account will open as soon as it is back.'),h('button',{class:'btn',style:{marginTop:'14px'},onclick:()=>{Auth._retrying=false;Auth._retryLoad();toast('Trying again');}},'Try again')));
+    return;
+  }
   if(hs!=='me'){history.replaceState(null,'','#/me');App.route='me';}
   return meView();
 }
@@ -1044,6 +1050,7 @@ window.addEventListener('hashchange',route);
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|meet|draw|space\/)/.test(App.route))route();});
   Auth.on(ev=>{if(ev==='signout')setAppBadge(0);});
+  Auth.on(ev=>{if(ev==='reconnected'&&App.route==='me')route();});
   /* a password reset link: ask for a new password instead of just signing the person in */
   const newPwSheet=()=>{Auth.recovery=false;sheet('Set a new password',(b,c)=>{
     const a1=h('input',{type:'password',autocomplete:'new-password',placeholder:'New password (8+ characters)'}),z=h('input',{type:'password',autocomplete:'new-password',placeholder:'Type it again'});
