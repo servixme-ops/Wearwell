@@ -592,7 +592,7 @@ async function editorView(cslug){
   host.replaceChildren();
   let room=data.room,dirty=fresh,saving=false,savedIds=new Set(fresh?[]:data.items.map(i=>i.id)),timer=0,panel=null,statusEl=h('span',{class:'save'},fresh?'Not saved yet':'Saved'),titleEl=h('b',null,room.name||'Open room');
   const card=h('div',{class:'room-card'});host.append(card);
-  const R=new OWRoom(card,{edit:true,onHistory:()=>{try{hist();}catch(e){}},onSelect:it=>showPanel(it),onChange:()=>{dirty=true;statusEl.textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(()=>save(),2200);}});
+  const R=new OWRoom(card,{edit:true,zoomUI:true,onHistory:()=>{try{hist();}catch(e){}},onSelect:it=>showPanel(it),onChange:()=>{dirty=true;statusEl.textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(()=>save(),2200);}});
   window.__room=R;
   R.load(room,data.items);
   try{const raw=localStorage.getItem('ow_pending_deco');if(raw){localStorage.removeItem('ow_pending_deco');const pd=JSON.parse(raw);
@@ -805,7 +805,7 @@ async function visitView(hs0,cslug){
   host.replaceChildren();document.title=d.room.name+' · @'+o.username+' · OpenWalls';
   if(!Auth.user||Auth.guest){const pc=h('div',{class:'vs-promo'},h('b',null,'Like this wall?'),h('span',null,'Paint something and hang it on a wall of your own.'),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>authSheet('signup','Create your free account to hang your paintings')},'Create my wall'),h('button',{class:'btn light',onclick:()=>pc.remove()},'Not now')));setTimeout(()=>{if(v.isConnected)v.append(pc);},6000);}
   let R=null;
-  if(OWRoom.supported()){const card=h('div',{class:'room-card'});host.append(card);R=new OWRoom(card,{edit:false,onOpen:openItem,onToast:t=>toast(t)});R.load(d.room,d.items);App.teardown=()=>{R.destroy();document.title='OpenWalls';};}
+  if(OWRoom.supported()){const card=h('div',{class:'room-card'});host.append(card);R=new OWRoom(card,{edit:false,zoomUI:true,onOpen:openItem,onToast:t=>toast(t)});R.load(d.room,d.items);App.teardown=()=>{R.destroy();document.title='OpenWalls';};}
   else{host.append(fallback(d));}
   if(!App.visited[d.room.id]&&!d.is_me){App.visited[d.room.id]=1;Store.visit(d.room.id);}
   if(!host.isConnected){try{R&&R.destroy();}catch(e){}return;} /* left the page while it was still loading */
@@ -822,8 +822,8 @@ async function visitView(hs0,cslug){
     if(!it||!it.image_path)return;
     /* a full-screen viewer: tap anywhere or press the cross to close */
     const lb=h('div',{class:'ow-lb',role:'dialog','aria-label':it.title||'Painting'});const close=()=>{lb.remove();document.removeEventListener('keydown',esc);};const esc=e=>{if(e.key==='Escape')close();};
-    const im=h('img',{src:publicUrl('room-images',it.image_path),alt:it.title||'Painting'});im.onerror=()=>{im.replaceWith(h('p',null,'This painting could not be loaded.'));};
-    lb.append(h('button',{class:'ow-lb-x','aria-label':'Close',onclick:close},icon('close')),im,it.title?h('b',null,it.title):null);lb.onclick=e=>{if(e.target!==im)close();};
+    const sp=spinner();const im=h('img',{alt:it.title||'Painting',style:{display:'none'}});im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>{sp.remove();im.style.display='';};im.onerror=()=>{sp.remove();im.replaceWith(h('p',null,'This painting could not be loaded.'));};im.src=publicUrl('room-images',it.image_path);
+    lb.append(h('button',{class:'ow-lb-x','aria-label':'Close',onclick:close},icon('close')),sp,im,it.title?h('b',null,it.title):null);lb.onclick=e=>{if(e.target!==im)close();};
     document.addEventListener('keydown',esc);document.body.append(lb);
   }
 }

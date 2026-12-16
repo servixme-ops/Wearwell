@@ -17,7 +17,7 @@ class OWRoom{
     this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(40,1,.4,48);
     this.shell=new THREE.Group();this.root=new THREE.Group();this.scene.add(this.shell,this.root);
     this.ray=new THREE.Raycaster();this.low=low;
-    if(host){host.appendChild(canvas);this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.bind(canvas);}
+    if(host){host.appendChild(canvas);this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.bind(canvas);if(o&&o.zoomUI)this.addZoomUI();}
     /* when the phone takes the graphics back while the app is away and gives it again, rebuild the floor, walls and furniture so nothing stays blank */
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();});
     canvas.addEventListener('webglcontextrestored',()=>{if(!this.alive)return;try{this.texCache.clear();this.buildShell();this.nodes.forEach(n=>this.disposeNode(n));this.nodes.clear();this.items.forEach(i=>this.mount(i));}catch(x){}this.shadowDirty=true;this.dirty=true;});
@@ -213,10 +213,10 @@ class OWRoom{
       if(k>.02){c.position.set(tx+Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,tz+Math.cos(this.az)*ce*this.dist);}
       else{const hx=this.W/2-.14,hz=this.D/2-.14;c.position.set(Math.max(-hx,Math.min(hx,tx+Math.sin(this.az)*ce*this.dist)),Math.max(.3,Math.min(this.H-.15,ty+Math.sin(this.el)*this.dist)),Math.max(-hz,Math.min(hz,tz+Math.cos(this.az)*ce*this.dist)));}
       c.lookAt(tx,ty,tz);}
-    else{const ty=this.H*.5;c.position.set(Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,Math.cos(this.az)*ce*this.dist);c.lookAt(0,ty,0);}if(this.caps){const wf=this.wf();this.caps.forEach(({m,k})=>{const f=wf[k];m.visible=f.n[0]*(c.position.x-f.o[0])+f.n[2]*(c.position.z-f.o[2])>0;});}this.markDirty();}
+    else{const pn=this.pan||(this.pan={x:0,y:0});if(this.dist>=this.maxD()-.05){pn.x=0;pn.y=0;}const hx=this.W*.45,hy=this.H*.4;pn.x=Math.max(-hx,Math.min(hx,pn.x));pn.y=Math.max(-hy,Math.min(hy,pn.y));const ty=this.H*.5+pn.y;c.position.set(pn.x+Math.sin(this.az)*ce*this.dist,ty+Math.sin(this.el)*this.dist,Math.cos(this.az)*ce*this.dist);c.lookAt(pn.x,ty,0);}if(this.caps){const wf=this.wf();this.caps.forEach(({m,k})=>{const f=wf[k];m.visible=f.n[0]*(c.position.x-f.o[0])+f.n[2]*(c.position.z-f.o[2])>0;});}this.markDirty();}
   setInset(px){this.inset=px||0;this.applyView();}
   applyView(){if(!this.host)return;const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;if(this.inset)this.cam.setViewOffset(w,h,0,this.inset,w,h);else this.cam.clearViewOffset();this.cam.updateProjectionMatrix();this.markDirty();}
-  resetCamera(now){this.userZ=false;if(this.wTarget&&this.walkOn&&this.me&&!this.stage){const y=this.me.yaw+Math.PI;this.userZ=true;this.camT={az:y,el:.42,dist:this.fitDist()*.42,t:0};this.markDirty(true);return;}this.camT={az:this.cam0.az,el:this.cam0.el,dist:this.cam0.dist,t:0};if(now)this.setCam(this.cam0.az,this.cam0.el,this.cam0.dist),this.camT=null;}
+  resetCamera(now){this.userZ=false;this.pan={x:0,y:0};if(this.wTarget&&this.walkOn&&this.me&&!this.stage){const y=this.me.yaw+Math.PI;this.userZ=true;this.camT={az:y,el:.42,dist:this.fitDist()*.42,t:0};this.markDirty(true);return;}this.camT={az:this.cam0.az,el:this.cam0.el,dist:this.cam0.dist,t:0};if(now)this.setCam(this.cam0.az,this.cam0.el,this.cam0.dist),this.camT=null;}
   focusWall(k){let a=WALL_AZ[k];const cur=this.az,tau=Math.PI*2;a+=Math.round((cur-a)/tau)*tau;this.camT={az:a,el:.5,dist:this.cam0.dist*.8,t:0};}
   /* ----- input ----- */
   bind(cv){
@@ -225,7 +225,9 @@ class OWRoom{
     const up=e=>this.up(e);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
     cv.addEventListener('wheel',e=>{e.preventDefault();this.camT=null;this.userZ=true;this.setCam(this.az,this.el,Math.max(this.minD(),Math.min(this.maxD(),this.dist*(1+e.deltaY*.001))));},{passive:false});
   }
-  minD(){return this.wTarget?1.4:Math.max(1.6,Math.max(this.W,this.D)*.28);}
+  zoomBy(f){this.camT=null;this.userZ=true;this.setCam(this.az,this.el,Math.max(this.minD(),Math.min(this.maxD(),this.dist*f)));}
+  addZoomUI(){const mk=(t,l,fn)=>{const b=document.createElement('button');b.className='ow-zb';b.type='button';b.textContent=t;b.setAttribute('aria-label',l);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();fn();});return b;};const w=document.createElement('div');w.className='ow-zoom';w.append(mk('+','Zoom in',()=>this.zoomBy(.62)),mk('\u2212','Zoom out',()=>this.zoomBy(1.6)),mk('\u21ba','Reset view',()=>{this.pan={x:0,y:0};this.resetCamera();}));this.host.appendChild(w);}
+  minD(){return this.wTarget?1.4:Math.max(1.2,Math.max(this.W,this.D)*.2);}
   /* the distance at which the whole room (walls included) fits the screen, whatever the shape of the screen */
   fitDist(){const a=this.cam.aspect||1,vf=this.cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*a),R=Math.sqrt(this.W*this.W*.5+this.D*this.D*.1+this.H*this.H*.6)*.36;return R/Math.sin(Math.min(vf,hf)/2)*1.04;}
   maxD(){return this.wTarget?(this.walkOn&&!this.stage?this.fitDist():5):this.fitDist();}
@@ -246,7 +248,7 @@ class OWRoom{
     if(this.pinch&&this.ptrs.size>=2){const[a,b]=[...this.ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(this.pinch.item){const k=Math.max(.4,Math.min(2.4,this.pinch.s0*d/Math.max(20,this.pinch.d)));if(Math.abs(k-(this.pinch.item.scale||1))>.02&&!this.pinchBusy){this.pinchBusy=1;requestAnimationFrame(()=>{this.pinchBusy=0;if(this.pinch&&this.pinch.item){this.update(this.pinch.item.id,{scale:+k.toFixed(2)});}});}return;}this.userZ=true;this.setCam(this.az,this.el,Math.max(this.minD(),Math.min(this.maxD(),this.pinch.dist*this.pinch.d/Math.max(20,d))));return;}
     if(Math.hypot(e.clientX-this.sx,e.clientY-this.sy)>6)this.tapOk=false;
     if(this.drag){if(!this.tapOk||this.drag.moved)this.dragTo(e);return;}
-    if(!this.tapOk){this.setCam(this.az-dx*.007,this.el+dy*.005,this.dist);}
+    if(!this.tapOk){if(!this.wTarget&&this.dist<this.maxD()-.15){const pn=this.pan||(this.pan={x:0,y:0}),u=2*this.dist*Math.tan(this.cam.fov*Math.PI/360)/Math.max(1,this.host.clientHeight);pn.x-=dx*u;pn.y+=dy*u;this.setCam(this.az,this.el,this.dist);}else this.setCam(this.az-dx*.007,this.el+dy*.005,this.dist);}
   }
   dragTo(e){
     const d=this.drag,it=d.it;this.ray.setFromCamera(this.ndc(e),this.cam);
