@@ -184,7 +184,7 @@ async function room(id){
   /* registered at the very start, so pressing Back while the space is still joining or loading its 3D room cleans everything up */
   App.teardown=()=>{gone=true;try{OWTv.stopMusic();}catch(e){}document.querySelectorAll('.sp-tip').forEach(e=>e.remove());if(dead)return;dead=true;clearInterval(pollT);clearInterval(hbT);clearInterval(chatT);killStage();try{audio&&audio.close();}catch(e){}rpc('space_leave',{p_space:id}).catch(()=>{});};
   /* tapping to another tab parks the studio instead of closing it: voice, timers and the painting keep running, and coming back shows it exactly as it was */
-  App.keep={id,view:v,full:true,alive:()=>!dead&&!gone,pause:()=>{try{R&&R.setPaused&&R.setPaused(true);}catch(e){}},resume:()=>{try{R&&R.setPaused&&R.setPaused(false);}catch(e){}},teardown:App.teardown};
+  App.keep={id,view:v,full:true,alive:()=>!dead&&!gone&&!solo,pause:()=>{try{R&&R.setPaused&&R.setPaused(true);}catch(e){}},resume:()=>{try{R&&R.setPaused&&R.setPaused(false);}catch(e){}},teardown:App.teardown};
   const stage=h('div',{class:'sp-stage'}),crowd=h('div',{class:'sp-crowd'}),reqBox=h('div'),banner=h('div'),floats=h('div',{class:'sp-floats'});
   const titleEl=h('h2'),metaEl=h('div',{class:'sp-meta'}),bar=h('div',{class:'sp-bar'}),timerEl=h('div',{class:'sp-timer'}),nowEl=h('div',{class:'sp-now'}),tbox=h('div',{class:'sp-titlebox'},titleEl,metaEl,timerEl,nowEl);let voiceKey='';let R=null,camAuto=true,PT=null;const paintMode=()=>D&&D.space&&D.space.category==='sipandpaint';
   const msgs=h('div',{class:'sp-msgs'}),inp=h('input',{type:'text',maxlength:'300',placeholder:'Say something…'}),sendB=h('button',{class:'btn coral small'},icon('send'));
@@ -278,7 +278,19 @@ async function room(id){
       r.stageStart({onTap:u=>{const p=D.participants.find(x=>x.id===u);p&&personSheet(p);}},{paint:paintMode()});R=r;v.classList.add('sp-has3d');v.classList.toggle('sp-paintroom',!!paintMode());
       /* painting solo is not a studio: no room, no music. You land straight on your canvas. */
       if(paintMode()&&typeof OWPaint!=='undefined'){PT=OWPaint.attach(r,{id,solo,isHost,participants:()=>D.participants,refresh:()=>tick()});v.appendChild(PT.hud);PT.update(D);}
-      if(solo){v.classList.add('sp-solo-plain');v.classList.remove('sp-has3d');try{OWTv.stopMusic();}catch(e){}}
+      if(solo){v.classList.add('sp-solo-plain');v.classList.remove('sp-has3d');try{OWTv.stopMusic();}catch(e){}
+        /* a plain page: the hidden scene is frozen and never drawn again */
+        try{const sp0=r.setPaused.bind(r);sp0(true);r.setPaused=()=>{};}catch(e){}
+        const it=(t,d)=>h('div',{class:'sps-it'},h('b',null,t),h('p',null,d));
+        const pg=h('div',{class:'sp-solo-page'},
+          h('h1',null,'Paint solo'),
+          h('p',{class:'sps-lead'},'A quiet space to paint on your own. No one else joins, nothing is shared until you hang it on your wall.'),
+          PT.hud,
+          h('div',{class:'sps-list'},
+            it('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
+            it('Reference','Pick a picture to copy from, like a flower or a face. It stays beside your canvas while you paint.'),
+            it('Studio','Choose or upload the reference picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.')));
+        v.appendChild(pg);}
       applyLook(true);
       paintStage();R.stageSpeaking(speaking);
     }catch(e){console.error(e);R=null;}
