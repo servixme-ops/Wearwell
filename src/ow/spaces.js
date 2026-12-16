@@ -274,13 +274,15 @@ async function room(id){
         if(typeof OWPaint!=='undefined'){PT=OWPaint.attach(null,{id,solo:true,isHost,participants:()=>D.participants,refresh:()=>tick()});PT.update(D);}
         const it=(t,d)=>h('div',{class:'sps-it'},h('b',null,t),h('p',null,d));
         v.appendChild(h('div',{class:'sp-solo-page'},
+          h('button',{class:'sps-back',onclick:()=>go(Auth.guest?'#/':'#/me')},'\u2190 Back'),
           h('h1',null,'Paint solo'),
-          h('p',{class:'sps-lead'},'A quiet space to paint on your own. No one else joins, nothing is shared until you hang it on your wall.'),
+          h('p',{class:'sps-lead'},'Paint at your own pace. Your painting saves as you go, so you can come back and continue any time.'),
           PT.hud,
           h('div',{class:'sps-list'},
             it('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
             it('Reference','Pick a picture to copy from, like a flower or a face. It stays beside your canvas while you paint.'),
-            it('Studio','Choose or upload the reference picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.'))));
+            it('Studio','Choose or upload the reference picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.'),
+            it('Gallery','See your painting as a picture. Save it to My artworks or download it.'))));
       }catch(e){console.error(e);}
       return;
     }

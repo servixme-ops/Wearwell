@@ -76,7 +76,11 @@ const OWHome=(()=>{
   function soloSheet(){
     sheet('New solo painting',(b,close)=>{const t=h('input',{type:'text',maxlength:'80',placeholder:'Name your painting (optional)'}),go1=h('button',{class:'btn coral block'},'Start painting');
       go1.onclick=()=>guard(go1,async()=>{if(!Auth.user){const r1=await sb.auth.signInAnonymously();if(r1.error)throw r1.error;await Auth._adopt(r1.data.user||r1.data.session.user);}const r0=await sb.rpc('solo_create',{p_title:t.value});if(r0.error)throw r0.error;const id=r0.data;Store.hostLight&&Store.hostLight(true);close();go('#/space/'+id);});
-      b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Just you. No timer and no one else in the room. Your painting is saved as you go, so you can come back and continue any time.'),go1);});
+      b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'No sign-up needed. Your painting is saved as you go, so you can come back and continue any time.'),go1);
+      if(Auth.user){const box=h('div',{style:{marginTop:'18px'}});b.append(box);
+        sb.from('spaces').select('id,title,created_at').eq('solo',true).eq('host_id',Auth.user.id).order('created_at',{ascending:false}).limit(20).then(r=>{const L=r.data||[];if(!L.length)return;
+          box.append(h('div',{class:'f-label',style:{margin:'0 0 6px'}},'Continue a painting'),h('div',{class:'list'},...L.map(x=>h('button',{onclick:()=>{close();go('#/space/'+x.id);}},icon('palette'),h('span',{class:'grow'},h('b',null,x.title||'Untitled'),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},new Date(x.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short'})))))));}).catch(()=>{});}
+    });
   }
   function roomsSheet(){
     const prof=Auth.profile||{};
