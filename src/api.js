@@ -71,9 +71,12 @@ const Auth={
     ]);
     this.profile=p.data||null;this.settings=s.data||null;this.isAdmin=a&&a.data===true;
   },
-  async _adopt(user){const was=this.user&&this.user.id;await this._load(user);if(was!==user.id)this.emit('signin');else this.emit('refresh');},
+  async _stashGuest(){try{if(!this.guest||!sb)return;const r=await sb.auth.getSession();const x=r&&r.data&&r.data.session;if(x)localStorage.setItem('ow_guest_tok',JSON.stringify({a:x.access_token,r:x.refresh_token,u:x.user.id,t:Date.now()}));}catch(e){}},
+  async _claimGuest(user){try{if(!user||user.is_anonymous)return;const raw=localStorage.getItem('ow_guest_tok');if(!raw)return;localStorage.removeItem('ow_guest_tok');const o=JSON.parse(raw);if(!o||o.u===user.id||Date.now()-o.t>30*864e5)return;await sb.functions.invoke('claim-guest',{body:{access_token:o.a,refresh_token:o.r}});}catch(e){}},
+  async _adopt(user){const was=this.user&&this.user.id;await this._load(user);await this._claimGuest(user);if(was!==user.id)this.emit('signin');else this.emit('refresh');},
   async signUp(email,password,meta){
     if(!sb)return{error:{message:'The server is not reachable right now.'}};
+    await this._stashGuest();
     const r=await sb.auth.signUp({email,password,options:{data:meta,emailRedirectTo:CFG.site}});
     if(!r.error&&r.data&&r.data.session)await this._adopt(r.data.session.user);
     const exists=!r.error&&r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0;
@@ -81,12 +84,14 @@ const Auth={
   },
   async signIn(email,password){
     if(!sb)return{error:{message:'The server is not reachable right now.'}};
+    await this._stashGuest();
     const r=await sb.auth.signInWithPassword({email,password});
     if(!r.error&&r.data&&r.data.session)await this._adopt(r.data.session.user);
     return{error:r.error};
   },
   async signInGoogle(){
     if(!sb)return{error:{message:'The server is not reachable right now.'}};
+    await this._stashGuest();
     const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:CFG.site}});
     return{error:r.error};
   },

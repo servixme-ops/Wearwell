@@ -399,12 +399,18 @@ function settingsSheet(){
   });
 }
 function soloList(){
-  sheet('Solo paintings',async(body,close)=>{
+  sheet('My solo paintings',async(body,close)=>{
     body.append(spinner());
-    const r=await sb.from('spaces').select('id,title,created_at').eq('solo',true).eq('host_id',Auth.user.id).order('created_at',{ascending:false}).limit(50);
-    const L=r.data||[];
-    if(r.error||!L.length){body.replaceChildren(h('p',{class:'tag',style:{padding:'12px 0'}},r.error?'Could not load your solo paintings.':'No solo paintings yet. Tap Paint solo on your profile to start one.'));return;}
-    body.replaceChildren(h('div',{class:'list'},...L.map(x=>h('button',{onclick:()=>{close();go('#/space/'+x.id);}},icon('palette'),h('span',{class:'grow'},h('b',null,x.title||'Untitled'),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},new Date(x.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})))))));
+    const draw=async()=>{
+      const r=await sb.from('spaces').select('id,title,created_at').eq('solo',true).eq('host_id',Auth.user.id).order('created_at',{ascending:false}).limit(50);
+      const L=r.data||[];
+      if(r.error||!L.length){body.replaceChildren(h('p',{class:'tag',style:{padding:'12px 0'}},r.error?'Could not load your solo paintings.':'No solo paintings yet. Tap Paint solo to start one.'));return;}
+      body.replaceChildren(h('div',{class:'list'},...L.map(x=>{
+        const del=h('button',{class:'btn small','aria-label':'Delete'},'Delete'),go1=h('button',{class:'btn small coral'},'Continue');
+        go1.onclick=()=>{close();go('#/space/'+x.id);};
+        del.onclick=async()=>{if(!(await confirmBox('Delete this painting?','This removes it for good. Paintings you saved to My artworks stay.')))return;await guard(del,async()=>{const d=await sb.rpc('solo_delete',{p_id:x.id});if(d.error)throw d.error;toast('Deleted','ok');await draw();});};
+        return h('div',{class:'row-flex',style:{display:'flex',alignItems:'center',gap:'10px',padding:'10px 0'}},icon('palette'),h('span',{class:'grow',style:{flex:1,minWidth:0}},h('b',null,x.title||'Untitled'),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},new Date(x.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))),go1,del);}))); };
+    await draw();
   });
 }
 function artworksHub(){
@@ -413,8 +419,7 @@ function artworksHub(){
     body.append(h('div',{class:'list'},
       row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks()),
       row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
-      row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo')),
-      row('palette','My solo paintings','Solo paintings you started',()=>soloList())));
+      row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
   });
 }
 async function meView(){
@@ -434,6 +439,7 @@ async function meView(){
       h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Hang on my wall'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
     h('div',{class:'list'},
       h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
+      h('button',{onclick:()=>soloList()},icon('palette'),h('span',{class:'grow'},'My solo paintings')),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),

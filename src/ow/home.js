@@ -79,6 +79,7 @@ const OWHome=(()=>{
       b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'No sign-up needed. Your painting is saved as you go, so you can come back and continue any time.'),go1);
       if(Auth.user){const box=h('div',{style:{marginTop:'18px'}});b.append(box);
         sb.from('spaces').select('id,title,created_at').eq('solo',true).eq('host_id',Auth.user.id).order('created_at',{ascending:false}).limit(20).then(r=>{const L=r.data||[];if(!L.length)return;
+          if(Auth.guest)box.append(h('div',{class:'f-hint',style:{margin:'0 0 12px',padding:'10px 12px',border:'1px solid rgba(128,128,128,.3)',borderRadius:'12px'}},h('b',null,'Your paintings are saved on this phone only. '),'Log in or sign up to keep them safe. Your existing paintings move to your account when you do.',h('div',{style:{display:'flex',gap:'8px',marginTop:'8px'}},h('button',{class:'btn small coral',onclick:()=>{close();authSheet('signup');}},'Sign up'),h('button',{class:'btn small',onclick:()=>{close();authSheet('signin');}},'Log in'))));
           box.append(h('div',{class:'f-label',style:{margin:'0 0 6px'}},'Continue a painting'),h('div',{class:'list'},...L.map(x=>h('button',{onclick:()=>{close();go('#/space/'+x.id);}},icon('palette'),h('span',{class:'grow'},h('b',null,x.title||'Untitled'),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},new Date(x.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short'})))))));}).catch(()=>{});}
     });
   }
