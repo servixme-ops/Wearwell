@@ -822,7 +822,11 @@ async function visitView(hs0,cslug){
   if(R){const lb=h('div',{class:'loadbar'},h('i'));host.append(lb);const iv=setInterval(()=>{lb.classList.toggle('on',R.loading>0);},250);const old=App.teardown;App.teardown=()=>{clearInterval(iv);old&&old();};}
   function openItem(it){
     if(!it||!it.image_path)return;
-    sheet(it.title||'Painting',(body)=>{body.append(h('div',{class:'viewer'},h('img',{src:publicUrl('room-images',it.image_path),alt:it.title||'Painting'})));});
+    /* a full-screen viewer: tap anywhere or press the cross to close */
+    const lb=h('div',{class:'ow-lb',role:'dialog','aria-label':it.title||'Painting'});const close=()=>{lb.remove();document.removeEventListener('keydown',esc);};const esc=e=>{if(e.key==='Escape')close();};
+    const im=h('img',{src:publicUrl('room-images',it.image_path),alt:it.title||'Painting'});im.onerror=()=>{im.replaceWith(h('p',null,'This painting could not be loaded.'));};
+    lb.append(h('button',{class:'ow-lb-x','aria-label':'Close',onclick:close},icon('close')),im,it.title?h('b',null,it.title):null);lb.onclick=e=>{if(e.target!==im)close();};
+    document.addEventListener('keydown',esc);document.body.append(lb);
   }
 }
 function socialBar(d,o){
@@ -990,7 +994,7 @@ function route(){
   /* painting solo needs no account: only hanging a painting on a wall does */
   if(hs==='solo'){history.replaceState(null,'',Auth.user&&!Auth.guest?'#/me':'#/');route();setTimeout(()=>OWHome.soloSheet(),400);return;}
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
-  if(Auth.guest&&hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
+  if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
