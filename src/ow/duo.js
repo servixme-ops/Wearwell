@@ -78,7 +78,7 @@ const OWDuo=(()=>{
       const tools=h('div',{class:'dw-tools'},h('div',{class:'dw-row'},sw),h('div',{class:'dw-row'},sizes,er,un,doneBtn));
       show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt)),mate,h('div',{class:'dw-sw'},stage,cover),tools));
       let sent=false;
-      const send=async()=>{if(sent)return;sent=true;done=true;cur=null;doneBtn.disabled=true;
+      const send=async()=>{if(sent)return;sent=true;done=true;cur=null;doneBtn.disabled=true;doneBtn.textContent='Done \u2713';doneBtn.classList.add('sent');tools.classList.add('dw-locked');stage.append(h('div',{class:'dw-wt'},h('i'),h('span',null,'Done. Waiting for them to finish\u2026')));try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
         try{await rpc('dw_submit',{p_id:id,p_strokes:strokes});}catch(e){console.warn(e);}waitReveal(true);};
       doneBtn.onclick=()=>{if(srv()>=ds)send();};
       stop();
@@ -99,7 +99,7 @@ const OWDuo=(()=>{
     function compose(s,scale){
       const w=300*scale,hh=Math.round(300*AR)*scale,cv=document.createElement('canvas');cv.width=w*2;cv.height=hh;const c=cv.getContext('2d');
       c.fillStyle='#fff';c.fillRect(0,0,w*2,hh);paintStrokes(c,s.a,0,w,hh);paintStrokes(c,s.b,w,w,hh);
-      c.strokeStyle='rgba(27,23,48,.12)';c.setLineDash([8*scale,8*scale]);c.beginPath();c.moveTo(w,0);c.lineTo(w,hh);c.stroke();return cv;
+      return cv;
     }
     function reveal(s0){
       let s=s0,seen=new Set(),texts=[];
