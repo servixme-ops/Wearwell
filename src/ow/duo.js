@@ -35,9 +35,10 @@ const OWDuo=(()=>{
       const fe=h('span',{class:'dw-fl'},fl(c)),ge=h('span',{class:'dw-fl q'},'?'),msg=h('p',null,'Finding someone to draw with…');
       const rot=setInterval(()=>{if(!alive||!ge.isConnected){clearInterval(rot);return;}ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
+      const hint=h('p',{class:'f-hint',style:{display:'none',textAlign:'center',margin:'8px 24px 0'}},'Most people online are in the middle of a drawing. You will be matched as soon as someone finishes.');
       const soloB=h('button',{class:'btn coral',style:{display:'none',marginTop:'10px'},onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}go('#/solo');}},'No one else online. Paint solo instead');
-      const loadOn=async()=>{if(!alive||!onl.isConnected)return;try{const n=await rpc('dw_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';soloB.style.display=(+n||0)<=1?'':'none';}catch(e){}};const onT=setInterval(()=>{if(!alive||!onl.isConnected){clearInterval(onT);return;}loadOn();},6000);
-      show(h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,soloB,h('button',{class:'dw-ghost',onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}leave();}},'Cancel')));loadOn();
+      const loadOn=async()=>{if(!alive||!onl.isConnected)return;try{const n=await rpc('dw_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';soloB.style.display=(+n||0)<=1?'':'none';hint.style.display=(+n||0)>1?'':'none';}catch(e){}};const onT=setInterval(()=>{if(!alive||!onl.isConnected){clearInterval(onT);return;}loadOn();},6000);
+      show(h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,hint,soloB,h('button',{class:'dw-ghost',onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}leave();}},'Cancel')));loadOn();
       stop();
       const tick=async()=>{if(!alive)return;
         try{const r=await rpc('dw_find',{p_cc:c||''});
