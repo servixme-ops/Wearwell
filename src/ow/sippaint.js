@@ -966,6 +966,7 @@ async function dropPhotoArt(ref){
 /* Photo to artwork: pick a photo, confirm the fee, paint it in the background. Also used from the room paint studio. */
 let paBusy2=false;
   async function photoArtFlow(){
+    toast('Photo to artwork is not available currently');return;
         if(paBusy2)return;paBusy2=true;
         try{
           let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
@@ -1338,12 +1339,12 @@ function attach(R,ctx){
             h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);}},h('img',{src:publicUrl('room-images',r.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
         }).catch(()=>{});
         return box;};
-      const photoBtn=h('button',{class:'btn small',onclick:()=>{close();photoArtFlow();}},'Photo to artwork'),portraitBtn=h('button',{class:'btn small',onclick:()=>{close();try{OWPortrait.open();}catch(e){toast('Photo to portrait is not available right now','err');}}},'Photo to portrait');
+      const photoBtn=h('button',{class:'btn small',disabled:true,style:{opacity:.55}},'Photo to artwork'),portraitBtn=h('button',{class:'btn small',disabled:true,style:{opacity:.55}},'Photo to portrait');
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
       
       const upBox=h('div',{class:'pt-up'},h('b',null,'Start from a photo'),
         h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into a painting you paint yourself, or into a painted portrait.'),
-        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,portraitBtn),
+        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,portraitBtn),h('small',{style:{display:'block',marginTop:'6px',opacity:.7}},'Not available currently'),
         photoStatus(),mineArt());
       body.append(...(ctx.solo?[]:[h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl]),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),
         null);

@@ -282,7 +282,7 @@ async function room(id){
           PT.hud,
           item('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
           item('Reference','Shows the picture you are copying from, like a flower or a face. It stays beside your canvas while you paint.'),
-          item('Studio','Choose or upload that picture, turn a photo into artwork or a portrait, or pick one of your own artworks to paint from.'),
+          item('Studio','Pick an artwork to paint from. It shows on your canvas as a guide.'),
           item('Gallery','See your painting as a picture. Save it to My artworks or download it.')));
       }catch(e){console.error(e);}
       return;

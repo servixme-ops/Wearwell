@@ -23,6 +23,8 @@ async function prepare(f,maxPx){
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)throw new Error('Could not prepare the picture.');return blob;
 }
 function open(){
+  toast('Photo to portrait is not available currently');return;
+
   if(!Auth.user){authSheet('signin','Sign in to make your portrait');return;}
   let dead=false,pollT=null;
   sheet('Photo to portrait',(body,close)=>{
