@@ -1554,3 +1554,14 @@ html[data-theme=dark] .sp-solo-plain{color:#fff}
 .mx-hint{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:rgba(28,31,46,.88);color:#fff;font:700 14px var(--disp,inherit);padding:10px 14px;border-radius:14px;text-align:center;pointer-events:none}
 .mx-panel{padding:10px 14px 16px;background:#fff;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:10px;align-items:center}
 .mx-seg{display:flex;border:2px solid #1c1f2e;border-radius:99px;overflow:hidden}.mx-seg button{padding:9px 18px;font:800 14px var(--disp,inherit);background:#fff;color:#1c1f2e}.mx-seg button.on{background:#1c1f2e;color:#fff}
+
+.dw-sws{flex-wrap:nowrap}.dw-sws.wrap{flex-wrap:wrap}.dw-sws .dw-c{flex:0 0 auto;width:30px;height:30px}
+.dw-plus{position:relative;display:grid;place-items:center;font:800 18px var(--disp);color:var(--ink);background:conic-gradient(#f55,#fd5,#5d5,#5df,#85f,#f55);overflow:hidden}.dw-plus input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.dw-mb{width:30px;height:30px;border-radius:50%}
+.dw-tools .dw-s{width:38px;height:38px;font-size:16px}
+.dw-row .dw-done{margin:0;width:100%;max-width:300px}
+
+.dw-bar{gap:10px}.dw-pt{flex:1;min-width:0}.dw-lang{margin-left:auto;flex:0 0 auto;padding:7px 11px;border-radius:99px;background:var(--paper2);border:1px solid var(--line);font:700 12px var(--disp);color:var(--ink);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dw-lo{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:grid;place-items:end center}.dw-lb{background:var(--paper);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:70vh}.dw-lb b{font:800 16px var(--disp)}
+.dw-lq{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper2);font:500 15px system-ui;color:var(--ink)}.dw-ll{overflow:auto;display:flex;flex-direction:column}.dw-ll button{text-align:left;padding:13px 6px;border-bottom:1px solid var(--line);font:600 15px system-ui;color:var(--ink)}.dw-ll button.on{color:var(--coral)}
+.dw-sws{justify-content:flex-start;overflow-x:auto;padding:4px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dw-sws::-webkit-scrollbar{display:none}

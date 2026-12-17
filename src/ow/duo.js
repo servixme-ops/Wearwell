@@ -2,11 +2,18 @@
    Matching and the reveal are server-side (dw_* functions). Strokes are stored normalised (0..1) inside each person's own half. ---------- */
 const OWDuo=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
-  const COLORS=['#1d1a2b','#ff5a3c','#ffb02e','#1fae7a','#2f6bff','#8a4bff'],REACTS=['\u{1F602}','\u{1F480}','\u{1F525}','\u2764\uFE0F'];
+  const COLORS=['#1d1a2b','#ff5a3c','#ffb02e','#1fae7a','#2f6bff','#8a4bff'],MORE=['#ffffff','#8c8c96','#7a4a2b','#f6c9a0','#ff8fb1','#d6246e','#ff8a1f','#ffe14a','#9be15d','#0b7a4b','#3fd0e0','#1a3a8f','#c9a7ff','#4b2a7a'],REACTS=['\u{1F602}','\u{1F480}','\u{1F525}','\u2764\uFE0F'];
   const READY=3500,DRAW=25000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
   const O=OWStranger;
-  const paintStrokes=(ctx,strokes,ox,w,hgt)=>{(strokes||[]).forEach(s=>{const p=s.p||[];if(!p.length)return;ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=s.w*w;ctx.lineCap='round';ctx.lineJoin='round';
+  /* prompt language: only the prompt text is translated */
+  let LANG=store.get('ow_dwlang')||'en';
+  const tp=p=>{const L=window.OWPromptLang;if(!L||LANG==='en'||!p)return p;const x=L.t[LANG]&&L.t[LANG][p];return x?x.charAt(0).toUpperCase()+x.slice(1):p;};
+  const langPick=(after)=>{const L=window.OWPromptLang;if(!L)return;const all=Object.keys(L.names);const q=h('input',{class:'dw-lq',placeholder:'Search language',type:'search'});const list=h('div',{class:'dw-ll'});
+    const ov=h('div',{class:'dw-lo',onclick:e=>{if(e.target===ov)ov.remove();}},h('div',{class:'dw-lb'},h('b',null,'Prompt language'),q,list));
+    const draw=()=>{const t=q.value.trim().toLowerCase();list.replaceChildren(...all.filter(k=>!t||L.names[k].toLowerCase().includes(t)||k.includes(t)).map(k=>h('button',{class:k===LANG?'on':'',onclick:()=>{LANG=k;store.set('ow_dwlang',k);ov.remove();after&&after();}},L.names[k])));};q.oninput=draw;draw();document.body.append(ov);};
+  const langBtn=(after)=>h('button',{class:'dw-lang',onclick:()=>langPick(after)},'\u{1F310} '+((window.OWPromptLang&&OWPromptLang.names[LANG])||'English'));
+  const paintStrokes=(ctx,strokes,ox,w,hgt)=>{(strokes||[]).forEach(s=>{if(s.f){ctx.fillStyle=s.f;ctx.fillRect(ox,0,w,hgt);return;}const p=s.p||[];if(!p.length)return;ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=s.w*w;ctx.lineCap='round';ctx.lineJoin='round';
     if(p.length===1){ctx.beginPath();ctx.arc(ox+p[0][0]*w,p[0][1]*hgt,s.w*w/2,0,7);ctx.fill();return;}
     ctx.beginPath();ctx.moveTo(ox+p[0][0]*w,p[0][1]*hgt);for(let i=1;i<p.length;i++)ctx.lineTo(ox+p[i][0]*w,p[i][1]*hgt);ctx.stroke();});};
 
@@ -59,25 +66,34 @@ const OWDuo=(()=>{
       const left=s.side==='a',ds=s.started+READY,de=ds+DRAW;
       const W=Math.min(window.innerWidth-36,440),H=Math.round(W*AR);
       const cv=h('canvas',{class:'dw-cv',width:W*2,height:H*2,style:{width:W+'px',height:H+'px'}});const ctx=cv.getContext('2d');ctx.scale(2,2);
-      let color=COLORS[0],size=.022,erase=false;
+      let color=COLORS[0],size=.022,erase=false,fillM=false;const redo=[];
       const redraw=()=>{ctx.clearRect(0,0,W,H);paintStrokes(ctx,strokes.concat(cur?[cur]:[]),0,W,H);};
       const pos=e=>{const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];};
-      cv.addEventListener('pointerdown',e=>{if(done||srv()<ds)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}cur={c:erase?'#ffffff':color,w:erase?size*2.2:size,p:[pos(e)]};redraw();});
+      cv.addEventListener('pointerdown',e=>{if(done||srv()<ds)return;e.preventDefault();if(fillM){strokes.push({f:color});redo.length=0;redraw();return;}try{cv.setPointerCapture(e.pointerId);}catch(x){}cur={c:erase?'#ffffff':color,w:erase?size*2.2:size,p:[pos(e)]};redraw();});
       cv.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const p=pos(e),l=cur.p[cur.p.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])<.004)return;cur.p.push(p);redraw();});
-      const up=()=>{if(!cur)return;strokes.push(cur);cur=null;redraw();};
+      const up=()=>{if(!cur)return;strokes.push(cur);redo.length=0;cur=null;redraw();};
       cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
       const timeEl=h('b',{class:'dw-t'},'25'),ring=h('div',{class:'dw-ring'},timeEl);
-      const sw=COLORS.map(c=>{const b=h('button',{class:'dw-c'+(c===color?' on':''),style:{background:c},'aria-label':'Colour',onclick:()=>{color=c;erase=false;sync();}});b._c=c;return b;});
+      const sw=[];
+      const pick=c=>{color=c;erase=false;sync();};
+      const swRow=h('div',{class:'dw-row dw-sws'});
+      const custom=h('input',{type:'color',value:'#ff5a3c','aria-label':'Pick your own colour',oninput:e=>{pick(e.target.value);}});
+      const plus=h('label',{class:'dw-c dw-plus','aria-label':'More colours'},'+',custom);
+      const build=()=>{sw.length=0;swRow.replaceChildren(plus);COLORS.concat(MORE).forEach(c=>{const b=h('button',{class:'dw-c',style:{background:c},'aria-label':'Colour',onclick:()=>pick(c)});b._c=c;sw.push(b);swRow.append(b);});sync();};
       const sizes=[['s',.012],['m',.022],['l',.04]].map(([k,z])=>h('button',{class:'dw-s '+k,'aria-label':'Brush size',onclick:()=>{size=z;sync();}},h('i')));
-      const er=h('button',{class:'dw-s er','aria-label':'Eraser',onclick:()=>{erase=!erase;sync();}},'⌫'),un=h('button',{class:'dw-s','aria-label':'Undo',onclick:()=>{if(done)return;strokes.pop();redraw();}},'↶');
-      const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);};sync();
+      const er=h('button',{class:'dw-s er','aria-label':'Eraser',onclick:()=>{erase=!erase;fillM=false;sync();}},'\u232B');
+      const fb=h('button',{class:'dw-s','aria-label':'Fill the whole canvas',onclick:()=>{fillM=!fillM;erase=false;sync();}},'\u{1FAA3}');
+      const un=h('button',{class:'dw-s','aria-label':'Undo',onclick:()=>{if(done||!strokes.length)return;redo.push(strokes.pop());redraw();}},'\u21B6');
+      const rd=h('button',{class:'dw-s','aria-label':'Redo',onclick:()=>{if(done||!redo.length)return;strokes.push(redo.pop());redraw();}},'\u21B7');
+      const tr=h('button',{class:'dw-s','aria-label':'Clear everything',onclick:()=>{if(done||!strokes.length)return;if(!confirm('Delete everything you drew?'))return;strokes.length=0;redo.length=0;cur=null;redraw();}},'\u{1F5D1}');
+      const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);fb.classList.toggle('on',fillM);plus.classList.toggle('on',!COLORS.concat(MORE).includes(color)&&!erase);};build();
       const doneBtn=h('button',{class:'dw-done'},'Done');
-      const prompt=h('h2',{class:'dw-pr'},s.prompt);
+      const prompt=h('h2',{class:'dw-pr'},tp(s.prompt));const lb=langBtn(()=>{prompt.textContent=tp(s.prompt);lb.textContent='\u{1F310} '+OWPromptLang.names[LANG];});
       const mate=h('div',{class:'dw-who'},h('span',null,fl(s.my_cc)),h('em',null,left?'Their half is on the right \u2192':'\u2190 Their half is on the left'),h('span',null,fl(s.their_cc)));
       const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv));
       const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'));
-      const tools=h('div',{class:'dw-tools'},h('div',{class:'dw-row'},sw),h('div',{class:'dw-row'},sizes,er,un,doneBtn));
-      show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt)),mate,h('div',{class:'dw-sw'},stage,cover),tools));
+      const tools=h('div',{class:'dw-tools'},swRow,h('div',{class:'dw-row'},sizes,fb,er,un,rd,tr),h('div',{class:'dw-row'},doneBtn));
+      show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt),lb),mate,h('div',{class:'dw-sw'},stage,cover),tools));
       let sent=false;
       const send=async()=>{if(sent)return;sent=true;done=true;cur=null;doneBtn.disabled=true;doneBtn.textContent='Done \u2713';doneBtn.classList.add('sent');tools.classList.add('dw-locked');stage.append(h('div',{class:'dw-wt'},h('i'),h('span',null,'Done. Waiting for them to finish\u2026')));try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
         try{await rpc('dw_submit',{p_id:id,p_strokes:strokes});}catch(e){console.warn(e);}waitReveal(true);};
@@ -152,7 +168,7 @@ const OWDuo=(()=>{
         inp.placeholder=gone?'Partner left':left<=0?'No messages left':'Say something about the drawing… ('+left+' left)';
         note.textContent=blank?'Neither of you drew anything this time.':'';};
       let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
-      show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,s.prompt),h('div',{class:'dw-frame'},cv),
+      show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,tp(s.prompt)),h('div',{class:'dw-frame'},cv),
         h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
         reacts,h('div',{class:'dw-acts'},again,next),hangB,wallB,
         h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>dl(true)},'Share'),rep),
