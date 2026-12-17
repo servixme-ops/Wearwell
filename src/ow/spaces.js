@@ -271,10 +271,11 @@ async function room(id){
       /* painting solo: a plain page, no 3D scene at all */
       try{
         v.classList.add('sp-solo-plain');
-        if(typeof OWPaint!=='undefined'){PT=OWPaint.attach(null,{id,solo:true,isHost,participants:()=>D.participants,refresh:()=>tick()});PT.update(D);}
+        if(typeof OWPaint!=='undefined'){PT=OWPaint.attach(null,{id,solo:true,exit:()=>go(Auth.guest?'#/':'#/me'),isHost,participants:()=>D.participants,refresh:()=>tick()});PT.update(D);}
         const press=lab=>{const b=[...PT.hud.querySelectorAll('button')].find(x=>x.textContent.trim()===lab);if(b)b.click();};
         const item=(lab,txt)=>h('div',{class:'sps-item'},h('button',{class:'sps-btn',onclick:()=>press(lab)},lab),h('p',null,txt));
         PT.hud.style.display='none';
+        {let n=0;const tryOpen=()=>{if(dead||gone||++n>12)return;try{if(PT.open())return;}catch(e){}setTimeout(tryOpen,400);};setTimeout(tryOpen,100);}
         v.appendChild(h('div',{class:'sp-solo-page'},
           h('button',{class:'sps-back',onclick:()=>go(Auth.guest?'#/':'#/me')},'\u2190 Back'),
           h('h1',null,'Paint solo'),

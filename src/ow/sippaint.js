@@ -7,7 +7,7 @@ const T_REAL=THREE,T=T_REAL;
 /* a do-nothing stand-in for the 3D library: solo painting has no scene, so every 3D call lands here and does nothing */
 const NO=(()=>{const f=function(){};const p=new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='then'?undefined:p,apply:()=>p,construct:()=>p,set:()=>true});return p;})();
 const PAPER='#fffdf8',CW=512,CH=640;
-const COLS=[['Red','#e63946'],['Blue','#2d6cdf'],['Yellow','#ffd23f'],['Green','#2bb673'],['Purple','#7b4dff'],['Orange','#ff8a1f'],['Black','#1a1a1f'],['White','#ffffff'],['Brown','#8b5a3c'],['Pink','#ff6fae']];
+const COLS=[['Red','#e63946'],['Blue','#2d6cdf'],['Yellow','#ffd23f'],['Green','#2bb673'],['Purple','#7b4dff'],['Orange','#ff8a1f'],['Black','#1a1a1f'],['White','#ffffff'],['Brown','#8b5a3c'],['Pink','#ff6fae'],['Sky','#4cc9f0'],['Teal','#0ea5a4'],['Lime','#9be15d'],['Dark green','#14532d'],['Navy','#1e3a8a'],['Violet','#a78bfa'],['Magenta','#d6246e'],['Peach','#f6c9a0'],['Tan','#c8a27a'],['Dark brown','#4a2c17'],['Grey','#8c8c96'],['Light grey','#d4d4dc']];
 const STATES=['Painting','Almost done','Completed'];
 
 /* colours that are really in the reference picture, most used first, so the swatches match what you are painting */
@@ -1186,7 +1186,7 @@ function attach(R,ctx){
     const banner=h('div',{class:'pt-ban'});
     const sw=h('div',{class:'pt-sw'}),tools=h('div',{class:'pt-tools'}),stch=h('div',{class:'pt-st'}),size_=h('input',{type:'range',min:'3',max:'44',value:String(size),'aria-label':'Brush size'});
     const mini=h('button',{class:'pt-mini','aria-label':'Reference picture. Tap to open it.'});const mc=refCanvas(sp.ref||'',()=>drawMini());const mg=h('canvas',{width:120,height:150});mini.append(mg);
-    function drawMini(){const g=mg.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,120,150);if(sp.ref)g.drawImage(refCanvas(sp.ref,drawMini),0,0,120,150);}
+    function drawMini(){mini.style.display=sp.ref?'':'none';const g=mg.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,120,150);if(sp.ref)g.drawImage(refCanvas(sp.ref,drawMini),0,0,120,150);}
     /* the small picture never blocks painting: touches pass straight through it. It fades only while a stroke is inside its corner, and a plain tap on it opens the full reference. */
     {let awayT=0,tp=null;const down=new Set();
       const inR=(x,y)=>{const r=mini.getBoundingClientRect();return x>=r.left-6&&x<=r.right+6&&y>=r.top-6&&y<=r.bottom+6;};
@@ -1201,7 +1201,14 @@ function attach(R,ctx){
         if(e.type==='pointerup'&&!t.moved&&Date.now()-t.t<450){setTimeout(()=>{if(mine.ops.length>t.n&&mine.undo())changed(true);showRef();},30);}}};
       const off=()=>{window.removeEventListener('pointerdown',pd,true);window.removeEventListener('pointermove',pm,true);window.removeEventListener('pointerup',pu,true);window.removeEventListener('pointercancel',pu,true);clearTimeout(awayT);};
       window.addEventListener('pointerdown',pd,true);window.addEventListener('pointermove',pm,true);window.addEventListener('pointerup',pu,true);window.addEventListener('pointercancel',pu,true);}
-    let palRef='__';const paintSw=()=>{palRef=sp.ref||'';const PL=refPalette(sp.ref);if(!PL.some(([n,c])=>c===color))color=PL[0][1];sw.replaceChildren(...PL.map(([n,c],i)=>h('button',{class:'pt-c'+(c===color?' on':''),style:{background:c,color:lumOf(c)<140?'#fff':'#111'},'aria-label':n+(PL===COLS?'':' number '+(i+1)),title:c,onclick:()=>{color=c;if(tool==='e')tool='b';paintTools();paintSw();}},PL===COLS?null:String(i+1))));};
+    let palRef='__';const paintSw=()=>{palRef=sp.ref||'';const PL=refPalette(sp.ref);const free=PL===COLS;if(!free&&!PL.some(([n,c])=>c===color))color=PL[0][1];
+      const btns=PL.map(([n,c],i)=>h('button',{class:'pt-c'+(c===color?' on':''),style:{background:c,color:lumOf(c)<140?'#fff':'#111'},'aria-label':n+(free?'':' number '+(i+1)),title:c,onclick:()=>{color=c;if(tool==='e')tool='b';paintTools();paintSw();}},free?null:String(i+1)));
+      if(free){const setC=c=>{color=c;if(tool==='e')tool='b';paintTools();paintSw();};
+        const pk=h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(color)?color:'#ff5a3c','aria-label':'Pick any colour',onchange:e=>setC(e.target.value)});
+        const wheel=h('label',{class:'pt-c pt-wheel','aria-label':'Pick any colour'},'+',pk);
+        const hx=h('input',{type:'text',class:'pt-hex',maxlength:'7',placeholder:'#ff8800',value:color.toUpperCase(),'aria-label':'Colour code',onchange:e=>{let v=e.target.value.trim();if(/^[0-9a-f]{6}$/i.test(v))v='#'+v;if(/^#[0-9a-f]{3}$/i.test(v))v='#'+v.slice(1).split('').map(x=>x+x).join('');if(/^#[0-9a-f]{6}$/i.test(v))setC(v.toLowerCase());else{toast('Type a colour code like #ff8800','err');e.target.value=color.toUpperCase();}}});
+        sw.replaceChildren(wheel,hx,...btns);}
+      else sw.replaceChildren(...btns);};
     const T3=[['b','Brush'],['p','Pencil'],['e','Eraser']];
     const act=(l,fn,cls)=>h('button',{class:'pt-b '+(cls||''),onclick:fn},l);
     function paintTools(){tools.replaceChildren(...T3.map(([k,l])=>h('button',{class:'pt-b'+(tool===k?' on':''),onclick:()=>{tool=k;paintTools();}},l)),act('Undo',()=>{if(mine.undo())changed(true);}),act('Redo',()=>{if(mine.redoOp())changed(true);}),h('button',{class:'pt-b'+(guideOn?' on':''),onclick:()=>{guideOn=!guideOn;drawGuide();paintTools();}},'Guide'),h('button',{class:'pt-b'+(numOn?' on':''),onclick:()=>{numOn=!numOn;drawGuide();paintTools();}},'Numbers'),act('Sign',()=>signPad(false)),act('Clear all',()=>{if(mine.empty())return;if(confirm('Clear your whole canvas?')){mine.clear();changed(true);}},'warn'));}
@@ -1232,7 +1239,7 @@ function attach(R,ctx){
       ov.append(box);paint();
     }
     const allowed=()=>openNow();
-    function paintBan(){const ok=openNow();banner.textContent=ok?'':(timeUp()?"Time's up! Check the Gallery for the fastest finisher":sp.state==='paused'?'Painting is paused by the host':'Waiting for the host to start the session');banner.style.display=ok?'none':'';}
+    function paintBan(){const ok=openNow();banner.textContent=ok?'':(timeUp()?"Time's up! Check the Gallery for the fastest finisher":sp.state==='paused'?'Painting is paused by the host':'Waiting for the host to start the session');if(ok&&ctx.solo&&!sp.ref){banner.textContent='Pick a painting in Studio to paint, or paint freehand.';banner.style.display='';}else banner.style.display=ok?'none':'';}
     const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*CW,(e.clientY-r.top)/r.height*CH];};
     let lastMoveT=0;const endStroke=()=>{if(drawing===null)return;drawing=null;try{flush();}catch(x){}cur=null;saveSoon();};
     /* two fingers = pinch to zoom and drag to move; one finger always paints. A second finger landing right after a stroke began cancels that tiny stroke so no stray mark is left */
@@ -1274,9 +1281,9 @@ function attach(R,ctx){
     const ro=window.ResizeObserver?new ResizeObserver(fit):null;
     function close(){if(!ov)return;mark(null);flush();try{ac.abort();}catch(x){}document.removeEventListener('keydown',key);ro&&ro.disconnect();stack.remove();cv.remove();cv.removeAttribute('style');ov.remove();ov=null;R.setPaused&&R.setPaused(false);redraw();saveNow();sendSync();}
     ov=h('div',{class:'pt-ov'},
-      h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:close},'Done'),h('b',null,'My canvas'),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),h('button',{class:'pt-ref',onclick:showRef},'Reference'))),zp,
+      h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:()=>{close();if(ctx.solo&&ctx.exit)ctx.exit();}},'Done'),h('b',null,'My canvas'),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),h('button',{class:'pt-ref',onclick:showRef},'Reference'))),zp,
       banner,frame,mini,
-      h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw));
+      h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw,ctx.solo?h('div',{class:'pt-sg'},h('div',null,h('button',{class:'pt-b',onclick:()=>studio()},'Studio'),h('small',null,'Open to pick a reference to paint or change one')),h('div',null,h('button',{class:'pt-b',onclick:galleryModal},'Gallery'),h('small',null,'Open to see your painting progress'))):null));
     document.body.appendChild(ov);R.setPaused&&R.setPaused(true);ro&&ro.observe(frame);fit();paintTools();paintSw();paintState();paintBan();drawMini();drawGuide();
     ov._upd=()=>{paintBan();drawMini();drawGuide();if((sp.ref||'')!==palRef)paintSw();};
   }
@@ -1374,7 +1381,7 @@ function attach(R,ctx){
   paintHud();drawWall();tickClock();
 
 
-  return{hud,setScreen,setBackdrop,setSignText,setPlant,relayout(){buildSeatProps();seatSync();},
+  return{hud,open(){if(!ov)openPaint();return !!ov;},setScreen,setBackdrop,setSignText,setPlant,relayout(){buildSeatProps();seatSync();},
     update(D){if(dead)return;const s=Object.assign({},D.space);if(Date.now()<lockUntil){s.paint_ref=sp.ref;s.paint_state=sp.state;s.paint_note=sp.note;}const ch_=sp.ref!==s.paint_ref||sp.state!==s.paint_state||sp.note!==(s.paint_note||'');
       if(s.server_now){const x=new Date(s.server_now).getTime();if(x)skew=x-Date.now();}const ne=s.paint_ends_at?new Date(s.paint_ends_at).getTime():0;const ce=ne!==sp.ends;sp={ref:s.paint_ref||null,state:s.paint_state||'waiting',note:s.paint_note||'',title:s.title,ends:ne};if(ce){upFlag=false;award=null;tickClock();}seatSync();if(ch_||ce){paintHud();ov&&ov._upd&&ov._upd();}},
     seatSync,
