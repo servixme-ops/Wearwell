@@ -442,6 +442,7 @@ async function meView(){
       h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
       h('button',{onclick:()=>soloList()},icon('palette'),h('span',{class:'grow'},'My solo paintings')),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
+      (window.OWMix&&OWMix.allowed())?h('button',{onclick:()=>go('#/mix')},icon('lock'),h('span',{class:'grow'},'Colour mixing (testing)')):null,
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
@@ -1018,6 +1019,7 @@ function route(){
   App.hadRoute=App.route!=='';App.route=hs||'wall';
   document.title="OpenWalls · Discover what's on everyone's walls";
   if(hs==='draw'){App.route='draw';return OWDuo.view();}
+  if(hs==='mix'){App.route='mix';return OWMix.view();}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
