@@ -72,7 +72,7 @@ const OWDuo=(()=>{
       const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);};sync();
       const doneBtn=h('button',{class:'dw-done'},'Done');
       const prompt=h('h2',{class:'dw-pr'},s.prompt);
-      const mate=h('div',{class:'dw-who'},h('span',null,fl(s.my_cc)),h('em',null,left?'You draw the left half. Their half is on the right.':'You draw the right half. Their half is on the left.'),h('span',null,fl(s.their_cc)));
+      const mate=h('div',{class:'dw-who'},h('span',null,fl(s.my_cc)),h('em',null,left?'Their half is on the right \u2192':'\u2190 Their half is on the left'),h('span',null,fl(s.their_cc)));
       const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv));
       const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'));
       const tools=h('div',{class:'dw-tools'},h('div',{class:'dw-row'},sw),h('div',{class:'dw-row'},sizes,er,un,doneBtn));
