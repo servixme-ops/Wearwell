@@ -214,8 +214,8 @@ function view(){
       h('p',{class:'f-hint'},'The paint that flew off the spinning canvases is on your wall. You can keep it, or wipe the wall clean. Your canvases keep their paintings either way.'),
       guest?h('p',{class:'f-hint'},'Your wall is saved on this phone only. Sign up to keep it for good.'):null,
       h('div',{class:'dlg-btns'},
-        h('button',{class:'btn coral',onclick:()=>{close();saveWall();toast('Splashes kept');}},'Keep the splashes'),
-        h('button',{class:'btn',onclick:()=>{if(st.wall){st.wall.ctx.clearRect(0,0,st.wall.cvs.width,st.wall.cvs.height);st.wall.tex.needsUpdate=true;}close();saveWall();toast('Wall cleaned');}},'Remove the splashes'),
+        h('button',{class:'btn coral',onclick:()=>{close();saveWall();toast('Splashes kept');go('#/wall');}},'Keep the splashes'),
+        h('button',{class:'btn',onclick:()=>{if(st.wall){st.wall.ctx.clearRect(0,0,st.wall.cvs.width,st.wall.cvs.height);st.wall.tex.needsUpdate=true;}close();saveWall();toast('Wall cleaned');go('#/wall');}},'Remove the splashes'),
         h('button',{class:'btn ghost',onclick:close},'Keep painting'))));
     document.body.append(ov);}
   mixPage();
