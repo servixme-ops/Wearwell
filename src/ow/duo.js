@@ -1,9 +1,9 @@
-/* ---------- OWDuo: "Draw with someone". Two people each draw one half of a picture, blind, in 20 seconds.
+/* ---------- OWDuo: "Draw with someone". Two people each draw one half of a picture, blind, in 25 seconds.
    Matching and the reveal are server-side (dw_* functions). Strokes are stored normalised (0..1) inside each person's own half. ---------- */
 const OWDuo=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const COLORS=['#1d1a2b','#ff5a3c','#ffb02e','#1fae7a','#2f6bff','#8a4bff'],REACTS=['\u{1F602}','\u{1F480}','\u{1F525}','\u2764\uFE0F'];
-  const READY=3500,DRAW=20000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
+  const READY=3500,DRAW=25000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
   const O=OWStranger;
   const paintStrokes=(ctx,strokes,ox,w,hgt)=>{(strokes||[]).forEach(s=>{const p=s.p||[];if(!p.length)return;ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=s.w*w;ctx.lineCap='round';ctx.lineJoin='round';
@@ -65,7 +65,7 @@ const OWDuo=(()=>{
       cv.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const p=pos(e),l=cur.p[cur.p.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])<.004)return;cur.p.push(p);redraw();});
       const up=()=>{if(!cur)return;strokes.push(cur);cur=null;redraw();};
       cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-      const timeEl=h('b',{class:'dw-t'},'20'),ring=h('div',{class:'dw-ring'},timeEl);
+      const timeEl=h('b',{class:'dw-t'},'25'),ring=h('div',{class:'dw-ring'},timeEl);
       const sw=COLORS.map(c=>{const b=h('button',{class:'dw-c'+(c===color?' on':''),style:{background:c},'aria-label':'Colour',onclick:()=>{color=c;erase=false;sync();}});b._c=c;return b;});
       const sizes=[['s',.012],['m',.022],['l',.04]].map(([k,z])=>h('button',{class:'dw-s '+k,'aria-label':'Brush size',onclick:()=>{size=z;sync();}},h('i')));
       const er=h('button',{class:'dw-s er','aria-label':'Eraser',onclick:()=>{erase=!erase;sync();}},'⌫'),un=h('button',{class:'dw-s','aria-label':'Undo',onclick:()=>{if(done)return;strokes.pop();redraw();}},'↶');
@@ -83,7 +83,7 @@ const OWDuo=(()=>{
       doneBtn.onclick=()=>{if(srv()>=ds)send();};
       stop();
       timer=setInterval(()=>{if(!alive||!cv.isConnected){stop();return;}const n=srv();
-        if(n<ds){cover.querySelector('b').textContent=String(Math.max(1,Math.ceil((ds-n)/1000)));timeEl.textContent='20';return;}
+        if(n<ds){cover.querySelector('b').textContent=String(Math.max(1,Math.ceil((ds-n)/1000)));timeEl.textContent='25';return;}
         if(cover.isConnected){cover.remove();}
         const rem=Math.max(0,de-n);timeEl.textContent=String(Math.ceil(rem/1000));ring.style.setProperty('--p',String(1-rem/DRAW));ring.classList.toggle('low',rem<5000);
         if(rem<=0)send();},100);
