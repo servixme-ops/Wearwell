@@ -14,10 +14,16 @@ const OWHome=(()=>{
   }
   /* the split canvas: your half on the left, a stranger\u2019s flag and a question mark on the right */
   function drawDemo(){
-    const me=h('span',{class:'dw-df'},'\u{1F310}');
+    const me=h('span',{class:'zp-fl'},'\u{1F310}');
     try{OWStranger.detectCountry().then(c=>{if(c)me.textContent=OWStranger.flag(c);}).catch(()=>{});}catch(e){}
-    const sq=h('span');sq.innerHTML='<svg viewBox="0 0 60 40" width="74" height="50" aria-hidden="true"><path d="M6 30 C 14 6, 30 4, 36 18 S 52 34, 56 12" fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round"/></svg>';
-    return h('div',{class:'dw-demo lp-demo'},h('div',{class:'dw-half l'},sq),h('div',{class:'dw-seam'}),h('div',{class:'dw-half r'},me,h('b',null,'?')));
+    const them=h('span',{class:'zp-fl'},'\u{1F1E7}\u{1F1F7}');
+    const fl=['\u{1F1E7}\u{1F1F7}','\u{1F1EC}\u{1F1E7}','\u{1F1EF}\u{1F1F5}','\u{1F1FA}\u{1F1F8}','\u{1F1EE}\u{1F1F3}','\u{1F1E9}\u{1F1EA}','\u{1F1FF}\u{1F1E6}','\u{1F1E8}\u{1F1E6}'];let k=0;
+    const tm=setInterval(()=>{if(!them.isConnected){clearInterval(tm);return;}k=(k+1)%fl.length;them.textContent=fl[k];},3600);
+    const L=h('div',{class:'zp-c zp-l'},h('div',{class:'zp-t'},me,h('em',null,'You')));
+    L.insertAdjacentHTML('beforeend','<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="24" cy="22" r="10" fill="none" stroke="#ffb020" stroke-width="5" pathLength="1" class="zp-p p3"/><path d="M100 28 L10 66 M20 60 V104 H100" fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="zp-p p1"/></svg>');
+    const R=h('div',{class:'zp-c zp-r'},h('div',{class:'zp-t'},h('em',null,'Them'),them));
+    R.insertAdjacentHTML('beforeend','<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M0 28 L90 66 M80 60 V104 H0 M26 70 h24 v22 h-24z" fill="none" stroke="#2b7de9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="zp-p p2"/></svg>');
+    return h('div',{class:'dw-zip lp-demo'},L,R,h('div',{class:'zp-b'},'20s'));
   }
   /* "N countries so far": the countries you have drawn with. Kept on this device so it never flashes back to zero. */
   function metLink(){
