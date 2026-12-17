@@ -1509,3 +1509,4 @@ html[data-theme=dark] .sp-solo-plain{color:#fff}
 .dw-zip .p2{animation-delay:.3s}.dw-zip .p3{animation-delay:0s}
 @keyframes zpdraw{0%{stroke-dashoffset:1}55%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
 @media (prefers-reduced-motion:reduce){.dw-zip .zp-p{animation:none;stroke-dashoffset:0}}
+.dw-wait .dw-ghost{margin-top:26px!important}.dw-wait .btn.coral{margin-bottom:0}
