@@ -56,8 +56,10 @@ function PaintBowl(){
   const wrap=h('div',{class:'mx-bowl2'},cv),spat=h('div',{class:'mx-spat2'});wrap.append(spat);
   const ZE=1e-3,o={el:wrap,cv,onChange:null};let dirty=true,raf=0,ptr=null,autoT=0,lastX=0,lastY=0,sndC=null,sndT=0,moving=0;
   const idx=(i,j)=>j*N+i;
-  o.clear=()=>{drops.base=null;A.fill(0);L.forEach(a=>a.fill(0));drops.length=0;dirty=true;o.changed(0);};
+  o.clear=()=>{stain=null;spat.style.removeProperty('--st');drops.base=null;A.fill(0);L.forEach(a=>a.fill(0));drops.length=0;dirty=true;o.changed(0);};
   o.has=()=>drops.length>0;
+  o.export=()=>({L:L.map(a=>a.slice()),A:A.slice(),drops:drops.map(d=>d.slice()),base:drops.base});
+  o.import=st0=>{if(!st0)return;for(let q=0;q<3;q++)L[q].set(st0.L[q]);A.set(st0.A);drops.length=0;st0.drops.forEach(d=>drops.push(d.slice()));drops.base=st0.base;dirty=true;};
   o.drop=hex=>{const c=hex2(hex),r=cr*.28;let best;const n=drops.length;
     if(n<6){const a0=drops.base==null?(drops.base=Math.random()*6.28):drops.base,a=a0+n*(Math.PI*2/6)*1;best=[cx+Math.cos(a)*cr*.5,cx+Math.sin(a)*cr*.5];}
     else{let bd=-1;for(let t=0;t<14;t++){const a=Math.random()*Math.PI*2,d=Math.random()*cr*.55,x=cx+Math.cos(a)*d,y=cx+Math.sin(a)*d;let m=1e9;drops.forEach(q=>{m=Math.min(m,Math.hypot(q[0]-x,q[1]-y));});if(m>bd){bd=m;best=[x,y];}}}
@@ -88,20 +90,21 @@ function PaintBowl(){
       const er=232*sh,eg=229*sh,eb=222*sh;
       if(a>.01){r=ex(L[0][k]/a);g=ex(L[1][k]/a);b=ex(L[2][k]/a);
         /* the paint is thick: its height comes from how much paint there is and how it is folded, and the light picks out the ridges */
-        const hx=(h2(k+1)-h2(k-1)),hy=(h2(k+N)-h2(k-N));const sp=Math.max(0,-(hx*.9+hy*1.1))*2.6,dk=Math.max(0,(hx*.9+hy*1.1))*1.1;
-        const gl=Math.min(1,sp)*95*a,dm=1-Math.min(.3,dk*.5);
+        const hx=(h2(k+1)-h2(k-1)),hy=(h2(k+N)-h2(k-N));const sp=Math.max(0,-(hx*.9+hy*1.1))*3.8,dk=Math.max(0,(hx*.9+hy*1.1))*1.6;
+        const gl=Math.min(1,sp)*135*a,dm=1-Math.min(.42,dk*.8);
         r=(r*dm)*sh+gl;g=(g*dm)*sh+gl;b=(b*dm)*sh+gl;
         r=r*a+er*(1-a);g=g*a+eg*(1-a);b=b*a+eb*(1-a);}
       else{r=er;g=eg;b=eb;}
       d[p]=Math.max(0,Math.min(255,r));d[p+1]=Math.max(0,Math.min(255,g));d[p+2]=Math.max(0,Math.min(255,b));d[p+3]=255;}
     ctx.putImageData(img,0,0);}
-  function h2(k){if(k<0||k>=SZ)return 0;const a=A[k];return a*.9+(.3*(ex(L[0][k]/Math.max(.02,a))*.3+ex(L[1][k]/Math.max(.02,a))*.59+ex(L[2][k]/Math.max(.02,a))*.11)/255)*a;}
+  function h2(k){if(k<0||k>=SZ)return 0;const a=A[k];return a*1.5+(.3*(ex(L[0][k]/Math.max(.02,a))*.3+ex(L[1][k]/Math.max(.02,a))*.59+ex(L[2][k]/Math.max(.02,a))*.11)/255)*a;}
   let seen=false;const loop=()=>{raf=requestAnimationFrame(loop);if(cv.isConnected)seen=true;else if(seen){cancelAnimationFrame(raf);return;}else return;if(moving>0)moving--;if(sndC&&moving===0)sndC.set(0);
     if(dirty){dirty=false;render();}};loop();
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*N,(e.clientY-r.top)/r.height*N,r.width/N];};
   const showSpat=(x,y,sc,dx,dy)=>{spat.style.opacity=1;const px=x*sc,py=y*sc;spat.style.transform='translate('+px+'px,'+py+'px) rotate('+(28+Math.max(-14,Math.min(14,dx*3)))+'deg)';};
   const hideSpat=()=>{spat.style.opacity=0;};
-  const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;stirAt(x,y,dx,dy);showSpat(x,y,sc,dx,dy);
+  let stain=null;const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;stirAt(x,y,dx,dy);showSpat(x,y,sc,dx,dy);
+    {const k=Math.round(y)*N+Math.round(x);if(k>=0&&k<SZ&&A[k]>.25){const t=[0,1,2].map(q=>ex(L[q][k]/A[k]));stain=stain?stain.map((v,i)=>v+(t[i]-v)*.2):t;spat.style.setProperty('--st',toHex(stain));}}
     const sp=Math.min(1,Math.hypot(dx,dy)/6);moving=6;if(!sndC)sndC=Snd.thick();if(sndC){sndC.set(sp);const n=performance.now();if(sp>.35&&n-sndT>(160+Math.random()*240)){sndT=n;Snd.glop(sp);}}
     o.moved&&o.moved();};
   cv.style.touchAction='none';
@@ -136,7 +139,6 @@ function splash(ctx,x,y,col,sc){
   const base=jitter(col,14),r=rnd(95,140)*sc;
   ctx.fillStyle=base;ctx.beginPath();const n=16,pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r*(i%2?rnd(.55,.85):rnd(.9,1.25));pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr]);}
   ctx.moveTo((pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2);for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2);}ctx.closePath();ctx.fill();
-  ctx.globalAlpha=.28;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x-r*.25,y-r*.3,r*.3,r*.16,-.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
   const nd=Math.floor(rnd(9,15));for(let i=0;i<nd;i++){const a=rnd(0,Math.PI*2),d=r*rnd(1.2,2.3),dr=rnd(6,20)*sc,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
     ctx.strokeStyle=base;ctx.lineWidth=dr*.9;ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7);ctx.lineTo(x+Math.cos(a)*d*.78,y+Math.sin(a)*d*.78);ctx.stroke();ctx.globalAlpha=1;
     ctx.fillStyle=base;ctx.beginPath();ctx.ellipse(px,py,dr*1.25,dr,a,0,Math.PI*2);ctx.fill();}
@@ -153,20 +155,30 @@ function view(){
   const sndBtn=()=>{const b=h('button',{class:'mx-ic','aria-label':'Sound'},Snd.on?'\u{1F50A}':'\u{1F507}');b.onclick=()=>{Snd.set(!Snd.on);b.textContent=Snd.on?'\u{1F50A}':'\u{1F507}';if(Snd.on)Snd.plop();};return b;};
   st.target=randomTarget();
 
+  /* which paints can make the chosen colour: its real ingredients, plus a few others to choose from */
+  function bestRecipe(hex){const ids=PAINTS.map(p=>p.id);let best=null,bs=-1;
+    const tryc=(pick)=>{const rec=(i,left,parts)=>{if(i===pick.length){if(left!==0)return;const sc=pct(mix(parts),hex);if(sc>bs){bs=sc;best=Object.assign({},parts);}return;}for(let n=1;n<=left-(pick.length-i-1);n++){parts[pick[i]]=n;rec(i+1,left-n,parts);}delete parts[pick[i]];};
+      for(let tot=pick.length;tot<=5;tot++)rec(0,tot,{});};
+    for(let a=0;a<10;a++){tryc([ids[a]]);for(let b=a+1;b<10;b++){tryc([ids[a],ids[b]]);for(let c=b+1;c<10;c++)tryc([ids[a],ids[b],ids[c]]);}}
+    return best||{};}
+  function setPal(){const t=st.target;const need=Object.keys(t.parts||bestRecipe(t.hex));const rest=PAINTS.map(p=>p.id).filter(i=>!need.includes(i)).sort(()=>Math.random()-.5);
+    const ids=need.concat(rest.slice(0,Math.max(0,5-need.length)));st.palIds=ids.sort(()=>Math.random()-.5);}
   /* ======================= page 1: mix ======================= */
   function mixPage(){
     page='mix';if(R){cancelAnimationFrame(raf);try{R.destroy();}catch(e){}R=null;}if(st.bowl){try{st.bowl.destroy();}catch(e){}}
+    if(!st.palIds)setPal();
     const cur=()=>mix(st.parts),tot=()=>Object.values(st.parts).reduce((a,b)=>a+b,0);
     const tgtSw=h('div',{class:'mx-sw big'}),tgtHex=h('b',null),mixSw=h('div',{class:'mx-sw big'}),mixHex=h('b',null),pctEl=h('div',{class:'mx-pct'}),msg=h('div',{class:'mx-msg'}),recipe=h('div',{class:'mx-recipe'}),B=PaintBowl(),bowl=B.el,prog=h('div',{class:'mx-prog'},h('i')),progT=h('small',{class:'mx-progt'}),tray=h('div',{class:'mx-tray'}),go2=h('button',{class:'btn coral block',onclick:()=>wallPage()},'Go to the wall \u2192');go2.style.opacity=1;
-    const grid=h('div',{class:'mx-grid'});const badges={};
-    PAINTS.forEach(p=>{const b=h('span',{class:'mx-bd'});badges[p.id]=b;const minus=h('i',{class:'mx-minus','aria-label':'Take one out',onclick:e=>{e.stopPropagation();if(st.parts[p.id]>0){st.parts[p.id]--;if(!st.parts[p.id])delete st.parts[p.id];st.done=false;rebuild();upd(false);}}},'\u2212');
-      const pb=h('button',{class:'mx-p',onclick:()=>{st.parts[p.id]=(st.parts[p.id]||0)+1;st.done=false;Snd.plop();setTimeout(()=>Snd.glop(.6),90);B.drop(p.hex);st.sd0=Math.max(18,B.blend().sd);upd(true);}},h('span',{class:'mx-dot'}),h('span',{class:'mx-nm'},p.name),b,minus);pb.style.setProperty('--c',p.hex);grid.append(pb);});
+    const grid=h('div',{class:'mx-grid'});let badges={};
+    function buildGrid(){badges={};grid.replaceChildren();const ids=st.showAll?PAINTS.map(p=>p.id):st.palIds;
+      ids.forEach(id=>{const p=P[id];const b=h('span',{class:'mx-bd'});badges[p.id]=b;const minus=h('i',{class:'mx-minus','aria-label':'Take one out',onclick:e=>{e.stopPropagation();if(st.parts[p.id]>0){st.parts[p.id]--;if(!st.parts[p.id])delete st.parts[p.id];st.done=false;rebuild();upd(false);}}},'\u2212');
+        const pb=h('button',{class:'mx-p',onclick:()=>{st.parts[p.id]=(st.parts[p.id]||0)+1;st.done=false;Snd.plop();setTimeout(()=>Snd.glop(.6),90);B.drop(p.hex);st.sd0=Math.max(18,B.blend().sd);upd(true);}},h('span',{class:'mx-dot'}),h('span',{class:'mx-nm'},p.name),b,minus);pb.style.setProperty('--c',p.hex);grid.append(pb);});}
     st.bowl=B;function rebuild(){B.clear();Object.keys(st.parts).forEach(k=>{for(let i=0;i<st.parts[k];i++)B.drop(P[k].hex);});st.sd0=Math.max(18,B.blend().sd);}
     let upT=0;B.onChange=()=>{if(!upT)upT=setTimeout(()=>{upT=0;if(alive&&page==='mix')upd(false);},120);};B.moved=B.onChange;
     function renderTray(){tray.replaceChildren(...st.mine.map((m,i)=>h('button',{class:'mx-chip',style:{background:m.hex},title:m.hex,onclick:()=>{}},h('small',null,m.pct+'%'))));tray.parentElement&&(tray.parentElement.style.display=st.mine.length?'':'none');}
     function addMine(c,p){if(!c)return;if(st.mine.some(m=>m.hex===c))return;st.mine.push({hex:c,pct:p});renderTray();}
     function upd(anim){
-      PAINTS.forEach(p=>{const n=st.parts[p.id]||0;badges[p.id].textContent=n?'\u00d7'+n:'';badges[p.id].parentElement.classList.toggle('on',!!n);});
+      Object.keys(badges).forEach(id=>{const n=st.parts[id]||0;badges[id].textContent=n?'\u00d7'+n:'';badges[id].parentElement.classList.toggle('on',!!n);});
       const c=cur(),pc=c?pct(c,st.target.hex):0;
       tgtSw.style.background=st.target.hex;tgtHex.textContent=st.target.hex.toUpperCase();
       mixSw.style.background=c||'#eee';mixHex.textContent=c?c.toUpperCase():'\u2014';
@@ -179,9 +191,9 @@ function view(){
       else if(c&&pc>=goal&&ready&&!st.done){st.done=true;sparkle(bowl);Snd.chime();msg.innerHTML='';msg.append(h('b',null,pc>=100?'Perfect match! ':'Great match! '),'This paint is saved. Mix more colours, or pick any colour you like and mix it, then take them to the wall.');addMine(c,pc);}
       else if(!st.done)msg.textContent=c?(pc>=80?'So close, keep adjusting.':'Keep mixing to match the colour.'):'Tap a paint to drop it in the bowl, then stir it with your finger.';
     }
-    function setTarget(t,own){st.target=t;st.own=own;st.parts={};st.done=false;B.clear();upd(false);}
+    function setTarget(t,own){st.target=t;st.own=own;st.parts={};st.done=false;st.showAll=false;B.clear();setPal();buildGrid();upd(false);}
     const newBtn=h('button',{class:'btn small',onclick:()=>{setTarget(randomTarget(),false);}},'New colour');
-    const picker=h('input',{type:'color',value:st.target.hex,class:'mx-pick',oninput:e=>{setTarget({hex:e.target.value,parts:null},true);}});
+    let pkT=0;const picker=h('input',{type:'color',value:st.target.hex,class:'mx-pick',oninput:e=>{const v=e.target.value;tgtSw.style.background=v;tgtHex.textContent=v.toUpperCase();clearTimeout(pkT);pkT=setTimeout(()=>setTarget({hex:v,parts:null},true),350);}});
     const own=h('label',{class:'btn small mx-own'},'Pick my own colour',picker);
     const clr=h('button',{class:'btn small ghost',onclick:()=>{st.parts={};st.done=false;B.clear();upd(false);}},'Empty bowl'),autoB=h('button',{class:'btn small',onclick:()=>{if(!B.has()){toast('Add some paint first');return;}Snd.glop(.5);B.auto(4800,()=>{upd(false);});}},'Auto mix');
     const addAny=h('button',{class:'btn small ghost',onclick:()=>{const c=cur();if(!c){toast('Add some paint first');return;}addMine(c,pct(c,st.target.hex));toast('Saved to your paints');}},'Keep this paint');
@@ -192,74 +204,88 @@ function view(){
           h('div',{class:'mx-row'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Your mix'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match'))),
           h('div',{class:'mx-btns'},newBtn,own)),
         h('div',{class:'mx-card mx-mid'},bowl,h('small',{class:'mx-stirhint'},'Drag your finger in the bowl to stir'),prog,progT,recipe,msg,h('div',{class:'mx-btns'},autoB,clr,addAny)),
-        h('div',{class:'mx-lab2'},'Pick paints to mix (tap again to add more)'),grid,
-        h('div',{class:'mx-card',style:{display:'none'}},h('div',{class:'mx-lab'},'My paints'),tray),
+        h('div',{class:'mx-lab2'},'Paints that can make this colour (tap again to add more)'),grid,h('button',{class:'btn small ghost mx-allb',onclick:function(){st.showAll=!st.showAll;this.textContent=st.showAll?'Show fewer paints':'Show all paints';buildGrid();upd(false);}},st.showAll?'Show fewer paints':'Show all paints'),
+        h('div',{class:'mx-card',style:{display:'none'}},h('div',{class:'mx-lab'},'Your mixed colours'),tray),
         h('div',{class:'mx-foot'},go2)));
-    renderTray();upd(false);
+    buildGrid();if(st.bowlState&&Object.keys(st.parts).length)B.import(st.bowlState);st.bowlState=null;renderTray();upd(false);
   }
 
   /* ======================= page 2: balloons at the spinning canvases ======================= */
   async function wallPage(){
-    if(st.bowl){try{st.bowl.destroy();}catch(e){}}
+    if(st.bowl){try{st.bowlState=st.bowl.export();st.bowl.destroy();}catch(e){}st.bowl=null;}
     if(R){cancelAnimationFrame(raf);try{R.destroy();}catch(e){}R=null;}st.mode='throw';st.sel=null;
     page='wall';const pal=()=>st.mine.length?st.mine:PAINTS.map(p=>({hex:p.hex,pct:0}));if(!st.cur||!pal().some(m=>m.hex===st.cur))st.cur=st.mine.length?pal()[pal().length-1].hex:pal()[0].hex;
-    const host=h('div',{class:'mx-host'}),tap=h('div',{class:'mx-tap'}),hint=h('div',{class:'mx-hint'},'Tap the wall to throw a balloon of paint at the canvas'),
-      chips=h('div',{class:'mx-chips'}),speedBtns={};
-    const mk=()=>{chips.replaceChildren(...pal().map(m=>h('button',{class:'mx-chip'+(m.hex===st.cur?' on':''),style:{background:m.hex},'aria-label':'Paint '+m.hex,onclick:()=>{st.cur=m.hex;mk();Snd.plop();}})));};mk();
+    const host=h('div',{class:'mx-host'}),hint=h('div',{class:'mx-hint'},'Tap the wall to throw a balloon of paint at the canvas'),chips=h('div',{class:'mx-chips'}),speedBtns={};
+    const mk=()=>{const mkc=(m,y)=>h('button',{class:'mx-chip'+(y?' mine':'')+(m.hex===st.cur?' on':''),style:{background:m.hex},'aria-label':(y?'Your colour ':'Paint ')+m.hex,onclick:()=>{st.cur=m.hex;mk();Snd.plop();}});
+      chips.replaceChildren(...(st.mine.length?[h('span',{class:'mx-cl'},'Your colours'),...st.mine.map(m=>mkc(m,1))]:[]),h('span',{class:'mx-cl'},'Basic'),...PAINTS.map(p=>mkc({hex:p.hex},0)));};mk();
     const seg=h('div',{class:'mx-seg'},...['slow','medium','fast'].map(k=>speedBtns[k]=h('button',{class:st.speed===k?'on':'',onclick:()=>{st.speed=k;Object.keys(speedBtns).forEach(x=>speedBtns[x].classList.toggle('on',x===k));}},k[0].toUpperCase()+k.slice(1))));
-    const run=h('button',{class:'btn small',onclick:()=>{st.running=!st.running;run.textContent=st.running?'Stop':'Start';}},st.running?'Stop':'Start');
-    const addC=h('button',{class:'btn small',onclick:()=>addCanvas(true)},'+ Canvas');
-    const panelBox=h('div',{class:'mx-panel'}),topBtn=h('button',{class:'btn small coral',onclick:()=>{if(st.mode==='throw')finish(setMode);else{const ok=saveWall();toast(ok?(Auth.user&&!Auth.guest?'Wall saved':'Saved on this phone. Log in to keep it for good'):'Could not save','');if(!(Auth.user&&!Auth.guest))loginNudge();}}},'Done');
+    const panelBox=h('div',{class:'mx-panel'});
+    const topBtn=h('button',{class:'rbtn dark',onclick:()=>{if(st.mode==='throw')finish(setMode);else{saveWall(true);toast(Auth.user&&!Auth.guest?'Wall saved':'Saved on this phone. Log in to keep it for good');if(!(Auth.user&&!Auth.guest))loginNudge();}}},'Done');
     function loginNudge(){try{if(typeof authSheet==='function')authSheet('signup','Log in or sign up to save your wall for good and make more walls');}catch(e){}}
-    function setMode(m){st.mode=m;tap.style.pointerEvents=m==='throw'?'':'none';if(m==='arrange'&&hint.parentNode)hint.remove();if(m==='throw')selectCan(null);topBtn.textContent=m==='throw'?'Done':'Save';st.running=st.running;renderPanel();R&&R.markDirty(false);}
+    const dk=(ic,l,fn)=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l));
+    const dockOf=(...b)=>h('div',{class:'mx-dockw'},h('div',{class:'bar'},...b));
+    function setMode(m){st.mode=m;if(R){R.edit=(m==='arrange');R.select(null);}
+      if(m==='arrange'){if(hint.parentNode)hint.remove();st.cans.forEach(c=>{c.spin.rotation.z=0;});st.omega=0;}
+      if(m==='throw')selectCan(null);topBtn.textContent=m==='throw'?'Done':'Save';renderPanel();R&&R.markDirty(false);}
     function selectCan(c){st.sel=c;st.cans.forEach(x=>{if(x.edge)x.edge.visible=x===c;});if(R)R.markDirty(false);renderPanel();}
-    const needSel=()=>{if(st.sel)return st.sel;if(st.cans.length===1)return st.cans[0];toast('Tap a canvas first');return null;};
-    const dlCanvas=()=>{const c=needSel();if(!c)return;c.cvs.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='openwalls-canvas-hd.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved to your phone');},'image/png');};
-    const rmCanvas=()=>{const c=needSel();if(!c)return;if(!confirm('Remove this canvas from the wall?'))return;R.scene.remove(c.g);st.cans=st.cans.filter(x=>x!==c);st.sel=null;R.markDirty(true);renderPanel();saveWall(true);};
-    const addItem=()=>{const list=OW.FURN.filter(d=>d.cat==='decor'||d.cat==='living');sheet('Add an item',(body,close)=>{body.append(h('div',{class:'mx-items'},...list.map(d=>h('button',{class:'btn',onclick:()=>{close();try{R.select(null);R.addFurniture(d.id);R.markDirty(true);saveWall(true);toast(d.name+' added. Drag it to place it');}catch(e){toast('Could not add that','err');}}},d.name))));});};
-    const shareWall=async()=>{try{R.select(null);st.cans.forEach(x=>{if(x.edge)x.edge.visible=false;});R.markDirty(true);const url=R.hiPhoto(1800);if(!url){toast('Could not make the picture','err');return;}const blob=await (await fetch(url)).blob();const file=new File([blob],'my-openwalls-wall.jpg',{type:'image/jpeg'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My OpenWalls wall',text:'My wall on OpenWalls'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    const dlCanvas=c=>{c.cvs.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='openwalls-canvas-hd.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved to your phone');},'image/png');};
+    const rmCanvas=c=>{if(!confirm('Remove this canvas from the wall?'))return;R.scene.remove(c.g);st.cans=st.cans.filter(x=>x!==c);st.sel=null;R.markDirty(true);renderPanel();saveSoon();};
+    const addItem=()=>{const list=OW.FURN.filter(d=>d.cat==='decor'||d.cat==='living');sheet('Add an item',(body,close)=>{body.append(h('div',{class:'mx-items'},...list.map(d=>h('button',{class:'btn',onclick:()=>{close();try{R.select(null);R.addFurniture(d.id);R.markDirty(true);saveSoon();toast(d.name+' added. Drag it to place it');}catch(e){toast('Could not add that','err');}}},d.name))));});};
+    const shareWall=async()=>{try{R.select(null);st.cans.forEach(x=>{if(x.edge)x.edge.visible=false;});R.markDirty(true);await new Promise(r=>setTimeout(r,60));const url=R.hiPhoto(1800);if(!url){toast('Could not make the picture','err');return;}const blob=await (await fetch(url)).blob();const file=new File([blob],'my-openwalls-wall.jpg',{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My OpenWalls wall',text:'My wall on OpenWalls'});if(st.sel)selectCan(st.sel);return;}catch(e){if(e&&e.name==='AbortError')return;}}
       const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='my-openwalls-wall.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Wall picture saved to your phone');}catch(e){toast('Could not share','err');}};
     function renderPanel(){
-      if(st.mode==='throw'){panelBox.replaceChildren(chips,seg,h('div',{class:'mx-btns'},run,addC,h('button',{class:'btn small ghost',onclick:()=>{saveWall(true);mixPage();}},'Mix more paint')),h('div',{class:'mx-btns'},h('button',{class:'btn small ghost',onclick:()=>setMode('arrange')},'Arrange wall')));return;}
+      if(st.mode==='throw'){panelBox.replaceChildren(chips,seg,dockOf(dk(st.running?'pause':'play',st.running?'Stop':'Start',()=>{st.running=!st.running;renderPanel();}),dk('plus','Canvas',()=>addCanvas(true)),dk('palette','Mix paint',()=>{saveWall(true);mixPage();}),dk('move','Arrange',()=>setMode('arrange'))));return;}
+      const c=st.sel;
+      if(c){const rot=h('input',{type:'range',class:'mx-rng',min:-180,max:180,value:Math.round((c.rot||0)*180/Math.PI),oninput:e=>{c.rot=e.target.value*Math.PI/180;c.g.rotation.z=c.rot;R.markDirty(false);},onchange:saveSoon}),
+        siz=h('input',{type:'range',class:'mx-rng',min:50,max:190,value:Math.round((c.sc||1)*100),oninput:e=>{c.sc=e.target.value/100;c.g.scale.set(c.sc,c.sc,1);const hs=SIDE*c.sc/2;c.g.position.x=Math.max(-W/2+hs+.03,Math.min(W/2-hs-.03,c.g.position.x));c.g.position.y=Math.max(hs+.12,Math.min(H-hs-.05,c.g.position.y));R.markDirty(false);},onchange:saveSoon});
+        panelBox.replaceChildren(h('div',{class:'mx-ec'},h('div',{class:'mx-ech'},h('b',null,'Canvas'),h('span',{class:'grow'}),
+          h('button',{class:'mx-eb','aria-label':'Move: drag the canvas on the wall',onclick:()=>toast('Drag the canvas on the wall to move it')},icon('move')),
+          h('button',{class:'mx-eb','aria-label':'Download in HD',onclick:()=>dlCanvas(c)},icon('download')),
+          h('button',{class:'mx-eb del','aria-label':'Delete canvas',onclick:()=>rmCanvas(c)},icon('trash')),
+          h('button',{class:'mx-eb','aria-label':'Close',onclick:()=>selectCan(null)},icon('close'))),
+          h('div',{class:'mx-erow'},h('label',null,'Rotate'),rot),h('div',{class:'mx-erow'},h('label',null,'Size'),siz)));return;}
       const signed=!!(Auth.user&&!Auth.guest),m=wallMeta();
       const walls=signed?h('div',{class:'mx-walls'},...m.list.map(w=>h('button',{class:'mx-wchip'+(w.id===st.wallId?' on':''),onclick:()=>{if(w.id===st.wallId)return;saveWall(true);m.cur=w.id;setMeta(m);wallPage();}},w.name)),h('button',{class:'mx-wchip add',onclick:()=>{saveWall(true);const id='w'+Date.now().toString(36);m.list.push({id,name:'Wall '+(m.list.length+1)});m.cur=id;setMeta(m);wallPage();}},'+ New wall')):
-        h('div',{class:'mx-login'},h('span',null,'Your wall is only kept on this phone. Log in to save it for good and make more walls.'),h('button',{class:'btn small coral',onclick:loginNudge},'Log in'));
-      panelBox.replaceChildren(h('div',{class:'mx-sel'},st.sel?'Canvas selected. Drag it to move it.':'Drag a canvas to move it, or drag items on the floor.'),
-        h('div',{class:'mx-btns'},h('button',{class:'btn small',onclick:dlCanvas},'Download HD'),h('button',{class:'btn small',onclick:addItem},'Add item'),h('button',{class:'btn small ghost',onclick:rmCanvas},'Remove canvas')),
-        h('div',{class:'mx-btns'},h('button',{class:'btn small',onclick:shareWall},'Share wall'),addC,h('button',{class:'btn small ghost',onclick:()=>setMode('throw')},'Throw more paint')),walls);}
+        h('div',{class:'mx-login'},h('span',null,'Log in to save your wall for good and make more walls. For now it stays on this phone.'),h('button',{class:'btn small coral',onclick:loginNudge},'Log in'));
+      panelBox.replaceChildren(h('div',{class:'mx-sel'},'Touch a canvas to edit, move, download or delete it.'),walls,dockOf(dk('sofa','Items',addItem),dk('sparkle','Throw paint',()=>setMode('throw'))));}
     root.replaceChildren(
-      h('div',{class:'mx-top over'},h('button',{class:'mx-ic','aria-label':'Back to mixing',onclick:()=>{saveWall(true);mixPage();}},icon('back')),h('b',null,'Your wall'),h('span',{class:'grow'}),sndBtn(),topBtn),
-      h('div',{class:'mx-stage'},host,tap,hint),
-      panelBox);renderPanel();
+      h('div',{class:'mx-top over'},h('button',{class:'rbtn','aria-label':'Back to mixing',onclick:()=>{saveWall(true);mixPage();}},icon('back')),h('b',null,'Your wall'),h('span',{class:'grow'}),h('button',{class:'rbtn','aria-label':'Share your wall',onclick:shareWall},icon('share')),sndBtn(),topBtn),
+      h('div',{class:'mx-stage'},host,hint),panelBox);renderPanel();
     if(!OWRoom.supported()){host.append(h('p',{class:'f-hint',style:{padding:'40px 20px',textAlign:'center'}},'The wall needs 3D graphics, which this phone is not giving the browser.'));return;}
-    const meta0=wallMeta();st.wallId=meta0.cur;let saved=null;try{saved=JSON.parse(localStorage.getItem(keyOf(st.wallId))||'null');if(!saved&&st.wallId==='w1')saved=JSON.parse(localStorage.getItem(SAVEKEY)||'null');}catch(e){}
-    const d=defaultRoom();const its=saved&&saved.items?saved.items.map(i=>Object.assign({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',y:0,rot:0,scale:1,color:null,z_index:0,props:{}},i)):d.items;
-    R=new OWRoom(host,{edit:true});R.load(d.room,its);try{await R.whenLoaded(8000);}catch(e){}if(!alive||page!=='wall')return;
-    const W=R.W,D=R.D,H=R.H,z0=-D/2;st.dims={W,D,H,z0};
-    /* the wall's own splash layer: paint flung off the canvases lands here and stays */
-    const wc=document.createElement('canvas');wc.width=2048;wc.height=Math.round(2048*H/W);const wx=wc.getContext('2d'),wt=new T.CanvasTexture(wc);wt.encoding=T.sRGBEncoding;
-    const wm=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:wt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));wm.position.set(0,H/2,z0+.004);R.scene.add(wm);
-    st.wall={cvs:wc,ctx:wx,tex:wt,mesh:wm,dirty:0,k:wc.width/W};
+    const meta0=wallMeta();st.wallId=meta0.cur;let src=null;try{src=await IDB.get(keyOf(st.wallId));}catch(e){}
+    if(!src){try{src=JSON.parse(localStorage.getItem(keyOf(st.wallId))||'null');if(!src&&st.wallId==='w1')src=JSON.parse(localStorage.getItem(SAVEKEY)||'null');}catch(e){}}
+    if(!alive||page!=='wall')return;
+    const d=defaultRoom();const its=src&&src.items?src.items.map(i=>Object.assign({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',y:0,rot:0,scale:1,color:null,z_index:0,props:{}},i)):d.items;
+    R=new OWRoom(host,{edit:false});R.load(d.room,its);try{await R.whenLoaded(8000);}catch(e){}if(!alive||page!=='wall')return;
+    const W=R.W,D=R.D,H=R.H,z0=-D/2,WW=W+3,HH=H+1.8;st.dims={W,D,H,z0};
+    /* the wall's own splash layer: paint flung off the canvases lands here and stays (it covers the whole visible wall) */
+    const wc=document.createElement('canvas');wc.width=1792;wc.height=Math.round(1792*HH/WW);const wx=wc.getContext('2d'),wt=new T.CanvasTexture(wc);wt.encoding=T.sRGBEncoding;
+    const wm=new T.Mesh(new T.PlaneGeometry(WW,HH),new T.MeshBasicMaterial({map:wt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));wm.position.set(0,HH/2,z0+.004);R.scene.add(wm);
+    st.wall={cvs:wc,ctx:wx,tex:wt,mesh:wm,dirty:0,k:wc.width/WW,WW,HH};
     st.cans=[];st.omega=SPEEDS.medium;st.mode='throw';st.sel=null;
-    const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
-    if(saved&&saved.cans&&saved.cans.length){for(const c of saved.cans){const cv=addCanvas(false,c.x!=null?{x:c.x,y:c.y}:{x:SLOTS[c.slot||0],y:CY});if(cv&&c.img){const im=await loadImg(c.img);if(im){cv.ctx.drawImage(im,0,0,TS,TS);cv.tex.needsUpdate=true;}}}
-      if(saved.wall){const im=await loadImg(saved.wall);if(im){wx.drawImage(im,0,0,wc.width,wc.height);wt.needsUpdate=true;}}}
+    const loadImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u;});
+    const draw=async(ctx,o,w,hh)=>{if(!o)return false;let im=null;if(typeof Blob!=='undefined'&&o instanceof Blob){try{im=await createImageBitmap(o);}catch(e){}}else im=await loadImg(o);if(im){ctx.drawImage(im,0,0,w,hh);return true;}return false;};
+    if(src&&src.cans&&src.cans.length){for(const c of src.cans){const cv=addCanvas(false,c.x!=null?{x:c.x,y:c.y,s:c.s,r:c.r}:{x:SLOTS[c.slot||0],y:CY});if(cv){if(await draw(cv.ctx,c.blob||c.img,TS,TS))cv.tex.needsUpdate=true;}}
+      if(src.wall&&await draw(wx,src.wall,wc.width,wc.height))wt.needsUpdate=true;}
     else addCanvas(false);
     renderPanel();
     if(!alive||page!=='wall')return;
     R.markDirty(true);
     let last=performance.now(),acc=0;
     const tick=now=>{if(!alive||page!=='wall'||!R)return;raf=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
-      const target=(st.running&&st.mode==='throw')?SPEEDS[st.speed]:0;st.omega+=(target-st.omega)*Math.min(1,dt*3.2);
-      st.cans.forEach(c=>{c.spin.rotation.z+=st.omega*dt;c.wet=Math.max(0,c.wet-dt*.35);
+      const target=(st.running&&st.mode==='throw')?SPEEDS[st.speed]:0;st.omega+=(target-st.omega)*Math.min(1,dt*3.2);const moving=Math.abs(st.omega)>.02;
+      if(moving)st.cans.forEach(c=>{c.spin.rotation.z+=st.omega*dt;c.wet=Math.max(0,c.wet-dt*.35);
         if(c.wet>.05&&Math.abs(st.omega)>.2){acc+=dt*c.wet*Math.abs(st.omega)*5;while(acc>1){acc-=1;fling(c,1);}}});
-      if(st.wall.dirty&&now-(st.wall.t||0)>110){st.wall.tex.needsUpdate=true;st.wall.dirty=0;st.wall.t=now;}
-      balloons.forEach(b=>b.step(dt));R.markDirty(false);};
+      let upd=moving;if(st.wall.dirty&&now-(st.wall.t||0)>110){st.wall.tex.needsUpdate=true;st.wall.dirty=0;st.wall.t=now;upd=true;}
+      if(balloons.length){balloons.forEach(b=>b.step(dt));upd=true;}
+      if(upd)R.markDirty(false);};
     raf=requestAnimationFrame(tick);
-    tap.addEventListener('pointerdown',e=>{tap._d={x:e.clientX,y:e.clientY,t:performance.now()};});
-    tap.addEventListener('pointerup',e=>{const d0=tap._d;tap._d=null;if(!d0)return;if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>14)return;throwAt(e.clientX,e.clientY);});
-    tap.addEventListener('contextmenu',e=>e.preventDefault());
+    /* a quick tap throws a balloon; dragging and pinching still move the camera */
+    {let pts=0,d0=null;
+      host.addEventListener('pointerdown',e=>{pts++;if(st.mode!=='throw')return;d0=pts===1?{x:e.clientX,y:e.clientY,t:performance.now()}:null;},true);
+      host.addEventListener('pointerup',e=>{pts=Math.max(0,pts-1);const d=d0;d0=null;if(st.mode!=='throw'||!d)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||performance.now()-d.t>500)return;throwAt(e.clientX,e.clientY);},true);
+      host.addEventListener('pointercancel',()=>{pts=Math.max(0,pts-1);d0=null;},true);host.addEventListener('contextmenu',e=>e.preventDefault());}
     /* arrange mode: drag a canvas anywhere on the wall */
     {const ndcOf=e=>{const r=host.getBoundingClientRect();return new T.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);};
       host.addEventListener('pointerdown',e=>{if(st.mode!=='arrange'||!R)return;const ray=new T.Raycaster();ray.setFromCamera(ndcOf(e),R.cam);const hits=ray.intersectObjects(st.cans.map(c=>c.spin),false);
@@ -279,20 +305,20 @@ function view(){
       const tex=new T.CanvasTexture(cvs);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
       const side=new T.MeshStandardMaterial({color:'#e9e3d6',roughness:.9}),face=new T.MeshStandardMaterial({map:tex,roughness:.85});
       const spin=new T.Mesh(new T.BoxGeometry(SIDE,SIDE,.05),[side,side,side,side,face,side]);
-      const gp=new T.Group();gp.position.set(pos.x,pos.y,z0+.03);gp.add(spin);R.scene.add(gp);
+      const gp=new T.Group();gp.position.set(pos.x,pos.y,z0+.03);gp.rotation.z=pos.r||0;gp.scale.set(pos.s||1,pos.s||1,1);gp.add(spin);R.scene.add(gp);
       const edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(SIDE*1.02,SIDE*1.02,.06)),new T.LineBasicMaterial({color:'#ff5a3c'}));edge.visible=false;spin.add(edge);
-      const c={g:gp,spin,tex,cvs,ctx,wet:0,col:'#888',edge};st.cans.push(c);R.markDirty(true);return c;}
+      const c={g:gp,spin,tex,cvs,ctx,wet:0,col:'#888',edge,sc:pos.s||1,rot:pos.r||0};st.cans.push(c);R.markDirty(true);return c;}
     /* ------- paint flung off a spinning canvas onto the wall ------- */
-    function fling(c,n){const k=st.wall.k,ctx=st.wall.ctx,cx=(c.g.position.x+W/2)*k,cy=(H-c.g.position.y)*k,half=SIDE/2*k,dir=st.omega>=0?1:-1;
+    function fling(c,n){const k=st.wall.k,ctx=st.wall.ctx,cx=(c.g.position.x+WW/2)*k,cy=(HH-c.g.position.y)*k,half=SIDE/2*k*(c.sc||1),dir=st.omega>=0?1:-1;
       for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sx=cx+Math.cos(a)*half*rnd(.9,1.35),sy=cy+Math.sin(a)*half*rnd(.9,1.35),fa=a+dir*rnd(.4,1.1),len=half*rnd(.08,.6),ex=sx+Math.cos(fa)*len,ey=sy+Math.sin(fa)*len,r=rnd(2.5,9);
         ctx.fillStyle=jitter(c.col,16);ctx.strokeStyle=ctx.fillStyle;ctx.globalAlpha=.85;ctx.lineWidth=r*.9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();ctx.globalAlpha=.95;ctx.beginPath();ctx.ellipse(ex,ey,r*1.3,r,fa,0,Math.PI*2);ctx.fill();}
       ctx.globalAlpha=1;st.wall.dirty=1;}
     /* ------- balloons ------- */
     const balloons=[];
     function throwAt(cx,cy){
-      if(!st.cur)return;const rect=tap.getBoundingClientRect();const ndc=new T.Vector2((cx-rect.left)/rect.width*2-1,-((cy-rect.top)/rect.height)*2+1);
+      if(!st.cur)return;const rect=host.getBoundingClientRect();const ndc=new T.Vector2((cx-rect.left)/rect.width*2-1,-((cy-rect.top)/rect.height)*2+1);
       const ray=new T.Raycaster();ray.setFromCamera(ndc,R.cam);const pl=new T.Plane(new T.Vector3(0,0,1),-(z0+.06)),end=new T.Vector3();if(!ray.ray.intersectPlane(pl,end))return;
-      end.x=Math.max(-W/2+.1,Math.min(W/2-.1,end.x));end.y=Math.max(.1,Math.min(H-.1,end.y));
+      end.x=Math.max(-WW/2+.1,Math.min(WW/2-.1,end.x));end.y=Math.max(.1,Math.min(HH-.1,end.y));
       const col=st.cur;Snd.whoosh();if(hint.parentNode){hint.remove();}
       const start=R.cam.localToWorld(new T.Vector3((Math.random()-.5)*.3,-.34,-.9));
       const geo=new T.SphereGeometry(.13,22,16),mat=new T.MeshStandardMaterial({color:col,roughness:.18,metalness:0,emissive:col,emissiveIntensity:.18});
@@ -305,7 +331,7 @@ function view(){
       Snd.pop();burst(p,col);
       let hit=null;st.cans.forEach(c=>{c.g.updateMatrixWorld(true);const l=c.spin.worldToLocal(p.clone());if(Math.abs(l.x)<=SIDE/2&&Math.abs(l.y)<=SIDE/2)hit={c,l};});
       if(hit){const px=(hit.l.x/SIDE+.5)*TS,py=(.5-hit.l.y/SIDE)*TS;splash(hit.c.ctx,px,py,col,TS/1024);hit.c.tex.needsUpdate=true;hit.c.wet=1;hit.c.col=col;fling(hit.c,12);}
-      else{const k=st.wall.k;splash(st.wall.ctx,(p.x+W/2)*k,(H-p.y)*k,col,.62);st.wall.dirty=1;}
+      else{const k=st.wall.k;splash(st.wall.ctx,(p.x+WW/2)*k,(HH-p.y)*k,col,.62*TS/1024);st.wall.dirty=1;}
       R.markDirty(false);}
     function burst(p,col){const n=16,ps=[];const geo=new T.SphereGeometry(.018,6,5);
       for(let i=0;i<n;i++){const mm=new T.Mesh(geo,new T.MeshBasicMaterial({color:jitter(col,18),transparent:true}));mm.position.copy(p);const a=Math.random()*Math.PI*2,s=rnd(.6,1.7);ps.push({m:mm,v:new T.Vector3(Math.cos(a)*s,Math.abs(Math.sin(a))*s*.8+.3,rnd(.1,.9)),life:rnd(.35,.65)});R.scene.add(mm);}
@@ -319,10 +345,19 @@ function view(){
   const keyOf=id=>SAVEKEY+':'+uidOf()+':'+id;
   function wallMeta(){try{const m=JSON.parse(localStorage.getItem('ow_mixwalls:'+uidOf())||'null');if(m&&m.list&&m.list.length)return m;}catch(e){}return{cur:'w1',list:[{id:'w1',name:'Wall 1'}]};}
   function setMeta(m){try{localStorage.setItem('ow_mixwalls:'+uidOf(),JSON.stringify(m));}catch(e){}}
-  function saveWall(quiet){
+  const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('owmix',1);r.onupgradeneeded=()=>r.result.createObjectStore('w');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});},
+    async get(k){const db=this.db||(this.db=await this.open());if(!db)return null;return new Promise(res=>{try{const q=db.transaction('w').objectStore('w').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}catch(e){res(null);}});},
+    async set(k,v){const db=this.db||(this.db=await this.open());if(!db)return false;return new Promise(res=>{try{const t=db.transaction('w','readwrite');t.objectStore('w').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false);}catch(e){res(false);}});}};
+  let saveT=0;
+  function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>saveWall(true),900);}
+  /* saving happens in the background (the pictures are encoded off the main thread), so nothing waits for it */
+  async function saveWall(quiet){
     if(!st.wall||!st.cans.length||!R)return false;
-    try{const small=(cv,w,hh)=>{const o=document.createElement('canvas');o.width=w;o.height=hh;o.getContext('2d').drawImage(cv,0,0,w,hh);return o.toDataURL('image/webp',.85);};
-      localStorage.setItem(keyOf(st.wallId||'w1'),JSON.stringify({cans:st.cans.map(c=>({x:c.g.position.x,y:c.g.position.y,img:small(c.cvs,1024,1024)})),wall:small(st.wall.cvs,1536,Math.round(1536*st.wall.cvs.height/st.wall.cvs.width)),items:R.items.map(i=>({type:i.type,x:i.x,z:i.z,rot:i.rot,scale:i.scale,color:i.color}))}));return true;}catch(e){if(!quiet)toast('Could not save the wall on this phone','err');return false;}}
+    clearTimeout(saveT);
+    const blob=(cv,w,hh)=>new Promise(r=>{let src=cv;if(w&&(cv.width!==w)){src=document.createElement('canvas');src.width=w;src.height=hh;src.getContext('2d').drawImage(cv,0,0,w,hh);}try{src.toBlob(r,'image/webp',.88);}catch(e){r(null);}});
+    const key=keyOf(st.wallId||'w1'),items=R.items.map(i=>({type:i.type,x:i.x,z:i.z,rot:i.rot,scale:i.scale,color:i.color})),pos=st.cans.map(c=>({x:c.g.position.x,y:c.g.position.y,s:c.sc||1,r:c.rot||0}));
+    const cp=st.cans.map(c=>blob(c.cvs)),wp=blob(st.wall.cvs);
+    try{const cb=await Promise.all(cp),wb=await wp;const ok=await IDB.set(key,{cans:pos.map((p,i)=>Object.assign(p,{blob:cb[i]})),wall:wb,items});if(!ok&&!quiet)toast('Could not save the wall on this phone','err');return ok;}catch(e){if(!quiet)toast('Could not save the wall on this phone','err');return false;}}
   function finish(next){
     const ov=h('div',{class:'dlg-ov'});const close=()=>ov.remove();
     const guest=!Auth.user||Auth.guest;
