@@ -275,16 +275,8 @@ async function room(id){
         const press=lab=>{const b=[...PT.hud.querySelectorAll('button')].find(x=>x.textContent.trim()===lab);if(b)b.click();};
         const item=(lab,txt)=>h('div',{class:'sps-item'},h('button',{class:'sps-btn',onclick:()=>press(lab)},lab),h('p',null,txt));
         PT.hud.style.display='none';
-        {let n=0;const tryOpen=()=>{if(dead||gone||++n>12)return;try{if(PT.open())return;}catch(e){}setTimeout(tryOpen,400);};setTimeout(tryOpen,100);}
-        v.appendChild(h('div',{class:'sp-solo-page'},
-          h('button',{class:'sps-back',onclick:()=>go(Auth.guest?'#/':'#/me')},'\u2190 Back'),
-          h('h1',null,'Paint solo'),
-          h('p',{class:'sps-lead'},'Paint at your own pace. Your painting saves as you go, so you can come back and continue any time.'),
-          PT.hud,
-          item('Canvas','Opens your drawing board. Pick a brush and colour, paint, then save it to My artworks and hang it on your wall.'),
-          item('Reference','Shows the picture you are copying from, like a flower or a face. It stays beside your canvas while you paint.'),
-          item('Studio','Pick an artwork to paint from. It shows on your canvas as a guide.'),
-          item('Gallery','See your painting as a picture. Save it to My artworks or download it.')));
+        {let n=0;const tryOpen=()=>{if(dead||gone)return;if(++n>25){v.appendChild(h('div',{class:'sp-solo-page'},h('button',{class:'sps-back',onclick:()=>go(Auth.guest?'#/':'#/me')},'\u2190 Back'),h('h1',null,'Paint solo'),h('button',{class:'sps-btn',onclick:()=>{try{PT.open();}catch(e){}}},'Open canvas')));return;}try{if(PT.open())return;}catch(e){}setTimeout(tryOpen,300);};setTimeout(tryOpen,100);}
+        v.appendChild(PT.hud);
       }catch(e){console.error(e);}
       return;
     }
