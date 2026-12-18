@@ -90,8 +90,9 @@ const OWDuo=(()=>{
       const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);fb.classList.toggle('on',fillM);plus.classList.toggle('on',!COLORS.concat(MORE).includes(color)&&!erase);};build();
       const doneBtn=h('button',{class:'dw-done'},'Done');
       const prompt=h('h2',{class:'dw-pr'},tp(s.prompt));const lb=langBtn(()=>{prompt.textContent=tp(s.prompt);lb.textContent='\u{1F310} '+OWPromptLang.names[LANG];});
-      const mate=h('div',{class:'dw-who'},h('span',null,fl(s.my_cc)),h('em',null,left?'Draw here. It joins theirs on the right into one picture':'Draw here. It joins theirs on the left into one picture'),h('span',null,fl(s.their_cc)));
-      const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv));
+      const lcc=left?s.my_cc:s.their_cc,rcc=left?s.their_cc:s.my_cc;
+      const mate=h('div',{class:'dw-lr'},h('span',{class:left?'me':''},fl(lcc),h('b',null,'Left'),left?h('i',null,'you'):null),h('em',null,'\u00B7'),h('span',{class:left?'':'me'},fl(rcc),h('b',null,'Right'),left?null:h('i',null,'you')));
+      const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv,h('div',{class:'dw-join '+(left?'r':'l')},h('span',null,left?'Meets here \u2192':'\u2190 Meets here'))));
       const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'));
       const tools=h('div',{class:'dw-tools'},swRow,h('div',{class:'dw-row'},sizes,fb,er,un,rd,tr),h('div',{class:'dw-row'},doneBtn));
       show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt),lb),mate,h('div',{class:'dw-sw'},stage,cover),tools));
