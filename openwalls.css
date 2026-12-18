@@ -1608,3 +1608,7 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .mx-spat2::before{background:linear-gradient(0deg,var(--st,transparent) 0,transparent 26%),linear-gradient(90deg,#8a5a34,#c89560 50%,#7a4c2a)!important}
 .mx-spat2::after{background:linear-gradient(0deg,var(--st,transparent) 10%,transparent 85%),linear-gradient(90deg,#c9ccd2,#f4f5f7 50%,#a8acb4)!important}
 .mx-hint{pointer-events:none}
+
+.dw-lr{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px 2px 8px;font-size:20px}.dw-lr span{display:inline-flex;align-items:center;gap:6px;opacity:.55}.dw-lr span.me{opacity:1}.dw-lr b{font:700 14px system-ui}.dw-lr i{font:700 10px system-ui;font-style:normal;background:var(--ink);color:#fff;border-radius:99px;padding:2px 7px}.dw-lr em{font-style:normal;opacity:.4}
+.dw-cvw{position:relative}.dw-join{position:absolute;top:0;bottom:0;width:0;pointer-events:none}.dw-join.l{left:0;border-left:3px dashed var(--ink)}.dw-join.r{right:0;border-right:3px dashed var(--ink)}
+.dw-join span{position:absolute;top:10px;white-space:nowrap;font:700 12px system-ui;background:rgba(240,232,220,.95);color:var(--ink2);border-radius:99px;padding:6px 11px}.dw-join.l span{left:10px}.dw-join.r span{right:10px}
