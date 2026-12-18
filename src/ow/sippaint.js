@@ -1283,7 +1283,7 @@ function attach(R,ctx){
     ov=h('div',{class:'pt-ov'},
       h('div',{class:'pt-top'},h('button',{class:'pt-done',onclick:()=>{close();if(ctx.solo&&ctx.exit)ctx.exit();}},'Done'),h('b',null,'My canvas'),h('span',{class:'pt-topr'},h('button',{class:'pt-ref',onclick:()=>{zp.hidden=!zp.hidden;}},'Zoom'),h('button',{class:'pt-ref',onclick:showRef},'Reference'))),zp,
       banner,frame,mini,
-      h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw,ctx.solo?h('div',{class:'pt-sg'},h('div',null,h('button',{class:'pt-b',onclick:()=>studio()},'Studio'),h('small',null,'Open to pick a reference to paint or change one')),h('div',null,h('button',{class:'pt-b',onclick:galleryModal},'Gallery'),h('small',null,'Open to see your painting progress'))):null));
+      h('div',{class:'pt-dock'},tools,h('div',{class:'pt-sz'},h('span',null,'Size'),size_),sw,ctx.solo?h('div',{class:'pt-sg'},h('div',null,h('button',{class:'pt-b',onclick:()=>studio()},'Studio'),h('small',null,'Open to pick a reference to paint or change one')),h('div',null,h('button',{class:'pt-b',onclick:galleryModal},'Gallery'),h('small',null,'Open to see your painting progress')),h('div',null,h('button',{class:'pt-b',onclick:()=>OWGal.open({kind:'paint',post:{kind:'paint',getBlob:()=>new Promise(r=>mine.hires(2).toBlob(r,'image/jpeg',.9))}})},'Community'),h('small',null,'Open to see everyone\u2019s art or add yours'))):null));
     document.body.appendChild(ov);R.setPaused&&R.setPaused(true);ro&&ro.observe(frame);fit();paintTools();paintSw();paintState();paintBan();drawMini();drawGuide();
     ov._upd=()=>{paintBan();drawMini();drawGuide();if((sp.ref||'')!==palRef)paintSw();};
   }
