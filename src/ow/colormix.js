@@ -260,6 +260,9 @@ function view(){
     const shareWall=async()=>{try{R.select(null);st.cans.forEach(x=>{if(x.edge)x.edge.visible=false;});R.markDirty(true);await new Promise(r=>setTimeout(r,60));const url=R.hiPhoto(1800);if(!url){toast('Could not make the picture','err');return;}const blob=await (await fetch(url)).blob();const file=new File([blob],'my-openwalls-wall.jpg',{type:'image/jpeg'});
       if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My OpenWalls wall',text:'My wall on OpenWalls'});if(st.sel)selectCan(st.sel);return;}catch(e){if(e&&e.name==='AbortError')return;}}
       const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='my-openwalls-wall.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Wall picture saved to your phone');}catch(e){toast('Could not share','err');}};
+    const wallBlob=async()=>{R.select(null);st.cans.forEach(x=>{if(x.edge)x.edge.visible=false;});R.markDirty(true);await new Promise(r=>setTimeout(r,60));const url=R.hiPhoto(1400);if(!url)throw 0;return await (await fetch(url)).blob();};
+    const shareMenu=()=>sheet('Your wall',(body,close)=>{const row=(ic,t,fn)=>h('button',{class:'cr-row',onclick:()=>{close();setTimeout(fn,150);}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t)));
+      body.append(h('div',{class:'cr-list'},row('share','Share the picture',shareWall),row('frame','Add to the OpenWalls gallery',()=>OWGal.post({kind:'splash',getBlob:wallBlob})),row('palette','Open the gallery',()=>OWGal.open({kind:'splash',post:{kind:'splash',getBlob:wallBlob}}))));});
     function renderPanel(){
       if(st.mode==='throw'){panelBox.replaceChildren(chips,seg,dockOf(dk(st.running?'pause':'play',st.running?'Stop':'Start',()=>{st.running=!st.running;renderPanel();}),dk('plus','Canvas',()=>addCanvas(true)),dk('palette','Mix paint',()=>{saveWall(true);mixPage();}),dk('move','Arrange',()=>setMode('arrange'))));return;}
       const c=st.sel;
@@ -276,7 +279,7 @@ function view(){
         h('div',{class:'mx-login'},h('span',null,'Log in to save your wall for good and make more walls. For now it stays on this phone.'),h('button',{class:'btn small coral',onclick:loginNudge},'Log in'));
       panelBox.replaceChildren(h('div',{class:'mx-sel'},'Touch a canvas to edit, move, download or delete it.'),walls,dockOf(dk('sofa','Items',addItem),dk('sparkle','Throw paint',()=>setMode('throw'))));}
     root.replaceChildren(
-      h('div',{class:'mx-top over'},h('button',{class:'rbtn','aria-label':'Back to mixing',onclick:()=>{saveWall(true);mixPage();}},icon('back')),h('b',null,'Your wall'),h('span',{class:'grow'}),h('button',{class:'rbtn','aria-label':'Share your wall',onclick:shareWall},icon('share')),sndBtn(),topBtn),
+      h('div',{class:'mx-top over'},h('button',{class:'rbtn','aria-label':'Back to mixing',onclick:()=>{saveWall(true);mixPage();}},icon('back')),h('b',null,'Your wall'),h('span',{class:'grow'}),h('button',{class:'rbtn','aria-label':'Share your wall',onclick:shareMenu},icon('share')),sndBtn(),topBtn),
       h('div',{class:'mx-stage'},host),panelBox);renderPanel();
     if(!OWRoom.supported()){host.append(h('p',{class:'f-hint',style:{padding:'40px 20px',textAlign:'center'}},'The wall needs 3D graphics, which this phone is not giving the browser.'));return;}
     const meta0=wallMeta();st.wallId=meta0.cur;let src=null;try{src=await IDB.get(keyOf(st.wallId));}catch(e){}

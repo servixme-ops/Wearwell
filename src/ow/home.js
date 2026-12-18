@@ -62,6 +62,7 @@ const OWHome=(()=>{
         h('small',null,'No sign-up \u00b7 Instant'),metLink()),
       sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. No sign-up needed. Create an account only when you want to hang a painting on your wall.'),
         h('button',{class:'lp-pill dark',onclick:solo},'Paint solo')),
+      (()=>{const box=h('div',{class:'og-fbox'}),s2=sec('lp-alt og-lp',h('h2',null,'OpenWalls Gallery'),h('p',{class:'lp-lead'},'Everyone\u2019s creativity in one place. Drawings, paintings and paint splashes, with the most loved ones featured here.'),box,h('button',{class:'lp-pill dark',onclick:()=>go('#/gallery')},'Open the gallery'));try{OWGal.featured(box);}catch(e){}return s2;})(),
       sec('lp-alt',h('h2',null,'Hang it on your wall'),h('p',{class:'lp-lead'},'Keep your favourite paintings on a wall that is yours, and share the link with anyone.'),
         wallArt()),
       sec('',h('div',{id:'lp-how'}),h('h2',null,'How OpenWalls works'),h('div',{class:'lp-steps'},
