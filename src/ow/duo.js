@@ -47,11 +47,12 @@ const OWDuo=(()=>{
       const loadOn=async()=>{if(!alive||!onl.isConnected)return;try{const n=await rpc('dw_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';soloB.style.display=(+n||0)<=1?'':'none';hint.style.display=(+n||0)>1?'':'none';}catch(e){}};const onT=setInterval(()=>{if(!alive||!onl.isConnected){clearInterval(onT);return;}loadOn();},6000);
       show(h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,hint,soloB,h('button',{class:'dw-ghost',onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}leave();}},'Cancel')));loadOn();
       stop();
-      const tick=async()=>{if(!alive)return;
+      const tick=async()=>{if(!alive||document.hidden)return;
         try{const r=await rpc('dw_find',{p_cc:c||''});
           if(r.status==='match'){stop();clearInterval(rot);begin(r.id);return;}
           if(Date.now()-t0>60000){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'No one is around right now'),h('p',null,'No one is around to draw with right now. Paint on your own while you wait, or try again in a moment.'),h('button',{class:'dw-go',onclick:()=>{go('#/solo');}},'Paint solo instead'),h('button',{class:'dw-ghost',onclick:find},'Try again'),h('button',{class:'dw-ghost',onclick:leave},'Back')));try{rpc('dw_cancel');}catch(e){}}
         }catch(e){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'Something went wrong'),h('p',null,friendlyError(e)),h('button',{class:'dw-go',onclick:find},'Try again')));}};
+      const ph=()=>{try{rpc('dw_cancel');}catch(e){}};window.addEventListener('pagehide',ph);const prevS=stop;
       tick();timer=setInterval(tick,1500);
     }
 
@@ -80,12 +81,12 @@ const OWDuo=(()=>{
       const custom=h('input',{type:'color',value:'#ff5a3c','aria-label':'Pick your own colour',oninput:e=>{pick(e.target.value);}});
       const plus=h('label',{class:'dw-c dw-plus','aria-label':'More colours'},'+',custom);
       const build=()=>{sw.length=0;swRow.replaceChildren(plus);COLORS.concat(MORE).forEach(c=>{const b=h('button',{class:'dw-c',style:{background:c},'aria-label':'Colour',onclick:()=>pick(c)});b._c=c;sw.push(b);swRow.append(b);});sync();};
-      const sizes=[['s',.012],['m',.022],['l',.04]].map(([k,z])=>h('button',{class:'dw-s '+k,'aria-label':'Brush size',onclick:()=>{size=z;sync();}},h('i')));
+      const sizes=[['s',.012],['m',.022],['l',.04]].map(([k,z])=>h('button',{class:'dw-s '+k,'aria-label':'Brush size',onclick:()=>{size=z;fillM=false;erase=false;sync();}},h('i')));
       const er=h('button',{class:'dw-s er','aria-label':'Eraser',onclick:()=>{erase=!erase;fillM=false;sync();}},'\u232B');
       const fb=h('button',{class:'dw-s','aria-label':'Fill the whole canvas',onclick:()=>{fillM=!fillM;erase=false;sync();}},'\u{1FAA3}');
       const un=h('button',{class:'dw-s','aria-label':'Undo',onclick:()=>{if(done||!strokes.length)return;redo.push(strokes.pop());redraw();}},'\u21B6');
       const rd=h('button',{class:'dw-s','aria-label':'Redo',onclick:()=>{if(done||!redo.length)return;strokes.push(redo.pop());redraw();}},'\u21B7');
-      const tr=h('button',{class:'dw-s','aria-label':'Clear everything',onclick:()=>{if(done||!strokes.length)return;if(!confirm('Delete everything you drew?'))return;strokes.length=0;redo.length=0;cur=null;redraw();}},'\u{1F5D1}');
+      const tr=h('button',{class:'dw-s','aria-label':'Clear everything',onclick:()=>{if(done||!strokes.length)return;if(!confirm('Delete everything you drew?'))return;fillM=false;strokes.length=0;redo.length=0;cur=null;redraw();}},'\u{1F5D1}');
       const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);fb.classList.toggle('on',fillM);plus.classList.toggle('on',!COLORS.concat(MORE).includes(color)&&!erase);};build();
       const doneBtn=h('button',{class:'dw-done'},'Done');
       const prompt=h('h2',{class:'dw-pr'},tp(s.prompt));const lb=langBtn(()=>{prompt.textContent=tp(s.prompt);lb.textContent='\u{1F310} '+OWPromptLang.names[LANG];});
