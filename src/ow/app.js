@@ -442,7 +442,7 @@ async function meView(){
       h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
       h('button',{onclick:()=>soloList()},icon('palette'),h('span',{class:'grow'},'My solo paintings')),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
-      (window.OWMix&&OWMix.allowed())?h('button',{onclick:()=>go('#/mix')},icon('lock'),h('span',{class:'grow'},'Colour mixing (testing)')):null,
+      (window.OWMix&&OWMix.allowed())?h('button',{onclick:()=>go('#/mix')},icon('lock'),h('span',{class:'grow'},'Colour mixing (testing)')):null,(window.OWMix&&OWMix.allowed())?h('button',{onclick:()=>{try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}go('#/mix');}},icon('lock'),h('span',{class:'grow'},'Spinning canvas wall (testing)')):null,
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
