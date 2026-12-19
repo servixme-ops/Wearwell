@@ -43,6 +43,10 @@ Snd.thick=function(){const c=this.c();if(!c)return null;const n=c.sampleRate*2,b
   lfo.frequency.value=3.2;lg.gain.value=60;lfo.connect(lg);lg.connect(f.frequency);s.connect(f);f.connect(g);g.connect(c.destination);s.start();lfo.start();
   return{set(v){const t=c.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(v*.9,t,.05);f.frequency.setTargetAtTime(150+v*260,t,.08);},stop(){try{const t=c.currentTime;g.gain.setTargetAtTime(0,t,.05);s.stop(t+.3);lfo.stop(t+.3);}catch(e){}}};};
 Snd.glop=function(v){const c=this.c();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';const f0=160+Math.random()*140;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.45,t+.12);o.connect(g);g.connect(c.destination);this.env(c,g,t,.01,.12+.1*(v||0),.13);o.start(t);o.stop(t+.2);};
+/* wet, sticky paint: slurpy squelches and little bubbles, not a scraping surface */
+Snd.squelch=function(v){const c=this.c();if(!c)return;const t=c.currentTime,s=this.noise(c,.3),f=c.createBiquadFilter(),g=c.createGain(),lo=300+Math.random()*250;f.type='bandpass';f.Q.value=7;f.frequency.setValueAtTime(lo,t);f.frequency.exponentialRampToValueAtTime(lo*(2.2+Math.random()*1.2),t+.13);s.connect(f);f.connect(g);g.connect(c.destination);this.env(c,g,t,.012,.22+.3*(v||0),.15);s.start(t);s.stop(t+.3);
+  const o=c.createOscillator(),og=c.createGain();o.type='sine';o.frequency.setValueAtTime(130+Math.random()*50,t);o.frequency.exponentialRampToValueAtTime(70,t+.12);o.connect(og);og.connect(c.destination);this.env(c,og,t,.01,.1,.12);o.start(t);o.stop(t+.2);};
+Snd.bubble=function(){const c=this.c();if(!c)return;const t=c.currentTime+Math.random()*.05,o=c.createOscillator(),g=c.createGain(),f0=380+Math.random()*520;o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*1.9,t+.055);o.connect(g);g.connect(c.destination);this.env(c,g,t,.004,.16,.07);o.start(t);o.stop(t+.12);};
 Snd.beep=function(f,d,type,v,f2,at){const c=this.c();if(!c)return;const t=c.currentTime+(at||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(g);g.connect(c.destination);this.env(c,g,t,.006,v||.25,d);o.start(t);o.stop(t+d+.05);};
 Snd.dart=function(){this.beep(1400,.12,'sine',.1,500);};
 Snd.click=function(){this.beep(660,.05,'triangle',.18);};
@@ -80,25 +84,17 @@ function PaintBowl(){
       let t=Math.max(0,Math.min(1,(r-d)/(r*.28)));if(t<=0)continue;const k=idx(i,j);for(let q=0;q<3;q++)L[q][k]=L[q][k]*(1-t)+lg(c[q])*t;A[k]=A[k]*(1-t)+t;}
     dirty=true;o.mass=total();o.changed(0);};
   /* stir: pull the paint along the movement, with a little swirl and a little blending */
-  function stirAt(x,y,dx,dy){const sr=cr*.5,sp=Math.hypot(dx,dy);if(sp<.04)return;const tw=Math.min(.3,sp*.09),tr=Math.min(1.5,sp*.6);
+  function stirAt(x,y,dx,dy){const sr=cr*.36,sp=Math.hypot(dx,dy);if(sp<.04)return;const tw=Math.min(.34,sp*.1),tr=Math.min(1.1,sp*.45);
     const src=[L[0].slice(),L[1].slice(),L[2].slice()],sa=A.slice();
     const i0=Math.max(1,Math.floor(x-sr)),i1=Math.min(N-2,Math.ceil(x+sr)),j0=Math.max(1,Math.floor(y-sr)),j1=Math.min(N-2,Math.ceil(y+sr));
     const inside=(px,py)=>Math.hypot(px-cx,py-cx)<=cr-1;
     const samp=(arr,fx,fy)=>{if(!inside(fx,fy)){const a=Math.atan2(fy-cx,fx-cx);fx=cx+Math.cos(a)*(cr-1.2);fy=cx+Math.sin(a)*(cr-1.2);}fx=Math.max(0,Math.min(N-1.001,fx));fy=Math.max(0,Math.min(N-1.001,fy));const i=fx|0,j=fy|0,u=fx-i,v=fy-j,a=j*N+i;return arr[a]*(1-u)*(1-v)+arr[a+1]*u*(1-v)+arr[a+N]*(1-u)*v+arr[a+N+1]*u*v;};
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d>=sr)continue;if(Math.hypot(i-cx,j-cx)>cr-1)continue;const f=Math.pow(1-d/sr,.8);
-      /* the paint is carried along with the knife and twisted around it; nothing is lost, and it keeps blending as it moves */
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d>=sr)continue;if(Math.hypot(i-cx,j-cx)>cr-1)continue;const f=Math.pow(1-d/sr,1.3);
+      /* the paint twists around the spatula (this never loses paint) and is carried a little along with it */
       const ang=tw*f,ca=Math.cos(ang),sa2=Math.sin(ang),bx=x+rx*ca-ry*sa2-dx*f*tr,by=y+rx*sa2+ry*ca-dy*f*tr,kk=j*N+i;
-      for(let q=0;q<3;q++){const a=samp(src[q],bx,by),m=(src[q][kk-1]+src[q][kk+1]+src[q][kk-N]+src[q][kk+N])/4;L[q][kk]=a*(1-.04*f)+m*.04*f;}
-      const aa=samp(sa,bx,by),am=(sa[kk-1]+sa[kk+1]+sa[kk-N]+sa[kk+N])/4;A[kk]=aa*(1-.012*f)+am*.012*f;}
-    flow(x,y,dx,dy);dirty=true;}
-  /* the whole puddle is loose: while you stir, paint far from the knife drifts round with it and colours creep into each other */
-  function flow(x,y,dx,dy){const src=[L[0].slice(),L[1].slice(),L[2].slice()],sa=A.slice(),k0=Math.min(1,Math.hypot(dx,dy)/4)*.9;if(k0<.05)return;
-    for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){const k=j*N+i;if(sa[k]<.02)continue;const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d<2)continue;if(Math.hypot(i-cx,j-cx)>cr-2)continue;
-      const w=k0*Math.min(1,.5*cr/(d+cr*.25))*.12;const bx=i-dx*w*.8+(-ry/d)*w*.22,by=j-dy*w*.8+(rx/d)*w*.22,fx=Math.max(1,Math.min(N-2.01,bx)),fy=Math.max(1,Math.min(N-2.01,by)),a=fy|0,b=fx|0,u=fx-b,v=fy-a,q=a*N+b;
-      const bl=arr=>arr[q]*(1-u)*(1-v)+arr[q+1]*u*(1-v)+arr[q+N]*(1-u)*v+arr[q+N+1]*u*v;
-      for(let c=0;c<3;c++){const m=(src[c][k-1]+src[c][k+1]+src[c][k-N]+src[c][k+N])/4;L[c][k]=bl(src[c])*(1-.012)+m*.012;}A[k]=bl(sa);}}
-  /* keep the paint as a thick, crisp mass: thin ragged edges are pulled back in */
-  function compact(){for(let k=0;k<SZ;k++){const a=A[k];if(a<.03||a>=1)continue;const n=a+(a>.5?(1-a):-a)*.1,r=n/a;L[0][k]*=r;L[1][k]*=r;L[2][k]*=r;A[k]=n;}}
+      for(let q=0;q<3;q++){const a=samp(src[q],bx,by),m=(src[q][kk-1]+src[q][kk+1]+src[q][kk-N]+src[q][kk+N])/4;L[q][kk]=a*(1-.025*f)+m*.025*f;}
+      const aa=samp(sa,bx,by),am=(sa[kk-1]+sa[kk+1]+sa[kk-N]+sa[kk+N])/4;A[kk]=aa*(1-.025*f)+am*.025*f;}
+    dirty=true;}
   const total=()=>{let t=0;for(let k=0;k<SZ;k++)t+=A[k];return t;};
   o.keepMass=m0=>{const t=total();if(m0>0&&t>1&&t<m0*.97){const fct=m0/t;for(let k=0;k<SZ;k++){const a=A[k];if(a>.004){const n2=Math.min(1,a*fct),r=n2/a;L[0][k]*=r;L[1][k]*=r;L[2][k]*=r;A[k]=n2;}}dirty=true;}};
   /* how evenly blended is it? (0 = separate blobs, 1 = one even colour) */
@@ -135,9 +131,9 @@ function PaintBowl(){
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*N,(e.clientY-r.top)/r.height*N,r.width/N];};
   const showSpat=(x,y,sc,dx,dy)=>{spat.style.opacity=1;const px=x*sc,py=y*sc;spat.style.transform='translate('+px+'px,'+py+'px) rotate('+(28+Math.max(-14,Math.min(14,dx*3)))+'deg)';};
   const hideSpat=()=>{spat.style.opacity=0;};
-  let stain=null;const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY,x0=lastX,y0=lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;{const ns=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2.2));for(let q=1;q<=ns;q++)stirAt(x0+dx*q/ns,y0+dy*q/ns,dx/ns,dy/ns);compact();o.keepMass(o.mass);}showSpat(x,y,sc,dx,dy);
+  let stain=null;const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY,x0=lastX,y0=lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;{const ns=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2.2));for(let q=1;q<=ns;q++)stirAt(x0+dx*q/ns,y0+dy*q/ns,dx/ns,dy/ns);o.keepMass(o.mass);}showSpat(x,y,sc,dx,dy);
     {const k=Math.round(y)*N+Math.round(x);if(k>=0&&k<SZ&&A[k]>.25){const t=[0,1,2].map(q=>ex(L[q][k]/A[k]));stain=stain?stain.map((v,i)=>v+(t[i]-v)*.2):t;spat.style.setProperty('--st',toHex(stain));}}
-    const sp=Math.min(1,Math.hypot(dx,dy)/6);moving=6;if(!sndC)sndC=Snd.thick();if(sndC){sndC.set(sp);const n=performance.now();if(sp>.35&&n-sndT>(160+Math.random()*240)){sndT=n;Snd.glop(sp);}}
+    const sp=Math.min(1,Math.hypot(dx,dy)/6);moving=6;if(!sndC)sndC=Snd.thick();if(sndC){sndC.set(sp*.3);const n=performance.now();if(sp>.2&&n-sndT>(90+Math.random()*130)){sndT=n;Snd.squelch(sp);if(Math.random()<.4)Snd.bubble();}}
     o.moved&&o.moved();};
   cv.style.touchAction='none';
   cv.addEventListener('pointerdown',e=>{if(autoT)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}ptr=e.pointerId;const[x,y]=pos(e);lastX=x;lastY=y;});
