@@ -103,8 +103,9 @@ const OWWord=(()=>{
         h('div',{class:'wd-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();search();}},'Rematch'),h('button',{class:'btn ghost',onclick:exit},'Back to games'))));
       Sx(win>0?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1200);}
     /* ---- resume after a reload ---- */
+    root.replaceChildren(h('div',{class:'wd-find'},h('h2',null,'Loading\u2026')));
     (async()=>{let id=null;try{id=sessionStorage.getItem(KEY);}catch(e){}
-      if(id&&Auth.user){try{const s=await wr('wd_state',{p_id:id});if(s&&!s.over&&Date.now()+(s.now-Date.now())<s.started+DUR*1000){myCc=s.my_cc;const off=s.now-Date.now();if(s.started-(Date.now()+off)>0)return begin(id);return play(id,s,off);}if(s&&s.over)return results(s);}catch(e){}}
+      if(id&&Auth.user){try{const s=await Promise.race([wr('wd_state',{p_id:id}),new Promise(r=>setTimeout(()=>r(null),4000))]);if(s&&!s.over&&Date.now()+(s.now-Date.now())<s.started+DUR*1000){myCc=s.my_cc;const off=s.now-Date.now();if(s.started-(Date.now()+off)>0)return begin(id);return play(id,s,off);}if(s&&s.over)return results(s);}catch(e){try{sessionStorage.removeItem(KEY);}catch(_){}}}
       search();})();
   }
   return{view};
