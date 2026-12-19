@@ -442,7 +442,7 @@ async function meView(){
       h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
       h('button',{onclick:()=>soloList()},icon('palette'),h('span',{class:'grow'},'My solo paintings')),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
-      h('button',{onclick:()=>go('#/gallery')},icon('frame'),h('span',{class:'grow'},'OpenWalls gallery')),(window.OWMix&&OWMix.allowed())?h('button',{onclick:()=>go('#/mix')},icon('lock'),h('span',{class:'grow'},'Colour mixing (testing)')):null,(window.OWMix&&OWMix.allowed())?h('button',{onclick:()=>{try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}go('#/mix');}},icon('lock'),h('span',{class:'grow'},'Spinning canvas wall (testing)')):null,
+      h('button',{onclick:()=>go('#/gallery')},icon('frame'),h('span',{class:'grow'},'OpenWalls gallery')),h('button',{onclick:()=>go('#/play')},icon('globe'),h('span',{class:'grow'},'Fly your flag')),
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
@@ -1020,7 +1020,10 @@ function route(){
   document.title="OpenWalls · Discover what's on everyone's walls";
   if(hs==='draw'){App.route='draw';return OWDuo.view();}
   if(hs==='gallery'||/^gallery\//.test(hs)){App.route='gallery';return OWGal.view(hs.split('/')[1]);}
-  if(hs==='mix'){App.route='mix';return OWMix.view();}/* colour mixing: testing, admin account only */
+  if(hs==='mix'){App.route='mix';return OWMix.view();}
+  if(hs==='battle'){App.route='mix';try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}return OWMix.view();}
+  if(hs==='play'){App.route='play';return OWCountry.hub();}
+  if(/^play\//.test(hs)){App.route='play';return OWCountry.page(hs.split('/')[1]);}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
