@@ -498,6 +498,7 @@ function view(){
         h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' You both get the same colour. Mix paint to match it.'),h('li',null,'You mix on your own page. The closest match wins.'),h('li',null,'Points go to your country.')),
         onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel')));
       root.replaceChildren(o);
+      let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{S.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=flg(c);S.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();T(async()=>{if(done||!onl.isConnected)return;try{const n=await rpcw('cmx_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);

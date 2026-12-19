@@ -29,6 +29,7 @@ const OWWord=(()=>{
       const msgEl=h('h2',null,'Finding a player from another country\u2026');
       root.replaceChildren(h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),msgEl,onl,
         h('p',{class:'wd-sub'},mode==='cat'?'Category Battle':'Word Association'),h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();pick();}},'Cancel')));
+      let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{myCc=c;alone();});return;}
       (async()=>{try{myCc=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(myCc);
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){toast('Could not sign in','err');pick();return;}}
         T(async()=>{if(done)return;try{const n=await wr('wd_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);

@@ -51,6 +51,7 @@ const OWPix=(()=>{
         h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'2 minutes.'),' Recreate the picture on your 16\u00d716 canvas.'),h('li',null,'Same picture for both of you. You only see your own canvas.'),h('li',null,'Up to 100 points: likeness 50, creativity 30, completion 20.')),
         onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel')));
       root.append(o);
+      let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{st.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(c);st.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();

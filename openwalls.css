@@ -1810,3 +1810,26 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .mx-rsw{width:100%;height:110px;border-radius:12px;margin-bottom:6px;border:1px solid rgba(0,0,0,.12)}.mx-rsw.s{width:54px;height:54px;margin:0}
 .mx .px-res,.mx .px-wait{position:absolute;inset:0;overflow:auto;padding:16px;background:linear-gradient(180deg,#fff6e8,#efe6ff);color:#1c1f2e}
 .mx .px-count{position:absolute}
+
+/* ===== v567: Fly your flag home ===== */
+.fy-hero h1{font:900 clamp(34px,10vw,52px)/1.05 var(--disp,inherit)}
+.fy-mine{max-width:420px;margin:12px auto}
+.fy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:14px auto 4px;text-align:left}
+.fy-card{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:18px;border:1px solid rgba(128,128,128,.25);background:var(--paper,#fff);color:inherit;font:inherit;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.fy-card b{font:800 15px var(--disp,inherit)}.fy-card small{font-size:12px;opacity:.7;line-height:1.3}
+.fy-card:last-child:nth-child(odd){grid-column:1/-1}
+.fy-dm{position:relative;height:84px;border-radius:12px;background:linear-gradient(135deg,#f3eeff,#fff3e6);overflow:hidden}
+.fy-draw i{position:absolute;top:0;bottom:0;width:50%}.fy-draw i.a{left:0;background:rgba(255,176,32,.12)}.fy-draw i.b{right:0;background:rgba(43,125,233,.12)}
+.fy-draw svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}.fy-draw path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:fyl 3.6s infinite}
+.fy-draw .l1{stroke:#ff8a1f}.fy-draw .l2{stroke:#2b7de9;animation-delay:.6s}@keyframes fyl{0%{stroke-dashoffset:1}45%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+.fy-mix i{position:absolute;width:44px;height:44px;border-radius:50%;top:20px;mix-blend-mode:multiply}.fy-mix .a{background:#ffd92e;left:22%;animation:fym1 3.4s infinite}.fy-mix .b{background:#2b63e6;right:22%;animation:fym2 3.4s infinite}.fy-mix .c{background:#2fb84f;left:calc(50% - 22px);opacity:0;animation:fym3 3.4s infinite}
+@keyframes fym1{0%,15%{transform:translateX(0)}55%,100%{transform:translateX(30%)}}@keyframes fym2{0%,15%{transform:translateX(0)}55%,100%{transform:translateX(-30%)}}@keyframes fym3{0%,50%{opacity:0;transform:scale(.5)}70%,100%{opacity:1;transform:scale(1)}}
+.fy-px{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:8px 26%}.fy-px i{border-radius:3px;background:#e6e0f5;animation:fyp 3s infinite both}.fy-px i[data-k="1"]{animation-name:fyp}@keyframes fyp{0%,20%{background:#e6e0f5}40%,90%{background:#ff7eb6}100%{background:#e6e0f5}}
+.fy-px i:nth-child(3n){animation-name:fyp2}@keyframes fyp2{0%,20%{background:#e6e0f5}40%,90%{background:#2b63e6}100%{background:#e6e0f5}}
+.fy-bal i{position:absolute;bottom:-26px;width:26px;height:32px;border-radius:50%;animation:fyb 3.2s infinite}.fy-bal .b1{left:18%;background:#e5322d}.fy-bal .b2{left:46%;background:#ffd92e;animation-delay:.8s}.fy-bal .b3{left:72%;background:#2b63e6;animation-delay:1.6s}
+@keyframes fyb{0%{transform:translateY(0)}70%{transform:translateY(-100px);opacity:1}85%{transform:translateY(-104px) scale(1.5);opacity:0}100%{opacity:0}}
+.fy-bal u{position:absolute;left:0;top:34px;width:20px;height:3px;background:#444;border-radius:2px;animation:fyd 3.2s infinite}@keyframes fyd{0%,50%{transform:translateX(-30px)}70%{transform:translateX(70px)}100%{transform:translateX(70px);opacity:0}}
+.fy-wd{display:flex;flex-wrap:wrap;gap:5px;align-content:center;justify-content:center;padding:8px}.fy-wd span{padding:3px 9px;border-radius:99px;background:#fff;border:2px solid #7cc7ff;font:700 12px system-ui;opacity:0;animation:fyw 3.4s infinite}.fy-wd .hd{background:#5b2bd6;color:#fff;border-color:#5b2bd6;width:100%;text-align:center;border-radius:8px}
+@keyframes fyw{0%{opacity:0;transform:scale(.6)}12%,85%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.cp-play{display:grid;gap:8px;margin:8px 0}
+.lp-me{border:0;background:transparent;padding:0}.lp-me .avatar{width:32px;height:32px}
