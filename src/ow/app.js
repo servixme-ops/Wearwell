@@ -1026,7 +1026,7 @@ function route(){
   if(hs==='pixel'){App.route='play';return OWPix.view();}
   if(hs==='play'){App.route='play';return OWMix.allowed()?OWCountry.home():OWCountry.hub();}
   if(hs==='play/all'){App.route='play';return OWCountry.hub();}
-  if(/^play\//.test(hs)){App.route='play';return OWCountry.page(hs.split('/')[1]);}/* colour mixing: testing, admin account only */
+  if(/^play\//.test(hs)){const a=OWCountry.ACTS.find(x=>x.id===hs.split('/')[1]);if(a&&a.route&&(!a.gated||OWMix.allowed())){history.replaceState(null,'',a.route);return route();}if(a)toast('Coming soon');history.replaceState(null,'','#/');return route();}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
