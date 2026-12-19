@@ -104,13 +104,13 @@ function PaintBowl(){
     for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;Hs[k]=(Hh[k]*4+Hh[k-1]+Hh[k+1]+Hh[k-N]+Hh[k+N])/8;}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,p=k*4,rr=Math.hypot(i-cx+.5,j-cx+.5);
       if(rr>cr+1){d[p+3]=0;continue;}
-      const a=Math.max(0,Math.min(1,A[k])),sh=1-Math.max(0,(rr/cr-.8))*1.3; /* the bowl is darker towards its rim */
+      const a0=Math.max(0,Math.min(1,A[k])),a=1-Math.exp(-a0*4.5),sh=1-Math.max(0,(rr/cr-.8))*1.3; /* paint is opaque, even where it is spread thin */ /* the bowl is darker towards its rim */
       /* the paint casts a soft shadow on the bowl */
-      const sk=(j-4)*N+(i-3),shd=(sk>=0&&sk<SZ)?Math.min(1,A[sk]):0;
+      const sk=(j-4)*N+(i-3),shd=(sk>=0&&sk<SZ)?Math.min(1,A[sk]*2):0;
       const er=232*sh*(1-.32*shd*(1-a)),eg=229*sh*(1-.32*shd*(1-a)),eb=222*sh*(1-.32*shd*(1-a));
       let r=er,g=eg,b=eb;
-      if(a>.01&&k>N&&k<SZ-N){
-        r=ex(L[0][k]/a);g=ex(L[1][k]/a);b=ex(L[2][k]/a);
+      if(a0>.01&&k>N&&k<SZ-N){
+        r=ex(L[0][k]/a0);g=ex(L[1][k]/a0);b=ex(L[2][k]/a0);
         const m=(r+g+b)/3;r=m+(r-m)*1.28+10;g=m+(g-m)*1.28+10;b=m+(b-m)*1.28+10; /* brighter, richer colour */
         const gx=Hs[k+1]-Hs[k-1],gy=Hs[k+N]-Hs[k-N];let nx=-gx*2.6,ny=-gy*2.6,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
         const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0),sp=Math.pow(hd,60),sp2=Math.pow(hd,9)*.22,ao=.62+.5*df;
@@ -189,6 +189,8 @@ function view(){
   if(!OWMix.allowed()){toast('This is being tested');go(Auth.user&&!Auth.guest?'#/me':'#/');return;}
   let alive=true,page='mix',R=null,raf=0;
   const st={target:null,own:false,parts:{},mine:[],cur:null,running:true,speed:'medium',cans:[],wall:null,hintWall:true,done:false};
+  try{st.mine=JSON.parse(localStorage.getItem('ow_mymix')||'[]')||[];}catch(e){st.mine=[];}
+  const saveMine=()=>{try{localStorage.setItem('ow_mymix',JSON.stringify(st.mine.slice(0,40)));}catch(e){}};
   const root=h('div',{class:'mx'});v.append(root);
   const prevT=App.teardown;App.teardown=()=>{alive=false;cancelAnimationFrame(raf);if(st.bowl)try{st.bowl.destroy();}catch(e){}if(R)try{R.destroy();}catch(e){}if(prevT)try{prevT();}catch(e){}};
   const leave=()=>go(Auth.user&&!Auth.guest?'#/me':'#/');
@@ -199,18 +201,18 @@ function view(){
   function mixPage(){
     page='mix';if(R){cancelAnimationFrame(raf);try{R.destroy();}catch(e){}R=null;}if(st.bowl){try{st.bowl.destroy();}catch(e){}}
     const cur=()=>mix(st.parts);
-    const tgtSw=h('div',{class:'mx-sw'}),mixSw=h('div',{class:'mx-sw'}),pctEl=h('div',{class:'mx-pct'}),B=PaintBowl(),bowl=B.el,prog=h('div',{class:'mx-prog'},h('i')),go2=h('button',{class:'btn coral block',onclick:()=>wallPage()},'Go to the wall \u2192');
+    const tgtHex=h('code',{class:'mx-hex'}),mixHex=h('code',{class:'mx-hex'}),tgtSw=h('div',{class:'mx-sw'}),mixSw=h('div',{class:'mx-sw'}),pctEl=h('div',{class:'mx-pct'}),B=PaintBowl(),bowl=B.el,prog=h('div',{class:'mx-prog'},h('i')),go2=h('button',{class:'btn coral block',onclick:()=>{const c=cur();if(c&&!st.mine.some(m=>m.hex===c)){st.mine.unshift({hex:c,pct:pct(c,st.target.hex)});saveMine();toast('Your mix is saved to your colours');}if(c)st.cur=c;wallPage();}},'Go to the wall \u2192');
     const grid=h('div',{class:'mx-grid'});let badges={};
     function buildGrid(){badges={};grid.replaceChildren();
       PAINTS.forEach(p=>{const b=h('span',{class:'mx-bd'});badges[p.id]=b;const minus=h('i',{class:'mx-minus','aria-label':'Take one out',onclick:e=>{e.stopPropagation();if(st.parts[p.id]>0){st.parts[p.id]--;if(!st.parts[p.id])delete st.parts[p.id];st.done=false;rebuild();upd();}}},'\u2212');
         const pb=h('button',{class:'mx-p','aria-label':p.name,onclick:()=>{st.parts[p.id]=(st.parts[p.id]||0)+1;st.done=false;Snd.plop();setTimeout(()=>Snd.glop(.6),90);B.drop(p.hex);st.sd0=Math.max(18,B.blend().sd);upd();}},h('span',{class:'mx-dot blob'}),h('span',{class:'mx-nm'},p.name),b,minus);pb.style.setProperty('--c',p.hex);grid.append(pb);});}
     st.bowl=B;function rebuild(){B.clear();Object.keys(st.parts).forEach(k=>{for(let i=0;i<st.parts[k];i++)B.drop(P[k].hex);});st.sd0=Math.max(18,B.blend().sd);}
     let upT=0;B.onChange=()=>{if(!upT)upT=setTimeout(()=>{upT=0;if(alive&&page==='mix')upd();},120);};B.moved=B.onChange;
-    function addMine(c,p){if(!c||st.mine.some(m=>m.hex===c))return;st.mine.push({hex:c,pct:p});}
+    function addMine(c,p){if(!c||st.mine.some(m=>m.hex===c))return;st.mine.unshift({hex:c,pct:p});saveMine();}
     function upd(){
       Object.keys(badges).forEach(id=>{const n=st.parts[id]||0;badges[id].textContent=n?'\u00d7'+n:'';badges[id].parentElement.classList.toggle('on',!!n);});
       const c=cur(),pc=c?pct(c,st.target.hex):0;
-      tgtSw.style.background=st.target.hex;mixSw.style.background=c||'#eee';
+      tgtSw.style.background=st.target.hex;mixSw.style.background=c||'#eee';tgtHex.textContent=st.target.hex.toUpperCase();mixHex.textContent=c?c.toUpperCase():'\u2014';
       pctEl.textContent=c?pc+'%':'0%';pctEl.className='mx-pct'+(pc>=100?' ok':'');
       const bl=B.blend(),kinds=Object.keys(st.parts).length,pg=!c?0:(kinds<2||bl.n===0?1:Math.max(0,Math.min(1,1-(bl.sd-5)/Math.max(8,(st.sd0||40)-5))));
       const ready=pg>=.92;prog.firstChild.style.width=Math.round(pg*100)+'%';prog.style.visibility=c&&kinds>1?'visible':'hidden';
@@ -222,10 +224,10 @@ function view(){
     let pkT=0;const picker=h('input',{type:'color',value:st.target.hex,class:'mx-pick',oninput:e=>{const v=e.target.value;tgtSw.style.background=v;clearTimeout(pkT);pkT=setTimeout(()=>setTarget({hex:v,parts:null},true),350);}});
     const own=h('label',{class:'btn small mx-own'},'My colour',picker);
     const clr=h('button',{class:'btn small ghost',onclick:()=>{st.parts={};st.done=false;B.clear();upd();}},'Empty'),autoB=h('button',{class:'btn small',onclick:()=>{if(!B.has()){toast('Add some paint first');return;}Snd.glop(.5);B.auto(4800,()=>{upd();});}},'Auto mix');
-    const addAny=h('button',{class:'btn small ghost',onclick:()=>{const c=cur();if(!c){toast('Add some paint first');return;}addMine(c,pct(c,st.target.hex));toast('Saved to your paints');}},'Keep');
+    const addAny=h('button',{class:'btn small ghost',onclick:()=>{const c=cur();if(!c){toast('Add some paint first');return;}addMine(c,pct(c,st.target.hex));toast('Saved: find it first in your colours on the wall');}},'Keep colour');
     root.replaceChildren(
       h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,'Mix paint'),h('span',{class:'grow'}),sndBtn()),
-      h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target')),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours')),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),h('div',{class:'mx-cbt'},newBtn,own)),
+      h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),h('div',{class:'mx-cbt'},newBtn,own)),
       h('div',{class:'mx-mid2'},bowl),prog,
       h('div',{class:'mx-btns'},autoB,clr,addAny),
       grid,
