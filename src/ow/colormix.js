@@ -98,19 +98,25 @@ function PaintBowl(){
     for(let q=0;q<3;q++)m[q]/=n;let s=0;for(let k=0;k<SZ;k+=3){if(A[k]>.7){for(let q=0;q<3;q++){const d=(ex(L[q][k]/A[k])-ex(m[q]));s+=d*d;}}}
     return{n,sd:Math.sqrt(s/n/3),mean:toHex(m.map(ex))};};
   o.changed=()=>{o.onChange&&o.onChange();};
+  const Hh=new Float32Array(SZ),Hs=new Float32Array(SZ),LX=-.42,LY=-.55,LZ=.72,LN=Math.hypot(LX,LY,LZ),lx=LX/LN,ly=LY/LN,lz=LZ/LN,hzv=lz+1,hn=Math.hypot(lx,ly,hzv),hx0=lx/hn,hy0=ly/hn,hz0=hzv/hn;
   function render(){const d=img.data;
+    for(let k=0;k<SZ;k++)Hh[k]=A[k]>.01?h2(k):0;
+    for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;Hs[k]=(Hh[k]*4+Hh[k-1]+Hh[k+1]+Hh[k-N]+Hh[k+N])/8;}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,p=k*4,rr=Math.hypot(i-cx+.5,j-cx+.5);
       if(rr>cr+1){d[p+3]=0;continue;}
-      let r,g,b;const a=Math.max(0,Math.min(1,A[k]));
-      const sh=1-Math.max(0,(rr/cr-.8))*1.3; /* the bowl is darker towards its rim */
-      const er=232*sh,eg=229*sh,eb=222*sh;
-      if(a>.01){r=ex(L[0][k]/a);g=ex(L[1][k]/a);b=ex(L[2][k]/a);
-        /* the paint is thick: its height comes from how much paint there is and how it is folded, and the light picks out the ridges */
-        const hx=(h2(k+1)-h2(k-1)),hy=(h2(k+N)-h2(k-N));const sp=Math.max(0,-(hx*.9+hy*1.1))*3.8,dk=Math.max(0,(hx*.9+hy*1.1))*1.6;
-        const gl=Math.min(1,sp)*135*a,dm=1-Math.min(.42,dk*.8);
-        r=(r*dm)*sh+gl;g=(g*dm)*sh+gl;b=(b*dm)*sh+gl;
+      const a=Math.max(0,Math.min(1,A[k])),sh=1-Math.max(0,(rr/cr-.8))*1.3; /* the bowl is darker towards its rim */
+      /* the paint casts a soft shadow on the bowl */
+      const sk=(j-4)*N+(i-3),shd=(sk>=0&&sk<SZ)?Math.min(1,A[sk]):0;
+      const er=232*sh*(1-.32*shd*(1-a)),eg=229*sh*(1-.32*shd*(1-a)),eb=222*sh*(1-.32*shd*(1-a));
+      let r=er,g=eg,b=eb;
+      if(a>.01&&k>N&&k<SZ-N){
+        r=ex(L[0][k]/a);g=ex(L[1][k]/a);b=ex(L[2][k]/a);
+        const m=(r+g+b)/3;r=m+(r-m)*1.28+10;g=m+(g-m)*1.28+10;b=m+(b-m)*1.28+10; /* brighter, richer colour */
+        const gx=Hs[k+1]-Hs[k-1],gy=Hs[k+N]-Hs[k-N];let nx=-gx*2.6,ny=-gy*2.6,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
+        const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0),sp=Math.pow(hd,60),sp2=Math.pow(hd,9)*.22,ao=.62+.5*df;
+        const sa=Math.min(1,a*1.6),gl=(sp*.98+sp2)*255*sa;
+        r=(r*ao+gl);g=(g*ao+gl);b=(b*ao+gl);
         r=r*a+er*(1-a);g=g*a+eg*(1-a);b=b*a+eb*(1-a);}
-      else{r=er;g=eg;b=eb;}
       d[p]=Math.max(0,Math.min(255,r));d[p+1]=Math.max(0,Math.min(255,g));d[p+2]=Math.max(0,Math.min(255,b));d[p+3]=255;}
     ctx.putImageData(img,0,0);}
   function h2(k){if(k<0||k>=SZ)return 0;const a=A[k];return a*1.5+(.3*(ex(L[0][k]/Math.max(.02,a))*.3+ex(L[1][k]/Math.max(.02,a))*.59+ex(L[2][k]/Math.max(.02,a))*.11)/255)*a;}
@@ -267,7 +273,7 @@ function view(){
       const sw=(it.kind==='furniture'&&def.col)?h('div',{class:'mx-sw2'},...cols.map(c=>h('button',{style:{background:c},'aria-label':c,onclick:()=>{R.update(it.id,{color:c});saveSoon();}}))):null;
       panelBox.replaceChildren(h('div',{class:'mx-ec'},h('div',{class:'mx-ech'},h('b',null,def.name),h('span',{class:'grow'}),
         eb('move','Move: drag the item',()=>toast('Drag the item to move it')),eb('copy','Duplicate',()=>{R.duplicate(it.id);saveSoon();}),
-        eb('trash','Remove',()=>{if(confirm('Remove this?')){R.remove(it.id);saveSoon();}},'del'),eb('close','Close',()=>R.select(null))),
+        eb('trash','Remove',()=>{if(confirm('Remove this?')){R.remove(it.id);saveSoon();}},'del'),eb('close','Close',()=>{try{R.select(null);}catch(e){}R.sel=null;renderPanel();})),
         h('div',{class:'mx-erow'},h('label',null,'Rotate'),rs),h('div',{class:'mx-erow'},h('label',null,'Size'),sc),sw));}
     const shareWall=async()=>{try{R.select(null);st.cans.forEach(x=>{if(x.edge)x.edge.visible=false;});R.markDirty(true);await new Promise(r=>setTimeout(r,60));const url=R.hiPhoto(1800);if(!url){toast('Could not make the picture','err');return;}const blob=await (await fetch(url)).blob();const file=new File([blob],'my-openwalls-wall.jpg',{type:'image/jpeg'});
       if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My OpenWalls wall',text:'My wall on OpenWalls'});if(st.sel)selectCan(st.sel);return;}catch(e){if(e&&e.name==='AbortError')return;}}
@@ -367,7 +373,7 @@ function view(){
       if(hs.length){const hit=hs[0],n=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):new T.Vector3(0,0,1);if(n.dot(ray.ray.direction)>0)n.negate();return{p:hit.point.clone(),n,obj:hit.object};}
       const pl=new T.Plane(new T.Vector3(0,0,1),-(z0+.06)),end=new T.Vector3();if(!ray.ray.intersectPlane(pl,end))return null;
       end.x=Math.max(-WW/2+.1,Math.min(WW/2-.1,end.x));end.y=Math.max(.1,Math.min(HH-.1,end.y));return{p:end,n:new T.Vector3(0,0,1),obj:null};}
-    st.pick=pick;
+    st.pick=pick;OWMix._R=R;OWMix._st=st;
     function setGame(on){root.classList.toggle('gaming',!!on);}
     function battle(){if(!R||!st.wall)return;if(!st.cans.length)addCanvas(false);selectCan(null);st.mode='throw';st.running=true;st.omega=SPEEDS[st.speed];OWTPB.start({R,host,st,z0,W,H,pick,throwAt,setGame,restart:battle,burstAt:burst,landed});}
     function throwAt(cx,cy,pk,cb){
@@ -383,16 +389,35 @@ function view(){
         if(k>=1){dead=true;R.scene.remove(m);geo.dispose();mat.dispose();landed(pk,col,cb);const i=balloons.indexOf(b);if(i>=0)balloons.splice(i,1);}}};balloons.push(b);return pk;}
     st.throwAt=throwAt;
     function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-    /* paint on a piece of furniture or the floor: a flat decal that sits on the surface */
+    /* paint that follows the real shape: every triangle of the room near the hit point gets a copy that carries the splash,
+       each one laid out on its own face, so the paint turns corners and runs round the sides of furniture */
+    function wrapGeo(pv,z0n,sz,seed){
+      const up=new T.Vector3(0,1,0),camP=R.cam.position,RAD=sz*.62,pos=[],uvs=[],A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),tmp=new T.Vector3(),tri=new T.Triangle(),e1=new T.Vector3(),e2=new T.Vector3(),nf=new T.Vector3(),cc=new T.Vector3(),bx=new T.Vector3(),by=new T.Vector3(),ref=new T.Vector3(),q=new T.Vector3();
+      const basis=n=>{if(Math.abs(n.y)<.6)by.copy(up).addScaledVector(n,-up.dot(n)).normalize();else{ref.set(Math.abs(n.z)<.9?0:1,0,Math.abs(n.z)<.9?1:0);by.copy(ref).addScaledVector(n,-ref.dot(n)).normalize();by.applyAxisAngle(n,(seed%628)/100);}bx.crossVectors(by,n);};
+      let count=0;
+      R.scene.traverse(o=>{if(count>9000||!o.isMesh||o.isSkinnedMesh||noHit(o)||!vis(o)||!o.geometry)return;const g=o.geometry,P=g.attributes&&g.attributes.position;if(!P)return;
+        o.updateWorldMatrix(true,false);if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(bs.distanceToPoint(pv)>RAD)return;
+        const M=o.matrixWorld,flip=M.determinant()<0,idx=g.index,N=idx?idx.count:P.count,dbl=o.material&&o.material.side===T.DoubleSide;
+        for(let i=0;i<N&&count<9000;i+=3){const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
+          A.fromBufferAttribute(P,ia).applyMatrix4(M);B.fromBufferAttribute(P,flip?ic:ib).applyMatrix4(M);C.fromBufferAttribute(P,flip?ib:ic).applyMatrix4(M);
+          if(Math.min(A.x,B.x,C.x)>pv.x+RAD||Math.max(A.x,B.x,C.x)<pv.x-RAD||Math.min(A.y,B.y,C.y)>pv.y+RAD||Math.max(A.y,B.y,C.y)<pv.y-RAD||Math.min(A.z,B.z,C.z)>pv.z+RAD||Math.max(A.z,B.z,C.z)<pv.z-RAD)continue;
+          tri.set(A,B,C);tri.closestPointToPoint(pv,tmp);if(tmp.distanceTo(pv)>RAD)continue;
+          e1.subVectors(B,A);e2.subVectors(C,A);nf.crossVectors(e1,e2);if(nf.lengthSq()<1e-12)continue;nf.normalize();
+          cc.copy(A).add(B).add(C).multiplyScalar(1/3);let sw=false;
+          if(nf.dot(tmp.subVectors(camP,cc))<-.15){if(!dbl)continue;nf.negate();sw=true;}
+          /* on a flat floor or wall use the hit direction so the splash stays round; on other faces lay it out on that face */
+          const nn=nf.dot(z0n)>.97?z0n:nf;basis(nn);cc.copy(pv).addScaledVector(nn,-(pv.clone().sub(A).dot(nn)));
+          const vs=sw?[A,C,B]:[A,B,C];for(const V of vs){q.copy(V).addScaledVector(nf,.006);pos.push(q.x,q.y,q.z);tmp.subVectors(V,cc);uvs.push(tmp.dot(bx)/sz+.5,tmp.dot(by)/sz+.5);}
+          count++;}});
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));return geo;}
+    /* paint on a piece of furniture or the floor */
     function makeDecal(d,grow){
       const cv=document.createElement('canvas');cv.width=cv.height=512;const c2=cv.getContext('2d'),n=new T.Vector3().fromArray(d.n),vertical=Math.abs(n.y)<.6;
       const drips=splash(c2,256,256,d.col,1,mulberry(d.seed),{x:0,y:1});const list=vertical?drips:[];
       const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;
-      const mesh=new T.Mesh(new T.PlaneGeometry(d.sz,d.sz),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));mesh.userData.nohit=true;
-      const z=n.clone().normalize(),up=new T.Vector3(0,1,0);let y;
-      if(vertical){y=up.clone().addScaledVector(z,-up.dot(z)).normalize();}else{const ref=Math.abs(z.z)<.9?new T.Vector3(0,0,1):new T.Vector3(1,0,0);y=ref.clone().addScaledVector(z,-ref.dot(z)).normalize();y.applyAxisAngle(z,(d.seed%628)/100);}
-      const x=new T.Vector3().crossVectors(y,z);mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
-      mesh.position.fromArray(d.p).addScaledVector(z,.004+st.decals.length*.0003);R.scene.add(mesh);
+      const z=n.clone().normalize(),pv=new T.Vector3().fromArray(d.p);
+      const geo=wrapGeo(pv,z,d.sz,d.seed);
+      const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));mesh.userData.nohit=true;mesh.frustumCulled=false;mesh.renderOrder=3;R.scene.add(mesh);
       if(grow)st.drips.push({ctx:c2,list,touch:()=>{tex.needsUpdate=true;}});else{dripFinish(c2,list);}
       tex.needsUpdate=true;const rec={d,mesh};st.decals.push(rec);R.markDirty(false);return rec;}
     function landed(pk,col,cb){
