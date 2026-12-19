@@ -120,7 +120,7 @@ function PaintBowl(){
         {const m=(r+g+b)/3;r=m+(r-m)*1.18+8;g=m+(g-m)*1.18+8;b=m+(b-m)*1.18+8;}
                 const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*3.4,ny=-gy*3.4,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
         const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0);let q=hd*hd;q*=q;q*=q;const sp2=q*.5;q*=q;q*=q;const sp=q;
-        const lit=.7+.42*df,gl=(sp*.9+sp2*.18)*255;
+        const lit=.7+.42*df,gl=(sp*.68+sp2*.13)*255;
         r=r*lit+gl;g=g*lit+gl;b=b*lit+gl;
         r=r*op+(255*bgk)*(1-op);g=g*op+(255*bgk)*(1-op);b=b*op+(255*bgk)*(1-op);}
       d[p]=r<0?0:r>255?255:r;d[p+1]=g<0?0:g>255?255:g;d[p+2]=b<0?0:b>255?255:b;d[p+3]=255;}
@@ -238,7 +238,7 @@ function view(){
       h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,duel?'Match this colour':'Mix paint'),h('span',{class:'grow'}),tmEl,sndBtn()),
       h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),duel?null:h('div',{class:'mx-cbt'},newBtn,own)),
       h('div',{class:'mx-mid2'},bowl),prog,
-      h('div',{class:'mx-btns'},duel?doneB:autoB,clr),
+      h('div',{class:'mx-btns'},autoB,duel?doneB:null,clr),
       grid,
       h('div',{class:'mx-foot'},cpChip));
     buildGrid();if(st.bowlState&&Object.keys(st.parts).length)B.import(st.bowlState);st.bowlState=null;
