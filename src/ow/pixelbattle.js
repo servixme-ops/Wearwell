@@ -127,7 +127,7 @@ const OWPix=(()=>{
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,title),h('div',{class:'px-refrow'},refc,h('span',null,'The picture was ',h('b',null,pic.name))),
         h('div',{class:'px-cards'},mkc(mine,a,cc,'You'),b?mkc(theirs,b,st.theirCc,'Them'):h('div',{class:'px-card none'},h('p',null,st.room?'The other player left before finishing.':'No opponent this time.'))),
         h('div',{class:'px-cc'},(cc?fl(cc):'\u{1F310}')+' +'+pts+' points for '+ccName+(win>0?' \u2014 winner bonus!':b&&win<0?' \u2014 thanks for playing':'')),chip,
-        h('div',{class:'px-rb'},share,gal),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+        h('div',{class:'px-rb'},share,gal),OWCountry.artBtns(async()=>{const cv=document.createElement('canvas');drawGrid(cv,mine,640,{plain:true});return new Promise(r=>cv.toBlob(r,'image/png'));},'Pixel art ('+pic.name+')','pixel-art.png'),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
       Sx(win>0||!b?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1500);}
     async function shareImg(mine,theirs,a,b,pic,title){
       const W=1080,H=theirs?1380:1200,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');

@@ -242,7 +242,7 @@ function view(){
       grid,
       h('div',{class:'mx-foot'},cpChip));
     buildGrid();if(st.bowlState&&Object.keys(st.parts).length)B.import(st.bowlState);st.bowlState=null;
-    if(duel){st.target=duel.target;st.own=false;st.parts={};st.done=false;B.clear();buildGrid();duel.setTime=t=>{tmEl.textContent=t;};duel.current=()=>cur();duel.pctNow=()=>{const c=cur();return c?pct(c,st.target.hex):0;};}
+    if(duel){st.target=duel.target;st.own=false;st.parts={};st.done=false;B.clear();buildGrid();duel.setTime=t=>{tmEl.textContent=t;};duel.current=()=>cur();duel.snap=()=>{const c=bowl.querySelector('canvas');if(!c)return null;const o=document.createElement('canvas');o.width=o.height=900;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,900,900);g.imageSmoothingQuality='high';g.drawImage(c,0,0,900,900);return o;};duel.pctNow=()=>{const c=cur();return c?pct(c,st.target.hex):0;};}
     upd();
   }
 
@@ -517,7 +517,7 @@ function view(){
       const now=()=>Date.now()+S.off,end=S.start+60000;let over=false;
       const duel={target,finish:()=>fin()};st.target=target;mixPage(duel);
       T(()=>{if(!alive)return;const left=Math.max(0,Math.ceil((end-now())/1000));if(duel.setTime)duel.setTime(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));const tm=root.querySelector('.mx-time');if(tm)tm.classList.toggle('low',left<=10);if(left<=0)fin();},250);
-      async function fin(){if(over)return;over=true;stopAll();const hex=(duel.current&&duel.current())||'#ffffff',p=pct(hex,target.hex);Snd.chime();
+      async function fin(){if(over)return;over=true;stopAll();const hex=(duel.current&&duel.current())||'#ffffff',p=pct(hex,target.hex);try{S.snap=duel.snap&&duel.snap();}catch(e){S.snap=null;}Snd.chime();
         root.replaceChildren(h('div',{class:'px-wait'},h('h2',null,'Colour sent!'),h('p',null,S.room?'Waiting for the other player\u2026':'Scoring\u2026')));
         if(!S.room){results(target,hex,null);return;}
         try{await rpcw('cmx_submit',{p_id:S.room,p_hex:hex});}catch(e){}
@@ -531,7 +531,7 @@ function view(){
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
         h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
         h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+' +'+pts+' points for '+(cc?cnm(cc):'your country')+(win>0?' \u2014 winner bonus!':'')),cp2,
-        h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+        S.snap&&mine!=='#ffffff'?OWCountry.artBtns(()=>new Promise(r=>S.snap.toBlob(r,'image/png')),'Colour mix '+mine.toUpperCase(),'paint-canvas.png'):null,h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
       Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
     intro();
   }

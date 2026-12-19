@@ -22,6 +22,13 @@ const OWCountry=(()=>{
     el.style.display='none';
     async function refresh(){const c=await myCountry();if(!c)return;const b=await board(null);const i=b.findIndex(x=>x.country===c),row=b[i];f.textContent=flagOf(c);nm.textContent=nameOf(c);sc.textContent=fmt(row?row.score:0)+' pts'+(i>=0?' \u00b7 #'+(i+1):'');el.style.display='';}
     el.refresh=refresh;refresh();return el;}
+  function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved to your phone');}
+  async function saveArt(blob,title){if(!Auth.user||Auth.guest){toast('Log in to save to My artworks');return false;}
+    try{const path=await uploadFile('room-images',blob,'png','image/png');const x=await sb.rpc('paint_artwork_save',{p_path:path,p_title:title,p_space_title:''});if(x.error)throw x.error;toast('Saved to My artworks','ok');return true;}catch(e){toast('Could not save it','err');return false;}}
+  /* the two buttons every finished game can show: save to My artworks (login only) and download */
+  function artBtns(getBlob,title,file){const wrap=h('div',{class:'px-rb'});
+    if(Auth.user&&!Auth.guest){const s=h('button',{class:'btn small',onclick:async()=>{s.disabled=true;const b=await getBlob();if(b&&await saveArt(b,title)){s.textContent='Saved';}else s.disabled=false;}},'Save to My artworks');wrap.append(s);}
+    wrap.append(h('button',{class:'btn small ghost',onclick:async()=>{const b=await getBlob();if(b)download(b,file);else toast('Could not get the picture','err');}},'Download'));return wrap;}
   function rows(b,me,n){if(!b.length)return h('p',{class:'cp-none'},'No scores yet. Be the first to put your country on the board.');
     return h('div',{class:'cp-rows'},...b.slice(0,n||10).map((r,i)=>h('div',{class:'cp-row'+(r.country===me?' me':'')},h('span',{class:'cp-n'},i+1),h('span',{class:'cp-fl'},flagOf(r.country)),h('span',{class:'cp-nm'},h('b',null,nameOf(r.country)),h('small',null,fmt(r.plays)+(+r.plays===1?' game':' games')),h('span',{class:'cp-bar'},h('i',{style:{width:Math.max(4,Math.round(r.score/Math.max(1,b[0].score)*100))+'%'}}))),h('em',null,fmt(r.score)))));}
   function shell(title,back){const v=setView(true);v.classList.add('cp-view');document.title='OpenWalls \u00b7 '+title;const box=h('div',{class:'cp'});v.append(box);
@@ -54,6 +61,18 @@ const OWCountry=(()=>{
     (async()=>{try{const c=await myCountry(),b=await board(null);if(!b.length){box.remove();}else box.append(...b.slice(0,5).map((r,i)=>h('div',{class:'cp-row'+(r.country===c?' me':'')},h('span',{class:'cp-n'},i+1),h('span',{class:'cp-fl'},flagOf(r.country)),h('b',null,nameOf(r.country)),h('em',null,fmt(r.score)))));
       if(c){const i=b.findIndex(x=>x.country===c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,fmt(i>=0?b[i].score:0)+' pts')));}}catch(e){}})();}
   /* the hub: "Fly your flag" */
+  /* the full table: overall and one tab per activity, every country */
+  function ranking(){
+    const box=shell('Country ranking',window.OWMix&&OWMix.allowed()?'#/':Auth.user&&!Auth.guest?'#/me':'#/');
+    const tabs=h('div',{class:'cp-tabs'}),out=h('div',null),me=h('div',{class:'cp-me'});let cc=null,cur='all';
+    const list=[{id:'all',name:'Overall'},...ACTS.filter(a=>a.id!=='wordduel'||true).map(a=>({id:a.id,name:a.name}))];
+    async function load(id){cur=id;[...tabs.children].forEach((t,i)=>t.classList.toggle('on',list[i].id===id));out.replaceChildren(h('div',{class:'cp-spin'},'\u2026'));
+      const b=await board(id==='all'?null:id);if(cur!==id)return;out.replaceChildren(rows(b,cc,50));
+      if(cc){const i=b.findIndex(x=>x.country===cc);me.replaceChildren(h('span',{class:'cp-bf'},flagOf(cc)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(cc))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,i>=0?fmt(b[i].score)+' pts':'No points yet')));}}
+    list.forEach(t=>tabs.append(h('button',{onclick:()=>load(t.id)},t.name)));
+    box.append(h('p',{class:'cp-sub'},'Every country, ranked by the points its players have won.'),me,tabs,out);
+    myCountry().then(c=>{cc=c;load(cur);});load('all');
+    return box;}
   function hub(){
     const box=shell('Fly your flag',window.OWMix&&OWMix.allowed()?'#/':Auth.user&&!Auth.guest?'#/me':'#/');
     const mine=h('div',{class:'cp-me'}),list=h('div',{class:'cp-acts'}),rk=h('div',null,h('div',{class:'cp-spin'},'\u2026'));
@@ -72,6 +91,6 @@ const OWCountry=(()=>{
       !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null)),rk);
     (async()=>{const c=await myCountry(),b=await board(a.id);if(b.length)rk.append(rows(b,c,3));
       const i=b.findIndex(x=>x.country===c);if(c&&b.length&&i>2)rk.append(h('p',{class:'cp-none'},nameOf(c)+' is #'+(i+1)));})();}
-  return{ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
+  return{ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
 })();
 window.OWCountry=OWCountry;
