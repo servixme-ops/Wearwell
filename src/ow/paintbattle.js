@@ -1,7 +1,7 @@
 /* ---------- OWTPB: Target Paint Battle. Shoot paint balloons at targets on the wall, the spinning canvases and the furniture. 60 seconds. ---------- */
 const OWTPB=(()=>{
   const S=(f,...a)=>{try{const s=window.OWMix&&OWMix.Snd;if(s&&s[f])s[f](...a);}catch(e){}};
-  const RANKS=[[700,'Paint Legend'],[450,'Wall Wrecker'],[250,'Paint Slinger'],[100,'Balloon Buddy'],[0,'Splash Rookie']],rankOf=n=>RANKS.find(r=>n>=r[0])[1];
+  const RANKS=[[900,['Paint Legend','Balloon Boss','Dart Master']],[700,['Splash King','Pop Champion','Bullseye Boss']],[500,['Wall Wrecker','Colour Crusher','Sharp Shooter']],[320,['Paint Slinger','Dart Pro','Pop Star']],[180,['Balloon Buddy','Steady Hand','Colour Catcher']],[60,['Splash Rookie','Warming Up','Getting There']],[0,['Nice Try','Dart Newbie','Next Time!']]],rankOf=n=>{const a=RANKS.find(r=>n>=r[0])[1];return a[(Math.random()*a.length)|0];};
   const TY={wall:{pts:10,r:.42,life:5.5},furn:{pts:20,r:.3,life:5.5},canvas:{pts:40,r:.17,life:6.5},float:{pts:30,r:.2,life:4.2},move:{pts:50,r:.26,life:7},gold:{pts:100,r:.24,life:3.6}};
   const BEST='ow_tpb_best';
   const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -24,7 +24,7 @@ const OWTPB=(()=>{
     const T=THREE,{R,host,st}=api,stage=host.parentNode,ov=(cls)=>{const d=document.createElement('div');d.className='tpb-ov '+(cls||'');stage.append(d);return d;};
     const g={players:1,pi:0,res:[],targets:[],t:0,score:0,shots:0,hits:0,gone:0,colors:new Set(),playing:false,dead:false,spawn:0,gold:[18,42],lastTap:0};
     const hud=document.createElement('div');hud.className='tpb-hud';hud.innerHTML='<div class="tpb-s"><small>POINTS</small><b>0</b></div><div class="tpb-t"><b>60</b></div><div class="tpb-o" style="display:none"><small></small><b>0</b></div><button class="tpb-x" aria-label="Quit">\u2715</button><div class="tpb-bar"><i></i></div>';
-    const oBox=hud.querySelector('.tpb-o'),oEl=oBox.querySelector('b'),sEl=hud.querySelector('.tpb-s b'),tEl=hud.querySelector('.tpb-t b'),bar=hud.querySelector('.tpb-bar i');hud.querySelector('.tpb-x').onclick=()=>{if(confirm('Stop the game?'))quit();};
+    const oBox=hud.querySelector('.tpb-o'),oEl=oBox.querySelector('b'),sEl=hud.querySelector('.tpb-s b'),tEl=hud.querySelector('.tpb-t b'),bar=hud.querySelector('.tpb-bar i');hud.querySelector('.tpb-x').onclick=()=>{if(confirm('Stop the game?')){quit();api.exit&&api.exit();}};
     const ticker=dt=>tick(dt);api.st.ticks.push(ticker);
     function quit(){stopFind();clearInterval(g.poll);try{if(searching)rpc('tpb_cancel');}catch(e){}api.st.mode='throw';g.dead=true;g.playing=false;clearTargets();api.st.ticks=api.st.ticks.filter(f=>f!==ticker);hud.remove();stage.querySelectorAll('.tpb-ov,.tpb-pop').forEach(x=>x.remove());api.setGame(false);}
     /* ----- start sheet ----- */
@@ -40,7 +40,7 @@ const OWTPB=(()=>{
       const friends=()=>{end();o.remove();local();};
       o.append(h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
         h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' Tap to throw a dart at a paint balloon.'),h('li',null,'Pop it and its paint splashes where it floats. Whoever scores more wins.'),h('li',null,'A miss scores nothing.')),
-        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn block ghost',style:{marginTop:'6px'},onclick:friends},'Pass the phone with friends'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();}},'Cancel')));
+        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn block ghost',style:{marginTop:'6px'},onclick:friends},'Pass the phone with friends'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();api.exit&&api.exit();}},'Cancel')));
       (async()=>{let c=null;try{c=O&&O.detectCountry?await O.detectCountry():null;}catch(e){}if(done)return;fe.textContent=fl(c);g.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();searching=true;
@@ -67,7 +67,7 @@ const OWTPB=(()=>{
           if(ms<=0){clearInterval(tm);g.t=Math.min(12,-ms/1000);pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},350);return;}
           if(sec!==last){last=sec;pop(sec);S('count',Math.min(sec,3)||1);}},80);return;}
       let k=3;const step=()=>{if(g.dead)return;if(k>0){pop(k);S('count',k);k--;setTimeout(step,850);}else{pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},600);}};step();}
-    function play(){g.playing=true;api.setGame(true);stage.append(hud);api.st.mode='game';api.st.running=true;upHud();
+    function play(){g.playing=true;api.setGame(true);stage.append(hud);if(window.OWCountry&&!hud.querySelector('.cp-chip')){const ch=OWCountry.chip();hud.append(ch);}api.st.mode='game';api.st.running=true;upHud();
       if(g.online){oBox.style.display='';oBox.querySelector('small').textContent=(O&&O.flag?O.flag(g.online.theirCc):'')+' THEM';oEl.textContent='0';clearInterval(g.poll);g.poll=setInterval(()=>pollOnline(false),1200);}else oBox.style.display='none';}
     /* ----- targets ----- */
     const camP=new T.Vector3();
@@ -151,21 +151,22 @@ const OWTPB=(()=>{
       const isBest=mineR.score>prev&&mineR.score>0;if(isBest)try{localStorage.setItem(BEST,String(mineR.score));}catch(e){}
       const best=Math.max(prev,mineR.score),acc=r=>r.shots?Math.round(r.hits/r.shots*100):0;
       S(isBest?'best':'fanfare');
+      let cc=null;if(g.players===1&&window.OWCountry&&mineR.score>0&&g.myCc){cc={flag:OWCountry.flagOf(g.myCc),name:OWCountry.nameOf(g.myCc)};OWCountry.add('balloon',mineR.score);}
       const o=ov('tpb-res'),tile=(l,v)=>h('div',{class:'tpb-tl'},h('small',null,l),h('b',null,v));
       const body=multi?h('div',{class:'tpb-rank-l'},...sorted.map((r,i)=>h('div',{class:'tpb-rr'+(i===0?' w':'')},h('span',null,i+1),h('b',null,r.name),h('em',null,r.them?'':acc(r)+'%'),h('strong',null,r.score)))):
         h('div',{class:'tpb-stats'},tile('Targets hit',top.hits),tile('Accuracy',acc(top)+'%'),tile('Missed shots',top.shots-top.hits),tile('Paint colours',top.colors));
       const title=g.online?(g.res[0].score>g.res[1].score?'You win!':g.res[0].score<g.res[1].score?'They win':'It\u2019s a draw!'):multi?top.name+' wins!':rankOf(top.score);
       const img=art?h('img',{class:'tpb-art',src:art,alt:'Your room artwork'}):null;
-      const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my canvas to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
-      o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
+      const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my room to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
+      o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),cc?h('div',{class:'tpb-cc'},cc.flag+' +'+mineR.score+' points for '+cc.name):null,isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
         h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,again,gal,cl));
       const blobOf=async()=>{const c=await shareCanvas({title,score:top.score,tiles:multi?null:[['Hits',top.hits],['Accuracy',acc(top)+'%'],['Missed',top.shots-top.hits],['Colours',top.colors]],rank:multi?sorted:null,best,art});return new Promise(r=>c.toBlob(r,'image/png'));};
       share.onclick=async()=>{try{const b=await blobOf(),f=new File([b],'target-paint-battle.png',{type:'image/png'});
         if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Target Paint Battle',text:'I scored '+mineR.score+' on OpenWalls! openwalls.app'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
         const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='target-paint-battle.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Picture saved to your phone');}catch(e){toast('Could not make the picture','err');}};
       again.onclick=()=>{o.remove();quit();setTimeout(()=>api.restart(),50);};
-      gal.onclick=()=>OWGal.post({kind:'splash',getBlob:api.canvasBlob});
-      cl.onclick=()=>{o.remove();quit();};}
+      gal.onclick=async()=>{try{let u=null;try{u=api.R.hiPhoto(1600);}catch(e){}u=u||art;const b=await (await fetch(u)).blob();OWGal.post({kind:'splash',blob:b});}catch(e){toast('Could not get the picture','err');}};
+      cl.onclick=()=>{o.remove();quit();api.exit&&api.exit();};}
     api.st.gameTap=tap;const prevQ=quit;OWTPB._pts=()=>g.targets.filter(t=>!t.dead).map(t=>screenOf(worldPos(t)));intro();
     return{quit,tap};}
 

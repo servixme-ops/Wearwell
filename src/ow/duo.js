@@ -18,7 +18,7 @@ const OWDuo=(()=>{
     ctx.beginPath();ctx.moveTo(ox+p[0][0]*w,p[0][1]*hgt);for(let i=1;i<p.length;i++)ctx.lineTo(ox+p[i][0]*w,p[i][1]*hgt);ctx.stroke();});};
 
   async function view(){
-    const v=setView(true);v.classList.add('dw-view');document.title='OpenWalls · Draw with someone';
+    const v=setView(true);v.classList.add('dw-view');document.title='OpenWalls · Draw with someone';try{const cc0=OWCountry.chip();cc0.classList.add('cp-fix');v.append(cc0);}catch(e){}
     let alive=true,timer=null,room=null,off=0,strokes=[],cur=null,done=false,reported=false;
     let timer2=null;const stop=()=>{clearInterval(timer);timer=null;clearInterval(timer2);timer2=null;};
     const prevT=App.teardown;App.teardown=()=>{alive=false;stop();try{rpc('dw_cancel');}catch(e){}if(prevT)try{prevT();}catch(e){}};
@@ -125,6 +125,7 @@ const OWDuo=(()=>{
       const cv=compose(s,1);cv.className='dw-final';
       const out=compose(s,2);
       const blank=!(s.a&&s.a.length)&&!(s.b&&s.b.length);
+      if(!blank&&s.my_cc&&!s.__cs){s.__cs=1;try{OWCountry.add('draw',10);}catch(e){}}
       const fa=s.side==='a'?s.my_cc:s.their_cc,fb=s.side==='a'?s.their_cc:s.my_cc;
       const dl=async(share)=>{const sc=document.createElement('canvas'),pad=48,hd=150;sc.width=out.width+pad*2;sc.height=out.height+hd+pad+60;const c=sc.getContext('2d');
         c.fillStyle='#fff';c.fillRect(0,0,sc.width,sc.height);

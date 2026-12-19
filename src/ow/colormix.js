@@ -80,17 +80,25 @@ function PaintBowl(){
       let t=Math.max(0,Math.min(1,(r-d)/(r*.28)));if(t<=0)continue;const k=idx(i,j);for(let q=0;q<3;q++)L[q][k]=L[q][k]*(1-t)+lg(c[q])*t;A[k]=A[k]*(1-t)+t;}
     dirty=true;o.mass=total();o.changed(0);};
   /* stir: pull the paint along the movement, with a little swirl and a little blending */
-  function stirAt(x,y,dx,dy){const sr=cr*.36,sp=Math.hypot(dx,dy);if(sp<.04)return;const tw=Math.min(.34,sp*.1),tr=Math.min(1.1,sp*.45);
+  function stirAt(x,y,dx,dy){const sr=cr*.5,sp=Math.hypot(dx,dy);if(sp<.04)return;const tw=Math.min(.3,sp*.09),tr=Math.min(1.5,sp*.6);
     const src=[L[0].slice(),L[1].slice(),L[2].slice()],sa=A.slice();
     const i0=Math.max(1,Math.floor(x-sr)),i1=Math.min(N-2,Math.ceil(x+sr)),j0=Math.max(1,Math.floor(y-sr)),j1=Math.min(N-2,Math.ceil(y+sr));
     const inside=(px,py)=>Math.hypot(px-cx,py-cx)<=cr-1;
     const samp=(arr,fx,fy)=>{if(!inside(fx,fy)){const a=Math.atan2(fy-cx,fx-cx);fx=cx+Math.cos(a)*(cr-1.2);fy=cx+Math.sin(a)*(cr-1.2);}fx=Math.max(0,Math.min(N-1.001,fx));fy=Math.max(0,Math.min(N-1.001,fy));const i=fx|0,j=fy|0,u=fx-i,v=fy-j,a=j*N+i;return arr[a]*(1-u)*(1-v)+arr[a+1]*u*(1-v)+arr[a+N]*(1-u)*v+arr[a+N+1]*u*v;};
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d>=sr)continue;if(Math.hypot(i-cx,j-cx)>cr-1)continue;const f=Math.pow(1-d/sr,1.3);
-      /* the paint twists around the spatula (this never loses paint) and is carried a little along with it */
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d>=sr)continue;if(Math.hypot(i-cx,j-cx)>cr-1)continue;const f=Math.pow(1-d/sr,.8);
+      /* the paint is carried along with the knife and twisted around it; nothing is lost, and it keeps blending as it moves */
       const ang=tw*f,ca=Math.cos(ang),sa2=Math.sin(ang),bx=x+rx*ca-ry*sa2-dx*f*tr,by=y+rx*sa2+ry*ca-dy*f*tr,kk=j*N+i;
-      for(let q=0;q<3;q++){const a=samp(src[q],bx,by),m=(src[q][kk-1]+src[q][kk+1]+src[q][kk-N]+src[q][kk+N])/4;L[q][kk]=a*(1-.025*f)+m*.025*f;}
-      const aa=samp(sa,bx,by),am=(sa[kk-1]+sa[kk+1]+sa[kk-N]+sa[kk+N])/4;A[kk]=aa*(1-.025*f)+am*.025*f;}
-    dirty=true;}
+      for(let q=0;q<3;q++){const a=samp(src[q],bx,by),m=(src[q][kk-1]+src[q][kk+1]+src[q][kk-N]+src[q][kk+N])/4;L[q][kk]=a*(1-.04*f)+m*.04*f;}
+      const aa=samp(sa,bx,by),am=(sa[kk-1]+sa[kk+1]+sa[kk-N]+sa[kk+N])/4;A[kk]=aa*(1-.012*f)+am*.012*f;}
+    flow(x,y,dx,dy);dirty=true;}
+  /* the whole puddle is loose: while you stir, paint far from the knife drifts round with it and colours creep into each other */
+  function flow(x,y,dx,dy){const src=[L[0].slice(),L[1].slice(),L[2].slice()],sa=A.slice(),k0=Math.min(1,Math.hypot(dx,dy)/4)*.9;if(k0<.05)return;
+    for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){const k=j*N+i;if(sa[k]<.02)continue;const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d<2)continue;if(Math.hypot(i-cx,j-cx)>cr-2)continue;
+      const w=k0*Math.min(1,.5*cr/(d+cr*.25))*.12;const bx=i-dx*w*.8+(-ry/d)*w*.22,by=j-dy*w*.8+(rx/d)*w*.22,fx=Math.max(1,Math.min(N-2.01,bx)),fy=Math.max(1,Math.min(N-2.01,by)),a=fy|0,b=fx|0,u=fx-b,v=fy-a,q=a*N+b;
+      const bl=arr=>arr[q]*(1-u)*(1-v)+arr[q+1]*u*(1-v)+arr[q+N]*(1-u)*v+arr[q+N+1]*u*v;
+      for(let c=0;c<3;c++){const m=(src[c][k-1]+src[c][k+1]+src[c][k-N]+src[c][k+N])/4;L[c][k]=bl(src[c])*(1-.012)+m*.012;}A[k]=bl(sa);}}
+  /* keep the paint as a thick, crisp mass: thin ragged edges are pulled back in */
+  function compact(){for(let k=0;k<SZ;k++){const a=A[k];if(a<.03||a>=1)continue;const n=a+(a>.5?(1-a):-a)*.1,r=n/a;L[0][k]*=r;L[1][k]*=r;L[2][k]*=r;A[k]=n;}}
   const total=()=>{let t=0;for(let k=0;k<SZ;k++)t+=A[k];return t;};
   o.keepMass=m0=>{const t=total();if(m0>0&&t>1&&t<m0*.97){const fct=m0/t;for(let k=0;k<SZ;k++){const a=A[k];if(a>.004){const n2=Math.min(1,a*fct),r=n2/a;L[0][k]*=r;L[1][k]*=r;L[2][k]*=r;A[k]=n2;}}dirty=true;}};
   /* how evenly blended is it? (0 = separate blobs, 1 = one even colour) */
@@ -99,6 +107,8 @@ function PaintBowl(){
     return{n,sd:Math.sqrt(s/n/3),mean:toHex(m.map(ex))};};
   o.changed=()=>{o.onChange&&o.onChange();};
   const Hh=new Float32Array(SZ),Hs=new Float32Array(SZ),LX=-.45,LY=-.6,LZ=.66,LN=Math.hypot(LX,LY,LZ),lx=LX/LN,ly=LY/LN,lz=LZ/LN,hzv=lz+1,hn=Math.hypot(lx,ly,hzv),hx0=lx/hn,hy0=ly/hn,hz0=hzv/hn;
+  /* the colour a paint shows once it is in the bowl: the paint buttons use the same, so a button looks like its drop */
+  window.__bowlCol=hex=>{const c=hex2(hex),m=(c[0]+c[1]+c[2])/3,fl=Math.pow(hz0,8)*.5*.18*255;return toHex(c.map(v=>{v=m+(v-m)*1.18+8;v=v*(.7+.42*lz)+fl;return Math.max(0,Math.min(255,v));}));};
   const FL2=.5*Math.pow(hz0,8),bil=(arr,x,y)=>{if(x<0)x=0;else if(x>N-1.001)x=N-1.001;if(y<0)y=0;else if(y>N-1.001)y=N-1.001;const i=x|0,j=y|0,u=x-i,v=y-j,k=j*N+i;return arr[k]*(1-u)*(1-v)+arr[k+1]*u*(1-v)+arr[k+N]*(1-u)*v+arr[k+N+1]*u*v;};
   /* drawn at twice the size of the simulation, with a crisp edge: thick paint, sharp where colours meet, lit like a real blob */
   function render(){const d=img.data;
@@ -106,16 +116,17 @@ function PaintBowl(){
     for(let pass=0;pass<2;pass++){for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;Hs[k]=(Hh[k]*4+Hh[k-1]+Hh[k+1]+Hh[k-N]+Hh[k+N]+(Hh[k-N-1]+Hh[k-N+1]+Hh[k+N-1]+Hh[k+N+1])*.5)/8;}Hh.set(Hs);}
     for(let j=0;j<M;j++)for(let i=0;i<M;i++){const p=(j*M+i)*4,fx=(i+.5)/SC-.5,fy=(j+.5)/SC-.5,rr=Math.hypot(fx+.5-cx,fy+.5-cx);
       if(rr>cr+1){d[p+3]=0;continue;}
-      const sh=1-Math.max(0,(rr/cr-.8))*1.3,a0=bil(A,fx,fy);
+      const sh=1,a0=bil(A,fx,fy);
       let t=(a0-.1)/.16;t=t<0?0:t>1?1:t;const op=t*t*(3-2*t);
       const shd=Math.min(1,bil(Hs,fx-3.2,fy-4.2)*1.2),bgk=sh*(1-.4*shd*(1-op));
-      let r=232*bgk,g=229*bgk,b=222*bgk;
+      let r=255*bgk,g=255*bgk,b=255*bgk;
       if(op>0){const as=Math.max(.06,a0);r=ex(bil(L[0],fx,fy)/as);g=ex(bil(L[1],fx,fy)/as);b=ex(bil(L[2],fx,fy)/as);
+        {const m=(r+g+b)/3;r=m+(r-m)*1.18+8;g=m+(g-m)*1.18+8;b=m+(b-m)*1.18+8;}
                 const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*3.4,ny=-gy*3.4,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
         const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0);let q=hd*hd;q*=q;q*=q;const sp2=q*.5;q*=q;q*=q;const sp=q;
-        const lit=1+.5*(df-lz),gl=(sp*.9+Math.max(0,sp2-FL2)*.2)*255; /* flat paint shows exactly the paint's own colour; only slopes and edges are lit */
+        const lit=.7+.42*df,gl=(sp*.9+sp2*.18)*255;
         r=r*lit+gl;g=g*lit+gl;b=b*lit+gl;
-        r=r*op+(232*bgk)*(1-op);g=g*op+(229*bgk)*(1-op);b=b*op+(222*bgk)*(1-op);}
+        r=r*op+(255*bgk)*(1-op);g=g*op+(255*bgk)*(1-op);b=b*op+(255*bgk)*(1-op);}
       d[p]=r<0?0:r>255?255:r;d[p+1]=g<0?0:g>255?255:g;d[p+2]=b<0?0:b>255?255:b;d[p+3]=255;}
     ctx.putImageData(img,0,0);}
   function h2(k){if(k<0||k>=SZ)return 0;const a=A[k];return a*1.5+(.3*(ex(L[0][k]/Math.max(.02,a))*.3+ex(L[1][k]/Math.max(.02,a))*.59+ex(L[2][k]/Math.max(.02,a))*.11)/255)*a;}
@@ -124,7 +135,7 @@ function PaintBowl(){
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*N,(e.clientY-r.top)/r.height*N,r.width/N];};
   const showSpat=(x,y,sc,dx,dy)=>{spat.style.opacity=1;const px=x*sc,py=y*sc;spat.style.transform='translate('+px+'px,'+py+'px) rotate('+(28+Math.max(-14,Math.min(14,dx*3)))+'deg)';};
   const hideSpat=()=>{spat.style.opacity=0;};
-  let stain=null;const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY,x0=lastX,y0=lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;{const ns=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2.2));for(let q=1;q<=ns;q++)stirAt(x0+dx*q/ns,y0+dy*q/ns,dx/ns,dy/ns);o.keepMass(o.mass);}showSpat(x,y,sc,dx,dy);
+  let stain=null;const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY,x0=lastX,y0=lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;{const ns=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2.2));for(let q=1;q<=ns;q++)stirAt(x0+dx*q/ns,y0+dy*q/ns,dx/ns,dy/ns);compact();o.keepMass(o.mass);}showSpat(x,y,sc,dx,dy);
     {const k=Math.round(y)*N+Math.round(x);if(k>=0&&k<SZ&&A[k]>.25){const t=[0,1,2].map(q=>ex(L[q][k]/A[k]));stain=stain?stain.map((v,i)=>v+(t[i]-v)*.2):t;spat.style.setProperty('--st',toHex(stain));}}
     const sp=Math.min(1,Math.hypot(dx,dy)/6);moving=6;if(!sndC)sndC=Snd.thick();if(sndC){sndC.set(sp);const n=performance.now();if(sp>.35&&n-sndT>(160+Math.random()*240)){sndT=n;Snd.glop(sp);}}
     o.moved&&o.moved();};
@@ -192,7 +203,7 @@ function view(){
   const saveMine=()=>{try{localStorage.setItem('ow_mymix',JSON.stringify(st.mine.slice(0,40)));}catch(e){}};
   const root=h('div',{class:'mx'});v.append(root);
   const prevT=App.teardown;App.teardown=()=>{alive=false;cancelAnimationFrame(raf);if(st.bowl)try{st.bowl.destroy();}catch(e){}if(R)try{R.destroy();}catch(e){}if(prevT)try{prevT();}catch(e){}};
-  const leave=()=>go(Auth.user&&!Auth.guest?'#/me':'#/');
+  const leave=()=>go(page==='wall'?'#/play/balloon':'#/play/colormix');
   const sndBtn=()=>{const b=h('button',{class:'mx-ic','aria-label':'Sound'},Snd.on?'\u{1F50A}':'\u{1F507}');b.onclick=()=>{Snd.set(!Snd.on);b.textContent=Snd.on?'\u{1F50A}':'\u{1F507}';if(Snd.on)Snd.plop();};return b;};
   st.target=randomTarget();
 
@@ -200,11 +211,11 @@ function view(){
   function mixPage(){
     page='mix';if(R){cancelAnimationFrame(raf);try{R.destroy();}catch(e){}R=null;}if(st.bowl){try{st.bowl.destroy();}catch(e){}}
     const cur=()=>mix(st.parts);
-    const tgtHex=h('code',{class:'mx-hex'}),mixHex=h('code',{class:'mx-hex'}),tgtSw=h('div',{class:'mx-sw'}),mixSw=h('div',{class:'mx-sw'}),pctEl=h('div',{class:'mx-pct'}),B=PaintBowl(),bowl=B.el,prog=h('div',{class:'mx-prog'},h('i')),go2=h('button',{class:'btn coral block',onclick:()=>{const c=cur();if(c&&!st.mine.some(m=>m.hex===c)){st.mine.unshift({hex:c,pct:pct(c,st.target.hex)});saveMine();toast('Your mix is saved to your colours');}if(c)st.cur=c;wallPage();}},'Go to the wall \u2192');
+    const tgtHex=h('code',{class:'mx-hex'}),mixHex=h('code',{class:'mx-hex'}),tgtSw=h('div',{class:'mx-sw'}),mixSw=h('div',{class:'mx-sw'}),pctEl=h('div',{class:'mx-pct'}),B=PaintBowl(),bowl=B.el,prog=h('div',{class:'mx-prog'},h('i'));
     const grid=h('div',{class:'mx-grid'});let badges={};
     function buildGrid(){badges={};grid.replaceChildren();
       PAINTS.forEach(p=>{const b=h('span',{class:'mx-bd'});badges[p.id]=b;const minus=h('i',{class:'mx-minus','aria-label':'Take one out',onclick:e=>{e.stopPropagation();if(st.parts[p.id]>0){st.parts[p.id]--;if(!st.parts[p.id])delete st.parts[p.id];st.done=false;rebuild();upd();}}},'\u2212');
-        const pb=h('button',{class:'mx-p','aria-label':p.name,onclick:()=>{st.parts[p.id]=(st.parts[p.id]||0)+1;st.done=false;Snd.plop();setTimeout(()=>Snd.glop(.6),90);B.drop(p.hex);st.sd0=Math.max(18,B.blend().sd);upd();}},h('span',{class:'mx-dot blob'}),h('span',{class:'mx-nm'},p.name),b,minus);pb.style.setProperty('--c',p.hex);grid.append(pb);});}
+        const pb=h('button',{class:'mx-p','aria-label':p.name,onclick:()=>{st.parts[p.id]=(st.parts[p.id]||0)+1;st.done=false;Snd.plop();setTimeout(()=>Snd.glop(.6),90);B.drop(p.hex);st.sd0=Math.max(18,B.blend().sd);upd();}},h('span',{class:'mx-dot puck'}),h('span',{class:'mx-nm'},p.name),b,minus);pb.style.setProperty('--c',window.__bowlCol(p.hex));grid.append(pb);});}
     st.bowl=B;function rebuild(){B.clear();Object.keys(st.parts).forEach(k=>{for(let i=0;i<st.parts[k];i++)B.drop(P[k].hex);});st.sd0=Math.max(18,B.blend().sd);}
     let upT=0;B.onChange=()=>{if(!upT)upT=setTimeout(()=>{upT=0;if(alive&&page==='mix')upd();},120);};B.moved=B.onChange;
     function addMine(c,p){if(!c||st.mine.some(m=>m.hex===c))return;st.mine.unshift({hex:c,pct:p});saveMine();}
@@ -216,21 +227,21 @@ function view(){
       const bl=B.blend(),kinds=Object.keys(st.parts).length,pg=!c?0:(kinds<2||bl.n===0?1:Math.max(0,Math.min(1,1-(bl.sd-5)/Math.max(8,(st.sd0||40)-5))));
       const ready=pg>=.92;prog.firstChild.style.width=Math.round(pg*100)+'%';prog.style.visibility=c&&kinds>1?'visible':'hidden';
       const goal=st.own?92:100;
-      if(c&&pc>=goal&&ready&&!st.done){st.done=true;sparkle(bowl);Snd.chime();toast((pc>=100?'Perfect match! ':'Great match! ')+'Saved to your paints');addMine(c,pc);}
+      if(c&&pc>=goal&&ready&&!st.done){st.done=true;sparkle(bowl);Snd.chime();if(!st.scored){st.scored=true;toast((pc>=100?'Perfect match! ':'Great match! ')+'+'+pc+' points for your country');OWCountry.add('colormix',pc).then(()=>{if(cpChip.refresh)cpChip.refresh();});}}
     }
-    function setTarget(t,own){st.target=t;st.own=own;st.parts={};st.done=false;B.clear();buildGrid();upd();}
+    function setTarget(t,own){st.scored=false;st.target=t;st.own=own;st.parts={};st.done=false;B.clear();buildGrid();upd();}
     const newBtn=h('button',{class:'btn small',onclick:()=>{setTarget(randomTarget(),false);}},'New colour');
     let pkT=0;const picker=h('input',{type:'color',value:st.target.hex,class:'mx-pick',oninput:e=>{const v=e.target.value;tgtSw.style.background=v;clearTimeout(pkT);pkT=setTimeout(()=>setTarget({hex:v,parts:null},true),350);}});
     const own=h('label',{class:'btn small mx-own'},'My colour',picker);
     const clr=h('button',{class:'btn small ghost',onclick:()=>{st.parts={};st.done=false;B.clear();upd();}},'Empty'),autoB=h('button',{class:'btn small',onclick:()=>{if(!B.has()){toast('Add some paint first');return;}Snd.glop(.5);B.auto(4800,()=>{upd();});}},'Auto mix');
-    const addAny=h('button',{class:'btn small ghost',onclick:()=>{const c=cur();if(!c){toast('Add some paint first');return;}addMine(c,pct(c,st.target.hex));toast('Saved: find it first in your colours on the wall');}},'Keep colour');
+    const cpChip=OWCountry.chip();
     root.replaceChildren(
       h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,'Mix paint'),h('span',{class:'grow'}),sndBtn()),
       h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),h('div',{class:'mx-cbt'},newBtn,own)),
       h('div',{class:'mx-mid2'},bowl),prog,
-      h('div',{class:'mx-btns'},autoB,clr,addAny),
+      h('div',{class:'mx-btns'},autoB,clr),
       grid,
-      h('div',{class:'mx-foot'},go2));
+      h('div',{class:'mx-foot'},cpChip));
     buildGrid();if(st.bowlState&&Object.keys(st.parts).length)B.import(st.bowlState);st.bowlState=null;upd();
   }
 
@@ -283,7 +294,7 @@ function view(){
     const canvasBlob=()=>new Promise((res,rej)=>{const cs=st.cans;if(!cs.length)return rej();const n=Math.min(cs.length,4),cols=n===1?1:2,rows=Math.ceil(n/cols),cell=n===1?1200:700,cv=document.createElement('canvas');cv.width=cell*cols;cv.height=cell*rows;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);for(let i=0;i<n;i++)x.drawImage(cs[i].cvs,(i%cols)*cell,Math.floor(i/cols)*cell,cell,cell);cv.toBlob(b=>b?res(b):rej(),'image/jpeg',.9);});
     const shareMenu=()=>sheet('Your wall',(body,close)=>{const row=(ic,t,fn)=>h('button',{class:'cr-row',onclick:()=>{close();setTimeout(fn,150);}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t)));
       body.append(h('div',{class:'cr-list'},row('share','Share the picture',shareWall),row('frame','Add my canvas to the OpenWalls gallery',()=>OWGal.post({kind:'splash',getBlob:canvasBlob})),row('palette','Open the gallery',()=>OWGal.open({kind:'splash',post:{kind:'splash',getBlob:canvasBlob}}))));});
-    function renderPanel(){
+    function renderPanel(){panelBox.replaceChildren();return;
       if(st.mode==='throw'){panelBox.replaceChildren(chips,h('div',{class:'mx-row2'},seg,h('button',{class:'mx-battle',onclick:battle},'\u{1F3AF} Battle')),dockOf(dk(st.running?'pause':'play',st.running?'Stop':'Start',()=>{st.running=!st.running;renderPanel();}),dk('plus','Canvas',()=>addCanvas(true)),dk('palette','Mix paint',()=>{saveWall(true);mixPage();}),dk('move','Arrange',()=>setMode('arrange'))));return;}
       const c=st.sel;
       if(c){const rot=h('input',{type:'range',class:'mx-rng',min:-180,max:180,value:Math.round((c.rot||0)*180/Math.PI),oninput:e=>{c.rot=e.target.value*Math.PI/180;c.g.rotation.z=c.rot;R.markDirty(false);},onchange:saveSoon}),
@@ -299,7 +310,7 @@ function view(){
         h('div',{class:'mx-login'},h('span',null,'Log in to save your wall for good and make more walls. For now it stays on this phone.'),h('button',{class:'btn small coral',onclick:loginNudge},'Log in'));
       panelBox.replaceChildren(h('div',{class:'mx-sel'},'Touch a canvas to edit, move, download or delete it.'),walls,dockOf(dk('sofa','Items',addItem),dk('sparkle','Throw paint',()=>setMode('throw'))));}
     root.replaceChildren(
-      h('div',{class:'mx-top over'},h('button',{class:'rbtn','aria-label':'Back to mixing',onclick:()=>{saveWall(true);mixPage();}},icon('back')),h('b',null,'Your wall'),h('span',{class:'grow'}),h('button',{class:'rbtn','aria-label':'Share your wall',onclick:shareMenu},icon('share')),sndBtn(),topBtn),
+      h('div',{class:'mx-top over'},h('button',{class:'rbtn','aria-label':'Back to mixing',onclick:leave},icon('back')),h('b',null,'Balloon Paint Battle'),h('span',{class:'grow'}),sndBtn()),
       h('div',{class:'mx-stage'},host),panelBox);renderPanel();
     if(!OWRoom.supported()){host.append(h('p',{class:'f-hint',style:{padding:'40px 20px',textAlign:'center'}},'The wall needs 3D graphics, which this phone is not giving the browser.'));return;}
     const meta0=wallMeta();st.wallId=meta0.cur;let src=null;try{src=await IDB.get(keyOf(st.wallId));}catch(e){}
@@ -336,8 +347,8 @@ function view(){
     raf=requestAnimationFrame(tick);
     /* a quick tap throws a balloon; dragging and pinching still move the camera */
     {let pts=0,d0=null;
-      host.addEventListener('pointerdown',e=>{pts++;if(st.mode!=='throw'&&st.mode!=='game')return;d0=pts===1?{x:e.clientX,y:e.clientY,t:performance.now()}:null;},true);
-      host.addEventListener('pointerup',e=>{pts=Math.max(0,pts-1);const d=d0;d0=null;if((st.mode!=='throw'&&st.mode!=='game')||!d)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||performance.now()-d.t>500)return;if(st.mode==='game'){st.gameTap&&st.gameTap(e.clientX,e.clientY);return;}throwAt(e.clientX,e.clientY);},true);
+      host.addEventListener('pointerdown',e=>{pts++;if(st.mode!=='game')return;d0=pts===1?{x:e.clientX,y:e.clientY,t:performance.now()}:null;},true);
+      host.addEventListener('pointerup',e=>{pts=Math.max(0,pts-1);const d=d0;d0=null;if((st.mode!=='game')||!d)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||performance.now()-d.t>500)return;if(st.mode==='game'){st.gameTap&&st.gameTap(e.clientX,e.clientY);return;}throwAt(e.clientX,e.clientY);},true);
       host.addEventListener('pointercancel',()=>{pts=Math.max(0,pts-1);d0=null;},true);host.addEventListener('contextmenu',e=>e.preventDefault());}
     /* arrange mode: drag a canvas anywhere on the wall */
     {const ndcOf=e=>{const r=host.getBoundingClientRect();return new T.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);};
@@ -377,7 +388,8 @@ function view(){
       end.x=Math.max(-WW/2+.1,Math.min(WW/2-.1,end.x));end.y=Math.max(.1,Math.min(HH-.1,end.y));return{p:end,n:new T.Vector3(0,0,1),obj:null};}
     st.pick=pick;OWMix._R=R;OWMix._st=st;
     function setGame(on){root.classList.toggle('gaming',!!on);}
-    function battle(){if(!R||!st.wall)return;if(!st.cans.length)addCanvas(false);selectCan(null);st.mode='throw';st.running=true;st.omega=SPEEDS[st.speed];OWTPB.start({R,host,st,z0,W,H,pick,throwAt,setGame,restart:battle,burstAt:burst,landed,canvasBlob});}
+    function battle(){if(!R||!st.wall)return;if(!st.cans.length)addCanvas(false);selectCan(null);st.mode='throw';st.running=true;st.omega=SPEEDS[st.speed];OWTPB.start({exit:leave,R,host,st,z0,W,H,pick,throwAt,setGame,restart:battle,burstAt:burst,landed,canvasBlob});}
+    setTimeout(()=>{if(alive&&page==='wall'&&R)battle();},350);
     function throwAt(cx,cy,pk,cb){
       if(!st.cur)return null;pk=pk||pick(cx,cy);if(!pk)return null;
       const end=pk.p.clone().addScaledVector(pk.n,.04);
