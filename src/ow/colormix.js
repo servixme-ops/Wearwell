@@ -59,8 +59,8 @@ Snd.init();
 /* ---------------- the paint bowl: thick, glossy paint that really swirls and blends when you stir it ---------------- */
 function PaintBowl(){
   const N=150,cx=N/2,cr=N/2-5,SZ=N*N;
-  const cv=document.createElement('canvas');cv.width=cv.height=N;cv.className='mx-bcv';
-  const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);
+  const M=300,SC=M/N,cv=document.createElement('canvas');cv.width=cv.height=M;cv.className='mx-bcv';
+  const ctx=cv.getContext('2d'),img=ctx.createImageData(M,M);
   /* colours live in log space, stored multiplied by how much paint there is (L = colour x thickness) */
   /* colours live in log space so that blending them gives the same colour as mixing real paint */
   const L=[new Float32Array(SZ),new Float32Array(SZ),new Float32Array(SZ)],A=new Float32Array(SZ),drops=[];
@@ -88,8 +88,8 @@ function PaintBowl(){
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const rx=i-x,ry=j-y,d=Math.hypot(rx,ry);if(d>=sr)continue;if(Math.hypot(i-cx,j-cx)>cr-1)continue;const f=Math.pow(1-d/sr,1.3);
       /* the paint twists around the spatula (this never loses paint) and is carried a little along with it */
       const ang=tw*f,ca=Math.cos(ang),sa2=Math.sin(ang),bx=x+rx*ca-ry*sa2-dx*f*tr,by=y+rx*sa2+ry*ca-dy*f*tr,kk=j*N+i;
-      for(let q=0;q<3;q++){const a=samp(src[q],bx,by),m=(src[q][kk-1]+src[q][kk+1]+src[q][kk-N]+src[q][kk+N])/4;L[q][kk]=a*(1-.06*f)+m*.06*f;}
-      const aa=samp(sa,bx,by),am=(sa[kk-1]+sa[kk+1]+sa[kk-N]+sa[kk+N])/4;A[kk]=aa*(1-.06*f)+am*.06*f;}
+      for(let q=0;q<3;q++){const a=samp(src[q],bx,by),m=(src[q][kk-1]+src[q][kk+1]+src[q][kk-N]+src[q][kk+N])/4;L[q][kk]=a*(1-.025*f)+m*.025*f;}
+      const aa=samp(sa,bx,by),am=(sa[kk-1]+sa[kk+1]+sa[kk-N]+sa[kk+N])/4;A[kk]=aa*(1-.025*f)+am*.025*f;}
     dirty=true;}
   const total=()=>{let t=0;for(let k=0;k<SZ;k++)t+=A[k];return t;};
   o.keepMass=m0=>{const t=total();if(m0>0&&t>1&&t<m0*.97){const fct=m0/t;for(let k=0;k<SZ;k++){const a=A[k];if(a>.004){const n2=Math.min(1,a*fct),r=n2/a;L[0][k]*=r;L[1][k]*=r;L[2][k]*=r;A[k]=n2;}}dirty=true;}};
@@ -98,26 +98,26 @@ function PaintBowl(){
     for(let q=0;q<3;q++)m[q]/=n;let s=0;for(let k=0;k<SZ;k+=3){if(A[k]>.7){for(let q=0;q<3;q++){const d=(ex(L[q][k]/A[k])-ex(m[q]));s+=d*d;}}}
     return{n,sd:Math.sqrt(s/n/3),mean:toHex(m.map(ex))};};
   o.changed=()=>{o.onChange&&o.onChange();};
-  const Hh=new Float32Array(SZ),Hs=new Float32Array(SZ),LX=-.42,LY=-.55,LZ=.72,LN=Math.hypot(LX,LY,LZ),lx=LX/LN,ly=LY/LN,lz=LZ/LN,hzv=lz+1,hn=Math.hypot(lx,ly,hzv),hx0=lx/hn,hy0=ly/hn,hz0=hzv/hn;
+  const Hh=new Float32Array(SZ),Hs=new Float32Array(SZ),LX=-.45,LY=-.6,LZ=.66,LN=Math.hypot(LX,LY,LZ),lx=LX/LN,ly=LY/LN,lz=LZ/LN,hzv=lz+1,hn=Math.hypot(lx,ly,hzv),hx0=lx/hn,hy0=ly/hn,hz0=hzv/hn;
+  const bil=(arr,x,y)=>{if(x<0)x=0;else if(x>N-1.001)x=N-1.001;if(y<0)y=0;else if(y>N-1.001)y=N-1.001;const i=x|0,j=y|0,u=x-i,v=y-j,k=j*N+i;return arr[k]*(1-u)*(1-v)+arr[k+1]*u*(1-v)+arr[k+N]*(1-u)*v+arr[k+N+1]*u*v;};
+  /* drawn at twice the size of the simulation, with a crisp edge: thick paint, sharp where colours meet, lit like a real blob */
   function render(){const d=img.data;
-    for(let k=0;k<SZ;k++)Hh[k]=A[k]>.01?h2(k):0;
-    for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;Hs[k]=(Hh[k]*4+Hh[k-1]+Hh[k+1]+Hh[k-N]+Hh[k+N])/8;}
-    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,p=k*4,rr=Math.hypot(i-cx+.5,j-cx+.5);
+    for(let k=0;k<SZ;k++)Hh[k]=Math.min(1.5,A[k]);
+    for(let pass=0;pass<2;pass++){for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;Hs[k]=(Hh[k]*4+Hh[k-1]+Hh[k+1]+Hh[k-N]+Hh[k+N]+(Hh[k-N-1]+Hh[k-N+1]+Hh[k+N-1]+Hh[k+N+1])*.5)/8;}Hh.set(Hs);}
+    for(let j=0;j<M;j++)for(let i=0;i<M;i++){const p=(j*M+i)*4,fx=(i+.5)/SC-.5,fy=(j+.5)/SC-.5,rr=Math.hypot(fx+.5-cx,fy+.5-cx);
       if(rr>cr+1){d[p+3]=0;continue;}
-      const a0=Math.max(0,Math.min(1,A[k])),a=1-Math.exp(-a0*4.5),sh=1-Math.max(0,(rr/cr-.8))*1.3; /* paint is opaque, even where it is spread thin */ /* the bowl is darker towards its rim */
-      /* the paint casts a soft shadow on the bowl */
-      const sk=(j-4)*N+(i-3),shd=(sk>=0&&sk<SZ)?Math.min(1,A[sk]*2):0;
-      const er=232*sh*(1-.32*shd*(1-a)),eg=229*sh*(1-.32*shd*(1-a)),eb=222*sh*(1-.32*shd*(1-a));
-      let r=er,g=eg,b=eb;
-      if(a0>.01&&k>N&&k<SZ-N){
-        r=ex(L[0][k]/a0);g=ex(L[1][k]/a0);b=ex(L[2][k]/a0);
-        const m=(r+g+b)/3;r=m+(r-m)*1.28+10;g=m+(g-m)*1.28+10;b=m+(b-m)*1.28+10; /* brighter, richer colour */
-        const gx=Hs[k+1]-Hs[k-1],gy=Hs[k+N]-Hs[k-N];let nx=-gx*2.6,ny=-gy*2.6,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
-        const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0),sp=Math.pow(hd,60),sp2=Math.pow(hd,9)*.22,ao=.62+.5*df;
-        const sa=Math.min(1,a*1.6),gl=(sp*.98+sp2)*255*sa;
-        r=(r*ao+gl);g=(g*ao+gl);b=(b*ao+gl);
-        r=r*a+er*(1-a);g=g*a+eg*(1-a);b=b*a+eb*(1-a);}
-      d[p]=Math.max(0,Math.min(255,r));d[p+1]=Math.max(0,Math.min(255,g));d[p+2]=Math.max(0,Math.min(255,b));d[p+3]=255;}
+      const sh=1-Math.max(0,(rr/cr-.8))*1.3,a0=bil(A,fx,fy);
+      let t=(a0-.1)/.16;t=t<0?0:t>1?1:t;const op=t*t*(3-2*t);
+      const shd=Math.min(1,bil(Hs,fx-3.2,fy-4.2)*1.2),bgk=sh*(1-.4*shd*(1-op));
+      let r=232*bgk,g=229*bgk,b=222*bgk;
+      if(op>0){const as=Math.max(.06,a0);r=ex(bil(L[0],fx,fy)/as);g=ex(bil(L[1],fx,fy)/as);b=ex(bil(L[2],fx,fy)/as);
+        const m=(r+g+b)/3;r=m+(r-m)*1.18+8;g=m+(g-m)*1.18+8;b=m+(b-m)*1.18+8;
+        const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*3.4,ny=-gy*3.4,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
+        const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0);let q=hd*hd;q*=q;q*=q;const sp2=q*.5;q*=q;q*=q;const sp=q;
+        const lit=.7+.42*df,gl=(sp*.9+sp2*.18)*255;
+        r=r*lit+gl;g=g*lit+gl;b=b*lit+gl;
+        r=r*op+(232*bgk)*(1-op);g=g*op+(229*bgk)*(1-op);b=b*op+(222*bgk)*(1-op);}
+      d[p]=r<0?0:r>255?255:r;d[p+1]=g<0?0:g>255?255:g;d[p+2]=b<0?0:b>255?255:b;d[p+3]=255;}
     ctx.putImageData(img,0,0);}
   function h2(k){if(k<0||k>=SZ)return 0;const a=A[k];return a*1.5+(.3*(ex(L[0][k]/Math.max(.02,a))*.3+ex(L[1][k]/Math.max(.02,a))*.59+ex(L[2][k]/Math.max(.02,a))*.11)/255)*a;}
   let seen=false;const loop=()=>{raf=requestAnimationFrame(loop);if(cv.isConnected)seen=true;else if(seen){cancelAnimationFrame(raf);return;}else return;if(moving>0)moving--;if(sndC&&moving===0)sndC.set(0);
