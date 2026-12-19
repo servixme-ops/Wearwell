@@ -17,9 +17,9 @@ function lab(c){const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.
   let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;const q=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   x=q(x);y=q(y);z=q(z);return[116*y-16,500*(x-y),200*(y-z)];}
 function pct(a,b){if(!a||!b)return 0;const A=lab(hex2(a)),B=lab(hex2(b));const d=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]);return d<=2?100:Math.max(0,Math.min(99,Math.round(100-(d-2)*2.2)));}
-function randomTarget(){const ids=['red','orange','yellow','green','blue','purple','pink','brown','white','black'];
-  for(let t=0;t<40;t++){const k=2+(Math.random()<.45?1:0);const pick=[];while(pick.length<k){const id=ids[Math.floor(Math.random()*ids.length)];if(!pick.includes(id))pick.push(id);}
-    if(pick.every(x=>x==='white'||x==='black'))continue;const parts={};let tot=0;pick.forEach(id=>{parts[id]=1+Math.floor(Math.random()*2);tot+=parts[id];});if(tot>5)continue;return{hex:mix(parts),parts};}
+function randomTarget(rnd){rnd=rnd||Math.random;const ids=['red','orange','yellow','green','blue','purple','pink','brown','white','black'];
+  for(let t=0;t<40;t++){const k=2+(rnd()<.45?1:0);const pick=[];while(pick.length<k){const id=ids[Math.floor(rnd()*ids.length)];if(!pick.includes(id))pick.push(id);}
+    if(pick.every(x=>x==='white'||x==='black'))continue;const parts={};let tot=0;pick.forEach(id=>{parts[id]=1+Math.floor(rnd()*2);tot+=parts[id];});if(tot>5)continue;return{hex:mix(parts),parts};}
   return{hex:mix({red:1,yellow:1}),parts:{red:1,yellow:1}};}
 
 /* ---------------- sound (all made in the browser, nothing to download) ---------------- */
@@ -133,7 +133,7 @@ function PaintBowl(){
   const hideSpat=()=>{spat.style.opacity=0;};
   let stain=null;const stirMove=(x,y,sc)=>{const dx=x-lastX,dy=y-lastY,x0=lastX,y0=lastY;lastX=x;lastY=y;if(Math.hypot(x-cx,y-cx)>cr+4)return;{const ns=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2.2));for(let q=1;q<=ns;q++)stirAt(x0+dx*q/ns,y0+dy*q/ns,dx/ns,dy/ns);o.keepMass(o.mass);}showSpat(x,y,sc,dx,dy);
     {const k=Math.round(y)*N+Math.round(x);if(k>=0&&k<SZ&&A[k]>.25){const t=[0,1,2].map(q=>ex(L[q][k]/A[k]));stain=stain?stain.map((v,i)=>v+(t[i]-v)*.2):t;spat.style.setProperty('--st',toHex(stain));}}
-    const sp=Math.min(1,Math.hypot(dx,dy)/6);moving=6;if(!sndC)sndC=Snd.thick();if(sndC){sndC.set(sp*.3);const n=performance.now();if(sp>.2&&n-sndT>(90+Math.random()*130)){sndT=n;Snd.squelch(sp);if(Math.random()<.4)Snd.bubble();}}
+    const sp=Math.min(1,Math.hypot(dx,dy)/6);moving=6;/* stirring is silent */
     o.moved&&o.moved();};
   cv.style.touchAction='none';
   cv.addEventListener('pointerdown',e=>{if(autoT)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}ptr=e.pointerId;const[x,y]=pos(e);lastX=x;lastY=y;});
@@ -204,7 +204,7 @@ function view(){
   st.target=randomTarget();
 
   /* ======================= page 1: mix ======================= */
-  function mixPage(){
+  function mixPage(duel){
     page='mix';if(R){cancelAnimationFrame(raf);try{R.destroy();}catch(e){}R=null;}if(st.bowl){try{st.bowl.destroy();}catch(e){}}
     const cur=()=>mix(st.parts);
     const tgtHex=h('code',{class:'mx-hex'}),mixHex=h('code',{class:'mx-hex'}),tgtSw=h('div',{class:'mx-sw'}),mixSw=h('div',{class:'mx-sw'}),pctEl=h('div',{class:'mx-pct'}),B=PaintBowl(),bowl=B.el,prog=h('div',{class:'mx-prog'},h('i'));
@@ -223,7 +223,8 @@ function view(){
       const bl=B.blend(),kinds=Object.keys(st.parts).length,pg=!c?0:(kinds<2||bl.n===0?1:Math.max(0,Math.min(1,1-(bl.sd-5)/Math.max(8,(st.sd0||40)-5))));
       const ready=pg>=.92;prog.firstChild.style.width=Math.round(pg*100)+'%';prog.style.visibility=c&&kinds>1?'visible':'hidden';
       const goal=st.own?92:100;
-      if(c&&pc>=goal&&ready&&!st.done){st.done=true;sparkle(bowl);Snd.chime();if(!st.scored){st.scored=true;toast((pc>=100?'Perfect match! ':'Great match! ')+'+'+pc+' points for your country');OWCountry.add('colormix',pc).then(()=>{if(cpChip.refresh)cpChip.refresh();});}}
+      if(c&&pc>=goal&&ready&&!st.done&&duel){st.done=true;sparkle(bowl);Snd.chime();}
+      else if(c&&pc>=goal&&ready&&!st.done){st.done=true;sparkle(bowl);Snd.chime();if(!st.scored){st.scored=true;toast((pc>=100?'Perfect match! ':'Great match! ')+'+'+pc+' points for your country');OWCountry.add('colormix',pc).then(()=>{if(cpChip.refresh)cpChip.refresh();});}}
     }
     function setTarget(t,own){st.scored=false;st.target=t;st.own=own;st.parts={};st.done=false;B.clear();buildGrid();upd();}
     const newBtn=h('button',{class:'btn small',onclick:()=>{setTarget(randomTarget(),false);}},'New colour');
@@ -231,14 +232,18 @@ function view(){
     const own=h('label',{class:'btn small mx-own'},'My colour',picker);
     const clr=h('button',{class:'btn small ghost',onclick:()=>{st.parts={};st.done=false;B.clear();upd();}},'Empty'),autoB=h('button',{class:'btn small',onclick:()=>{if(!B.has()){toast('Add some paint first');return;}Snd.glop(.5);B.auto(4800,()=>{upd();});}},'Auto mix');
     const cpChip=OWCountry.chip();
+    let tmEl=null,doneB=null;
+    if(duel){tmEl=h('div',{class:'mx-time'},'1:00');doneB=h('button',{class:'btn small coral',onclick:()=>duel.finish()},'Done');}
     root.replaceChildren(
-      h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,'Mix paint'),h('span',{class:'grow'}),sndBtn()),
-      h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),h('div',{class:'mx-cbt'},newBtn,own)),
+      h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,duel?'Match this colour':'Mix paint'),h('span',{class:'grow'}),tmEl,sndBtn()),
+      h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),duel?null:h('div',{class:'mx-cbt'},newBtn,own)),
       h('div',{class:'mx-mid2'},bowl),prog,
-      h('div',{class:'mx-btns'},autoB,clr),
+      h('div',{class:'mx-btns'},duel?doneB:autoB,clr),
       grid,
       h('div',{class:'mx-foot'},cpChip));
-    buildGrid();if(st.bowlState&&Object.keys(st.parts).length)B.import(st.bowlState);st.bowlState=null;upd();
+    buildGrid();if(st.bowlState&&Object.keys(st.parts).length)B.import(st.bowlState);st.bowlState=null;
+    if(duel){st.target=duel.target;st.own=false;st.parts={};st.done=false;B.clear();buildGrid();duel.setTime=t=>{tmEl.textContent=t;};duel.current=()=>cur();duel.pctNow=()=>{const c=cur();return c?pct(c,st.target.hex):0;};}
+    upd();
   }
 
   /* ======================= page 2: balloons at the spinning canvases ======================= */
@@ -476,7 +481,60 @@ function view(){
         h('button',{class:'btn ghost',onclick:close},'Keep painting'))));
     document.body.append(ov);}
   let goWall=false;try{goWall=sessionStorage.getItem('ow_mix_go')==='wall';sessionStorage.removeItem('ow_mix_go');}catch(e){}
-  if(goWall)wallPage();else mixPage();
+  const rpcw=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
+  const flg=c=>{try{return OWCountry.flagOf(c);}catch(e){return '\u{1F310}';}},cnm=c=>{try{return OWCountry.nameOf(c);}catch(e){return c||'Someone';}};
+  const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  /* ======================= Colour Duel: same colour for two countries, 60 seconds, each mixes on their own page ======================= */
+  function duelFlow(){
+    const exit=()=>go('#/play/colormix');let timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
+    const prev=App.teardown;App.teardown=()=>{stopAll();try{rpcw('cmx_cancel');}catch(e){}if(prev)try{prev();}catch(e){}};
+    const S={room:null,myCc:null,theirCc:null,off:0,start:0,seed:0,sent:false};
+    function intro(){
+      let done=false;const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
+      const flags=typeof OWStranger!=='undefined'&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];T(()=>{ge.textContent=flg(flags[(Math.random()*flags.length)|0]);},350);
+      const end=()=>{done=true;try{rpcw('cmx_cancel');}catch(e){}};
+      const alone=()=>{if(S.room)return;end();stopAll();o.remove();solo();};
+      const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
+        h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' You both get the same colour. Mix paint to match it.'),h('li',null,'You mix on your own page. The closest match wins.'),h('li',null,'Points go to your country.')),
+        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel')));
+      root.replaceChildren(o);
+      (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=flg(c);S.myCc=c;
+        if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
+        const t0=Date.now();T(async()=>{if(done||!onl.isConnected)return;try{const n=await rpcw('cmx_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
+        const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await rpcw('cmx_find',{p_cc:c||''});if(done)return;
+          if(r.status==='match'){done=true;stopAll();return online(r.id);}
+          if(Date.now()-t0>16000){end();msg.textContent='No one is online right now. You will play alone.';setTimeout(()=>{if(!alive)return;stopAll();solo();},1600);}}catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
+        tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{rpcw('cmx_cancel');}catch(e){}},{once:true});})();}
+    async function online(id){S.room=id;let s=null;try{s=await rpcw('cmx_state',{p_id:id});}catch(e){}if(!s){solo();return;}S.off=s.now-Date.now();S.start=s.started;S.seed=s.seed;S.myCc=s.my_cc||S.myCc;S.theirCc=s.their_cc;go1();}
+    function solo(){S.room=null;S.off=0;S.seed=(Math.random()*2e9)|0;S.start=Date.now()+3500;go1();}
+    function go1(){
+      const target=randomTarget(mulb(S.seed)),now=()=>Date.now()+S.off,cd=h('div',{class:'px-count'});
+      root.replaceChildren(cd);let last=null,begun=false;
+      T(()=>{if(!alive)return;const pre=S.start-now(),n=Math.ceil(pre/1000);if(pre>0){cd.textContent=n>3?'Get ready':n;if(n!==last){last=n;Snd.beep(n>0?440:880,.14,'square',.16);}return;}
+        if(begun)return;begun=true;stopAll();cd.remove();round(target);},150);}
+    function round(target){
+      const now=()=>Date.now()+S.off,end=S.start+60000;let over=false;
+      const duel={target,finish:()=>fin()};st.target=target;mixPage(duel);
+      T(()=>{if(!alive)return;const left=Math.max(0,Math.ceil((end-now())/1000));if(duel.setTime)duel.setTime(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));const tm=root.querySelector('.mx-time');if(tm)tm.classList.toggle('low',left<=10);if(left<=0)fin();},250);
+      async function fin(){if(over)return;over=true;stopAll();const hex=(duel.current&&duel.current())||'#ffffff',p=pct(hex,target.hex);Snd.chime();
+        root.replaceChildren(h('div',{class:'px-wait'},h('h2',null,'Colour sent!'),h('p',null,S.room?'Waiting for the other player\u2026':'Scoring\u2026')));
+        if(!S.room){results(target,hex,null);return;}
+        try{await rpcw('cmx_submit',{p_id:S.room,p_hex:hex});}catch(e){}
+        const t0=Date.now();let fd=false;const poll=async()=>{if(fd||!alive)return;try{const s=await rpcw('cmx_state',{p_id:S.room});if(!s)return;if(s.their_hex){fd=true;stopAll();results(target,hex,s.their_hex);}else if(s.over||s.gone||Date.now()-t0>70000){fd=true;stopAll();results(target,hex,null);}}catch(e){}};poll();T(poll,1500);}}
+    function results(target,mine,theirs){
+      const a=pct(mine,target.hex),b=theirs?pct(theirs,target.hex):null,win=b==null?null:a>b?1:a<b?-1:0;
+      const pts=b==null?20+Math.round(a/5):win>0?50+a:win<0?20:35,cc=S.myCc;if(cc&&mine!=='#ffffff')OWCountry.add('colormix',pts);
+      const card=(hex,p,c,label,w)=>h('div',{class:'px-card'+(w?' win':'')},h('div',{class:'px-who'},flg(c),' ',label),h('div',{class:'mx-rsw',style:{background:hex}}),h('div',{class:'px-sc'},p+'%',h('small',null,' match')),h('code',{class:'mx-hex'},hex.toUpperCase()));
+      const cp2=OWCountry.chip();
+      root.replaceChildren(h('div',{class:'px-res'},h('h1',null,win==null?'Your mix':win>0?'You win!':win<0?'They win':'It\u2019s a draw!'),
+        h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
+        h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
+        h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+' +'+pts+' points for '+(cc?cnm(cc):'your country')+(win>0?' \u2014 winner bonus!':'')),cp2,
+        h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+      Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
+    intro();
+  }
+  if(goWall)wallPage();else duelFlow();
 }
 /* sparkle: glitter flying out of the bowl */
 function sparkle(el){const r=el.getBoundingClientRect(),box=h('div',{class:'mx-sparks'});document.body.append(box);const cx=r.left+r.width/2,cy=r.top+r.height/2;
