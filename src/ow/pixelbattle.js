@@ -34,7 +34,7 @@ const OWPix=(()=>{
 
   function view(){
     const v=setView(true);v.classList.add('px-view');document.title='OpenWalls \u00b7 Pixel Art Battle';
-    const exit=()=>go('#/play/pixel');let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};
+    const exit=()=>go('#/');let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};
     const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
     const root=h('div',{class:'px'});v.append(root);
     const chip=OWCountry.chip();

@@ -23,7 +23,7 @@ const OWCountry=(()=>{
     async function refresh(){const c=await myCountry();if(!c)return;const b=await board(null);const i=b.findIndex(x=>x.country===c),row=b[i];f.textContent=flagOf(c);nm.textContent=nameOf(c);sc.textContent=fmt(row?row.score:0)+' pts'+(i>=0?' \u00b7 #'+(i+1):'');el.style.display='';}
     el.refresh=refresh;refresh();return el;}
   function rows(b,me,n){if(!b.length)return h('p',{class:'cp-none'},'No scores yet. Be the first to put your country on the board.');
-    return h('div',{class:'cp-rows'},...b.slice(0,n||10).map((r,i)=>h('div',{class:'cp-row'+(r.country===me?' me':'')},h('span',{class:'cp-n'},i+1),h('span',{class:'cp-fl'},flagOf(r.country)),h('b',null,nameOf(r.country)),h('em',null,fmt(r.score)))));}
+    return h('div',{class:'cp-rows'},...b.slice(0,n||10).map((r,i)=>h('div',{class:'cp-row'+(r.country===me?' me':'')},h('span',{class:'cp-n'},i+1),h('span',{class:'cp-fl'},flagOf(r.country)),h('span',{class:'cp-nm'},h('b',null,nameOf(r.country)),h('small',null,fmt(r.plays)+(+r.plays===1?' game':' games')),h('span',{class:'cp-bar'},h('i',{style:{width:Math.max(4,Math.round(r.score/Math.max(1,b[0].score)*100))+'%'}}))),h('em',null,fmt(r.score)))));}
   function shell(title,back){const v=setView(true);v.classList.add('cp-view');document.title='OpenWalls \u00b7 '+title;const box=h('div',{class:'cp'});v.append(box);
     box.append(h('div',{class:'cp-top'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>go(back)},icon('back')),h('b',null,title)));return box;}
 
@@ -47,7 +47,7 @@ const OWCountry=(()=>{
     const box=h('div',{class:'cp-lp'});
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),h('div',{class:'lp-acts'},h('button',{class:'lp-gal',onclick:()=>go('#/gallery')},icon('frame'),'Gallery'),flag,themeButton('dsc-ic'),me)),
-      sec('lp-hero fy-hero',h('h1',null,'Fly your flag'),h('p',{class:'lp-sub'},'Play against other countries. Every game earns points for yours.'),mine,cards),
+      sec('lp-hero fy-hero',h('a',{class:'fy-coin',href:'https://pump.fun/coin/M87yVFm3Y2Axhu7zyTkveWhKD7Q37oQAYSbPSAVpump',target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),h('h1',null,'Fly your flag'),h('p',{class:'lp-sub'},'Play against other countries. Every game earns points for yours.'),mine,cards),
       (()=>{const s2=sec('lp-alt',h('h2',null,'Country ranking'),h('p',{class:'lp-lead'},'See where your country stands overall.'),box,h('button',{class:'lp-pill dark',onclick:()=>go('#/play/all')},'Full ranking'));return s2;})(),
       sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. No sign-up needed. Create an account only when you want to hang a painting on your wall.'),h('button',{class:'lp-pill dark',onclick:()=>OWHome.soloSheet()},'Paint solo')),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'))));

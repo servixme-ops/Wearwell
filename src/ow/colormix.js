@@ -104,7 +104,7 @@ function PaintBowl(){
   o.changed=()=>{o.onChange&&o.onChange();};
   const Hh=new Float32Array(SZ),Hs=new Float32Array(SZ),LX=-.45,LY=-.6,LZ=.66,LN=Math.hypot(LX,LY,LZ),lx=LX/LN,ly=LY/LN,lz=LZ/LN,hzv=lz+1,hn=Math.hypot(lx,ly,hzv),hx0=lx/hn,hy0=ly/hn,hz0=hzv/hn;
   /* the colour a paint shows once it is in the bowl: the paint buttons use the same, so a button looks like its drop */
-  window.__bowlCol=hex=>{const c=hex2(hex),m=(c[0]+c[1]+c[2])/3,fl=Math.pow(hz0,8)*.5*.18*255;return toHex(c.map(v=>{v=m+(v-m)*1.18+8;v=v*(.7+.42*lz)+fl;return Math.max(0,Math.min(255,v));}));};
+  window.__bowlCol=hex=>{const c=hex2(hex),m=(c[0]+c[1]+c[2])/3,fl=Math.pow(hz0,8)*.5*.18*255;return toHex(c.map(v=>{v=m+(v-m)*1.18+8;v=v*(.84+.24*lz)+fl;return Math.max(0,Math.min(255,v));}));};
   const FL2=.5*Math.pow(hz0,8),bil=(arr,x,y)=>{if(x<0)x=0;else if(x>N-1.001)x=N-1.001;if(y<0)y=0;else if(y>N-1.001)y=N-1.001;const i=x|0,j=y|0,u=x-i,v=y-j,k=j*N+i;return arr[k]*(1-u)*(1-v)+arr[k+1]*u*(1-v)+arr[k+N]*(1-u)*v+arr[k+N+1]*u*v;};
   /* drawn at twice the size of the simulation, with a crisp edge: thick paint, sharp where colours meet, lit like a real blob */
   function render(){const d=img.data;
@@ -114,13 +114,13 @@ function PaintBowl(){
       if(rr>cr+1){d[p+3]=0;continue;}
       const sh=1,a0=bil(A,fx,fy);
       let t=(a0-.1)/.16;t=t<0?0:t>1?1:t;const op=t*t*(3-2*t);
-      const shd=Math.min(1,bil(Hs,fx-3.2,fy-4.2)*1.2),bgk=sh*(1-.4*shd*(1-op));
+      const shd=Math.min(1,bil(Hs,fx-2,fy-2.6)*.8),bgk=sh*(1-.25*shd*(1-op));
       let r=255*bgk,g=255*bgk,b=255*bgk;
       if(op>0){const as=Math.max(.06,a0);r=ex(bil(L[0],fx,fy)/as);g=ex(bil(L[1],fx,fy)/as);b=ex(bil(L[2],fx,fy)/as);
         {const m=(r+g+b)/3;r=m+(r-m)*1.18+8;g=m+(g-m)*1.18+8;b=m+(b-m)*1.18+8;}
-                const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*3.4,ny=-gy*3.4,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
+                const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*1.9,ny=-gy*1.9,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
         const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0);let q=hd*hd;q*=q;q*=q;const sp2=q*.5;q*=q;q*=q;const sp=q;
-        const lit=.7+.42*df,gl=(sp*.68+sp2*.13)*255;
+        const lit=.84+.24*df,gl=(sp*.5+sp2*.1)*255;
         r=r*lit+gl;g=g*lit+gl;b=b*lit+gl;
         r=r*op+(255*bgk)*(1-op);g=g*op+(255*bgk)*(1-op);b=b*op+(255*bgk)*(1-op);}
       d[p]=r<0?0:r>255?255:r;d[p+1]=g<0?0:g>255?255:g;d[p+2]=b<0?0:b>255?255:b;d[p+3]=255;}
@@ -199,7 +199,7 @@ function view(){
   const saveMine=()=>{try{localStorage.setItem('ow_mymix',JSON.stringify(st.mine.slice(0,40)));}catch(e){}};
   const root=h('div',{class:'mx'});v.append(root);
   const prevT=App.teardown;App.teardown=()=>{alive=false;cancelAnimationFrame(raf);if(st.bowl)try{st.bowl.destroy();}catch(e){}if(R)try{R.destroy();}catch(e){}if(prevT)try{prevT();}catch(e){}};
-  const leave=()=>go(page==='wall'?'#/play/balloon':'#/play/colormix');
+  const leave=()=>go('#/');
   const sndBtn=()=>{const b=h('button',{class:'mx-ic','aria-label':'Sound'},Snd.on?'\u{1F50A}':'\u{1F507}');b.onclick=()=>{Snd.set(!Snd.on);b.textContent=Snd.on?'\u{1F50A}':'\u{1F507}';if(Snd.on)Snd.plop();};return b;};
   st.target=randomTarget();
 
@@ -486,7 +486,7 @@ function view(){
   const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
   /* ======================= Colour Duel: same colour for two countries, 60 seconds, each mixes on their own page ======================= */
   function duelFlow(){
-    const exit=()=>go('#/play/colormix');let timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
+    const exit=()=>go('#/');let timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
     const prev=App.teardown;App.teardown=()=>{stopAll();try{rpcw('cmx_cancel');}catch(e){}if(prev)try{prev();}catch(e){}};
     const S={room:null,myCc:null,theirCc:null,off:0,start:0,seed:0,sent:false};
     function intro(){
