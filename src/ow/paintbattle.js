@@ -5,6 +5,8 @@ const OWTPB=(()=>{
   const TY={wall:{pts:10,r:.42,life:5.5},furn:{pts:20,r:.3,life:5.5},canvas:{pts:40,r:.17,life:6.5},float:{pts:30,r:.2,life:4.2},move:{pts:50,r:.26,life:7},gold:{pts:100,r:.24,life:3.6}};
   const BEST='ow_tpb_best';
   const rnd=(a,b)=>a+Math.random()*(b-a);
+  const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
+  function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
   const COLS=['#ff3d6e','#ffb02e','#2dd4a0','#3b82f6','#a855f7','#ff7a1a','#ef4444','#22c55e','#ec4899'];
   /* a shiny paint balloon with its points on it */
   function tex(col,pts,gold){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
@@ -21,19 +23,52 @@ const OWTPB=(()=>{
   function start(api){const TIME=window.__TPB_TIME||60;
     const T=THREE,{R,host,st}=api,stage=host.parentNode,ov=(cls)=>{const d=document.createElement('div');d.className='tpb-ov '+(cls||'');stage.append(d);return d;};
     const g={players:1,pi:0,res:[],targets:[],t:0,score:0,shots:0,hits:0,gone:0,colors:new Set(),playing:false,dead:false,spawn:0,gold:[18,42],lastTap:0};
-    const hud=document.createElement('div');hud.className='tpb-hud';hud.innerHTML='<div class="tpb-s"><small>POINTS</small><b>0</b></div><div class="tpb-t"><b>60</b></div><button class="tpb-x" aria-label="Quit">\u2715</button><div class="tpb-bar"><i></i></div>';
-    const sEl=hud.querySelector('.tpb-s b'),tEl=hud.querySelector('.tpb-t b'),bar=hud.querySelector('.tpb-bar i');hud.querySelector('.tpb-x').onclick=()=>{if(confirm('Stop the game?'))quit();};
+    const hud=document.createElement('div');hud.className='tpb-hud';hud.innerHTML='<div class="tpb-s"><small>POINTS</small><b>0</b></div><div class="tpb-t"><b>60</b></div><div class="tpb-o" style="display:none"><small></small><b>0</b></div><button class="tpb-x" aria-label="Quit">\u2715</button><div class="tpb-bar"><i></i></div>';
+    const oBox=hud.querySelector('.tpb-o'),oEl=oBox.querySelector('b'),sEl=hud.querySelector('.tpb-s b'),tEl=hud.querySelector('.tpb-t b'),bar=hud.querySelector('.tpb-bar i');hud.querySelector('.tpb-x').onclick=()=>{if(confirm('Stop the game?'))quit();};
     const ticker=dt=>tick(dt);api.st.ticks.push(ticker);
-    function quit(){api.st.mode='throw';g.dead=true;g.playing=false;clearTargets();api.st.ticks=api.st.ticks.filter(f=>f!==ticker);hud.remove();stage.querySelectorAll('.tpb-ov,.tpb-pop').forEach(x=>x.remove());api.setGame(false);}
+    function quit(){stopFind();clearInterval(g.poll);try{if(searching)rpc('tpb_cancel');}catch(e){}api.st.mode='throw';g.dead=true;g.playing=false;clearTargets();api.st.ticks=api.st.ticks.filter(f=>f!==ticker);hud.remove();stage.querySelectorAll('.tpb-ov,.tpb-pop').forEach(x=>x.remove());api.setGame(false);}
     /* ----- start sheet ----- */
-    function intro(){const o=ov();const sel=h('div',{class:'tpb-pl'});const mk=()=>sel.replaceChildren(...[1,2,3,4].map(n=>h('button',{class:n===g.players?'on':'',onclick:()=>{g.players=n;mk();S('click');}},String(n))));mk();
-      o.append(h('div',{class:'tpb-box'},h('div',{class:'tpb-em'},'\u{1F3AF}'),h('h2',null,'Target Paint Battle'),
-        h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' Tap to throw a dart at a paint balloon.'),h('li',null,'Pop it and its paint splashes where it floats.'),h('li',null,'Small, moving and golden balloons are worth more. A miss scores nothing.')),
-        h('div',{class:'tpb-lab'},'Players (pass the phone)'),sel,h('button',{class:'btn coral block',onclick:()=>{o.remove();S('click');round();}},'Start'),h('button',{class:'btn block ghost',style:{marginTop:'6px'},onclick:()=>{o.remove();quit();}},'Not now')));}
-    function round(){g.score=0;g.shots=0;g.hits=0;g.gone=0;g.colors=new Set();g.t=0;g.spawn=.4;g.gold=[rnd(14,20),rnd(38,46)];
-      const o=ov('tpb-cd');const who=g.players>1?'Player '+(g.pi+1):'';o.append(h('div',{class:'tpb-who'},who));const n=h('div',{class:'tpb-n'});o.append(n);
-      let k=3;const step=()=>{if(g.dead)return;if(k>0){n.textContent=k;n.style.animation='none';void n.offsetWidth;n.style.animation='';S('count',k);k--;setTimeout(step,850);}else{n.textContent='GO!';S('count',0);n.style.animation='none';void n.offsetWidth;n.style.animation='';setTimeout(()=>{o.remove();play();},600);}};step();}
-    function play(){g.playing=true;api.setGame(true);stage.append(hud);api.st.mode='game';api.st.running=true;upHud();}
+    /* ----- find someone from another country; nobody online means you play alone ----- */
+    const O=window.OW;let findTimer=0,searching=false;
+    const stopFind=()=>{clearInterval(findTimer);findTimer=0;searching=false;};
+    function intro(){
+      const o=ov('tpb-find');let done=false;const fl=c=>O&&O.flag?O.flag(c):'\u{1F310}',flags=O&&O.CODES?O.CODES:['NG'];
+      const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
+      const rot=setInterval(()=>{if(!ge.isConnected){clearInterval(rot);return;}ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
+      const end=()=>{done=true;stopFind();clearInterval(rot);try{rpc('tpb_cancel');}catch(e){}};
+      const alone=()=>{if(done)return;end();o.remove();g.players=1;round();};
+      const friends=()=>{end();o.remove();local();};
+      o.append(h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
+        h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' Tap to throw a dart at a paint balloon.'),h('li',null,'Pop it and its paint splashes where it floats. Whoever scores more wins.'),h('li',null,'A miss scores nothing.')),
+        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn block ghost',style:{marginTop:'6px'},onclick:friends},'Pass the phone with friends'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();}},'Cancel')));
+      (async()=>{let c=null;try{c=O&&O.detectCountry?await O.detectCountry():null;}catch(e){}if(done)return;fe.textContent=fl(c);g.myCc=c;
+        if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
+        const t0=Date.now();searching=true;
+        const onT=setInterval(async()=>{if(done||!onl.isConnected){clearInterval(onT);return;}try{const n=await rpc('tpb_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
+        const tick=async()=>{if(done||document.hidden)return;
+          try{const r=await rpc('tpb_find',{p_cc:c||''});if(done)return;
+            if(r.status==='match'){end();clearInterval(onT);o.remove();return online(r.id);}
+            if(Date.now()-t0>16000){end();clearInterval(onT);msg.textContent='No one is online right now. You will play alone.';setTimeout(()=>{if(g.dead)return;o.remove();g.players=1;round();},1600);}}
+          catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
+        tick();findTimer=setInterval(tick,1500);window.addEventListener('pagehide',()=>{try{rpc('tpb_cancel');}catch(e){}},{once:true});
+      })();}
+    /* friends on one phone: take turns */
+    function local(){const o=ov();const sel=h('div',{class:'tpb-pl'});g.players=2;const mk=()=>sel.replaceChildren(...[2,3,4].map(n=>h('button',{class:n===g.players?'on':'',onclick:()=>{g.players=n;mk();S('click');}},String(n))));mk();
+      o.append(h('div',{class:'tpb-box'},h('div',{class:'tpb-em'},'\u{1F4F1}'),h('h2',null,'Pass the phone'),h('div',{class:'tpb-lab'},'Players'),sel,h('button',{class:'btn coral block',onclick:()=>{o.remove();round();}},'Start'),h('button',{class:'btn block ghost',style:{marginTop:'6px'},onclick:()=>{o.remove();quit();}},'Cancel')));}
+    /* online: both phones get the same balloons at the same time and the server keeps the scores */
+    async function online(id){
+      try{const s=await rpc('tpb_state',{p_id:id});if(!s)throw 0;g.online={id,off:s.now-Date.now(),started:s.started,theirCc:s.their_cc,myCc:s.my_cc,side:s.side};g.rng=mulberry(s.seed);g.players=1;round();}
+      catch(e){g.players=1;round();}}
+    let busyP=false;const pollOnline=async(done)=>{const on=g.online;if(!on||busyP)return null;busyP=true;try{await rpc('tpb_score',{p_id:on.id,p_score:g.score,p_hits:g.hits,p_done:!!done});const s=await rpc('tpb_state',{p_id:on.id});if(s){on.off=s.now-Date.now();on.their=s;oEl.textContent=s.their_score;}return s;}catch(e){return null;}finally{busyP=false;}};
+    function round(){g.score=0;g.shots=0;g.hits=0;g.gone=0;g.colors=new Set();g.t=0;g.spawn=.4;g.gold=[srnd(14,20),srnd(38,46)];
+      const o=ov('tpb-cd'),on=g.online;const who=on?'You vs '+(O&&O.flag?O.flag(on.theirCc):''):(g.players>1?'Player '+(g.pi+1):'');o.append(h('div',{class:'tpb-who'},who));const n=h('div',{class:'tpb-n'});o.append(n);
+      const pop=txt=>{n.textContent=txt;n.style.animation='none';void n.offsetWidth;n.style.animation='';};
+      if(on){let last=-1,tm=setInterval(()=>{if(g.dead){clearInterval(tm);return;}const ms=on.started-(Date.now()+on.off),sec=Math.ceil(ms/1000);
+          if(ms<=0){clearInterval(tm);g.t=Math.min(12,-ms/1000);pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},350);return;}
+          if(sec!==last){last=sec;pop(sec);S('count',Math.min(sec,3)||1);}},80);return;}
+      let k=3;const step=()=>{if(g.dead)return;if(k>0){pop(k);S('count',k);k--;setTimeout(step,850);}else{pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},600);}};step();}
+    function play(){g.playing=true;api.setGame(true);stage.append(hud);api.st.mode='game';api.st.running=true;upHud();
+      if(g.online){oBox.style.display='';oBox.querySelector('small').textContent=(O&&O.flag?O.flag(g.online.theirCc):'')+' THEM';oEl.textContent='0';clearInterval(g.poll);g.poll=setInterval(()=>pollOnline(false),1200);}else oBox.style.display='none';}
     /* ----- targets ----- */
     const camP=new T.Vector3();
     function screenOf(v){const r=host.getBoundingClientRect();camP.copy(v).project(R.cam);return{x:r.left+(camP.x+1)/2*r.width,y:r.top+(1-camP.y)/2*r.height,ok:camP.z<1};}
@@ -59,7 +94,8 @@ const OWTPB=(()=>{
     function worldPos(t){const v=new T.Vector3();t.m.updateWorldMatrix(true,false);t.m.getWorldPosition(v);return v;}
     function kill(t,fast){t.dead=true;t.fade=fast?.12:.25;t.fk=0;}
     function clearTargets(){darts.forEach(d=>R.scene.remove(d.m));darts.length=0;g.targets.forEach(t=>{if(t.m.parent)t.m.parent.remove(t.m);t.m.material.dispose();t.m.geometry.dispose();});g.targets=[];}
-    function chooseKind(){const r=Math.random();return r<.28?'wall':r<.5?'furn':r<.64?'canvas':r<.82?'float':'move';}
+    const rr=()=>g.rng?g.rng():Math.random(),srnd=(a,b)=>a+rr()*(b-a);
+    function chooseKind(){const r=rr();return r<.28?'wall':r<.5?'furn':r<.64?'canvas':r<.82?'float':'move';}
     /* ----- taps ----- */
     function tap(x,y){if(!g.playing||g.dead)return;const now=performance.now();if(now-g.lastTap<140)return;g.lastTap=now;
       let hit=null,bs=-1;g.targets.forEach(t=>{if(t.dead||t.locked)return;const wp=worldPos(t),c=screenOf(wp);if(!c.ok)return;const e=screenOf(wp.clone().addScaledVector(new T.Vector3().setFromMatrixColumn(R.cam.matrixWorld,0),t.r)),pr=Math.hypot(e.x-c.x,e.y-c.y)*1.12+12,d=Math.hypot(x-c.x,y-c.y);if(d<=pr&&t.pts>bs){bs=t.pts;hit={t,c};}});
@@ -99,34 +135,38 @@ const OWTPB=(()=>{
       g.t+=dt;const left=Math.max(0,TIME-g.t);tEl.textContent=Math.ceil(left);bar.style.width=(left/TIME*100)+'%';hud.classList.toggle('low',left<=10);
       const sec=Math.ceil(left);if(sec!==lastSec){lastSec=sec;if(sec<=10&&sec>0)S('tick',sec<=3);}
       g.spawn-=dt;const live=g.targets.filter(t=>!t.dead).length;
-      if(g.spawn<=0&&live<4){g.spawn=rnd(.55,1.1);if(g.gold.length&&g.t>=g.gold[0]){g.gold.shift();spawnOne('gold');}else spawnOne(chooseKind());}
+      if(g.spawn<=0&&live<4){g.spawn=srnd(.55,1.1);if(g.gold.length&&g.t>=g.gold[0]){g.gold.shift();spawnOne('gold');}else spawnOne(chooseKind());}
       if(left<=0){g.playing=false;finishRound();}}
     /* ----- end of a round ----- */
-    function finishRound(){S('horn');g.res.push({name:'Player '+(g.pi+1),score:g.score,hits:g.hits,shots:g.shots,gone:g.gone,colors:g.colors.size});
+    function finishRound(){S('horn');g.res.push({name:g.online?'You':'Player '+(g.pi+1),score:g.score,hits:g.hits,shots:g.shots,gone:g.gone,colors:g.colors.size});
       popup('Time!',stage.getBoundingClientRect().left+stage.clientWidth/2,stage.getBoundingClientRect().top+stage.clientHeight/2,'time');
+      if(g.online){clearInterval(g.poll);setTimeout(async()=>{if(g.dead)return;const o=ov();o.append(h('div',{class:'tpb-box'},h('div',{class:'tpb-em'},'\u23F3'),h('h2',null,'Waiting for your opponent\u2026'),h('p',{class:'f-hint'},'You scored '+g.score+'.')));
+          let s=null;const t0=Date.now();for(let i=0;i<20;i++){s=await pollOnline(true);if(g.dead)return;if(s&&(s.their_done||s.over||s.gone))break;await new Promise(r=>setTimeout(r,1000));}
+          o.remove();g.online.final=s||g.online.their;results();},1100);return;}
       setTimeout(()=>{if(g.dead)return;if(g.pi+1<g.players){g.pi++;clearTargets();const o=ov();o.append(h('div',{class:'tpb-box'},h('div',{class:'tpb-em'},'\u{1F4F1}'),h('h2',null,'Pass the phone'),h('p',{class:'f-hint'},'Player '+g.pi+' scored '+g.res[g.pi-1].score+'.'),h('button',{class:'btn coral block',onclick:()=>{o.remove();round();}},'Player '+(g.pi+1)+', start')));return;}results();},1300);}
     async function results(){clearTargets();hud.remove();api.setGame(false);api.st.mode='throw';
       await new Promise(r=>setTimeout(r,120));let art=null;try{art=api.R.hiPhoto(900);}catch(e){}
-      const multi=g.players>1,sorted=g.res.slice().sort((a,b)=>b.score-a.score),top=sorted[0];let prev=0;try{prev=+localStorage.getItem(BEST)||0;}catch(e){}
-      const isBest=top.score>prev&&top.score>0;if(isBest)try{localStorage.setItem(BEST,String(top.score));}catch(e){}
-      const best=Math.max(prev,top.score),acc=r=>r.shots?Math.round(r.hits/r.shots*100):0;
+      if(g.online){const f=g.online.final||{},cf=c=>c||'';g.res[0].name='You '+(O&&O.flag?O.flag(g.online.myCc):'');g.res.push({name:'Opponent '+(O&&O.flag?O.flag(g.online.theirCc):''),score:+f.their_score||0,hits:+f.their_hits||0,shots:0,gone:0,colors:0,them:1});}
+      const multi=g.players>1||!!g.online,sorted=g.res.slice().sort((a,b)=>b.score-a.score),top=sorted[0];const mineR=g.res[0];let prev=0;try{prev=+localStorage.getItem(BEST)||0;}catch(e){}
+      const isBest=mineR.score>prev&&mineR.score>0;if(isBest)try{localStorage.setItem(BEST,String(mineR.score));}catch(e){}
+      const best=Math.max(prev,mineR.score),acc=r=>r.shots?Math.round(r.hits/r.shots*100):0;
       S(isBest?'best':'fanfare');
       const o=ov('tpb-res'),tile=(l,v)=>h('div',{class:'tpb-tl'},h('small',null,l),h('b',null,v));
-      const body=multi?h('div',{class:'tpb-rank-l'},...sorted.map((r,i)=>h('div',{class:'tpb-rr'+(i===0?' w':'')},h('span',null,i+1),h('b',null,r.name),h('em',null,acc(r)+'%'),h('strong',null,r.score)))):
+      const body=multi?h('div',{class:'tpb-rank-l'},...sorted.map((r,i)=>h('div',{class:'tpb-rr'+(i===0?' w':'')},h('span',null,i+1),h('b',null,r.name),h('em',null,r.them?'':acc(r)+'%'),h('strong',null,r.score)))):
         h('div',{class:'tpb-stats'},tile('Targets hit',top.hits),tile('Accuracy',acc(top)+'%'),tile('Missed shots',top.shots-top.hits),tile('Paint colours',top.colors));
-      const title=multi?top.name+' wins!':rankOf(top.score);
+      const title=g.online?(g.res[0].score>g.res[1].score?'You win!':g.res[0].score<g.res[1].score?'They win':'It\u2019s a draw!'):multi?top.name+' wins!':rankOf(top.score);
       const img=art?h('img',{class:'tpb-art',src:art,alt:'Your room artwork'}):null;
-      const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add the artwork to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
+      const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my canvas to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
       o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
         h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,again,gal,cl));
       const blobOf=async()=>{const c=await shareCanvas({title,score:top.score,tiles:multi?null:[['Hits',top.hits],['Accuracy',acc(top)+'%'],['Missed',top.shots-top.hits],['Colours',top.colors]],rank:multi?sorted:null,best,art});return new Promise(r=>c.toBlob(r,'image/png'));};
       share.onclick=async()=>{try{const b=await blobOf(),f=new File([b],'target-paint-battle.png',{type:'image/png'});
-        if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Target Paint Battle',text:'I scored '+top.score+' on OpenWalls! openwalls.app'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+        if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Target Paint Battle',text:'I scored '+mineR.score+' on OpenWalls! openwalls.app'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
         const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='target-paint-battle.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Picture saved to your phone');}catch(e){toast('Could not make the picture','err');}};
       again.onclick=()=>{o.remove();quit();setTimeout(()=>api.restart(),50);};
-      gal.onclick=async()=>{try{const b=art?await (await fetch(art)).blob():null;if(!b)throw 0;OWGal.post({kind:'splash',blob:b});}catch(e){toast('Could not get the artwork','err');}};
+      gal.onclick=()=>OWGal.post({kind:'splash',getBlob:api.canvasBlob});
       cl.onclick=()=>{o.remove();quit();};}
-    api.st.gameTap=tap;OWTPB._pts=()=>g.targets.filter(t=>!t.dead).map(t=>screenOf(worldPos(t)));intro();
+    api.st.gameTap=tap;const prevQ=quit;OWTPB._pts=()=>g.targets.filter(t=>!t.dead).map(t=>screenOf(worldPos(t)));intro();
     return{quit,tap};}
 
   /* the picture people share: dark card, the room artwork, the score and the stats */

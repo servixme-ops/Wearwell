@@ -281,8 +281,9 @@ function view(){
       if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My OpenWalls wall',text:'My wall on OpenWalls'});if(st.sel)selectCan(st.sel);return;}catch(e){if(e&&e.name==='AbortError')return;}}
       const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='my-openwalls-wall.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Wall picture saved to your phone');}catch(e){toast('Could not share','err');}};
     const wallBlob=async()=>{R.select(null);st.cans.forEach(x=>{if(x.edge)x.edge.visible=false;});R.markDirty(true);await new Promise(r=>setTimeout(r,60));const url=R.hiPhoto(1400);if(!url)throw 0;return await (await fetch(url)).blob();};
+    const canvasBlob=()=>new Promise((res,rej)=>{const cs=st.cans;if(!cs.length)return rej();const n=Math.min(cs.length,4),cols=n===1?1:2,rows=Math.ceil(n/cols),cell=n===1?1200:700,cv=document.createElement('canvas');cv.width=cell*cols;cv.height=cell*rows;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);for(let i=0;i<n;i++)x.drawImage(cs[i].cvs,(i%cols)*cell,Math.floor(i/cols)*cell,cell,cell);cv.toBlob(b=>b?res(b):rej(),'image/jpeg',.9);});
     const shareMenu=()=>sheet('Your wall',(body,close)=>{const row=(ic,t,fn)=>h('button',{class:'cr-row',onclick:()=>{close();setTimeout(fn,150);}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t)));
-      body.append(h('div',{class:'cr-list'},row('share','Share the picture',shareWall),row('frame','Add to the OpenWalls gallery',()=>OWGal.post({kind:'splash',getBlob:wallBlob})),row('palette','Open the gallery',()=>OWGal.open({kind:'splash',post:{kind:'splash',getBlob:wallBlob}}))));});
+      body.append(h('div',{class:'cr-list'},row('share','Share the picture',shareWall),row('frame','Add my canvas to the OpenWalls gallery',()=>OWGal.post({kind:'splash',getBlob:canvasBlob})),row('palette','Open the gallery',()=>OWGal.open({kind:'splash',post:{kind:'splash',getBlob:canvasBlob}}))));});
     function renderPanel(){
       if(st.mode==='throw'){panelBox.replaceChildren(chips,h('div',{class:'mx-row2'},seg,h('button',{class:'mx-battle',onclick:battle},'\u{1F3AF} Battle')),dockOf(dk(st.running?'pause':'play',st.running?'Stop':'Start',()=>{st.running=!st.running;renderPanel();}),dk('plus','Canvas',()=>addCanvas(true)),dk('palette','Mix paint',()=>{saveWall(true);mixPage();}),dk('move','Arrange',()=>setMode('arrange'))));return;}
       const c=st.sel;
@@ -377,7 +378,7 @@ function view(){
       end.x=Math.max(-WW/2+.1,Math.min(WW/2-.1,end.x));end.y=Math.max(.1,Math.min(HH-.1,end.y));return{p:end,n:new T.Vector3(0,0,1),obj:null};}
     st.pick=pick;OWMix._R=R;OWMix._st=st;
     function setGame(on){root.classList.toggle('gaming',!!on);}
-    function battle(){if(!R||!st.wall)return;if(!st.cans.length)addCanvas(false);selectCan(null);st.mode='throw';st.running=true;st.omega=SPEEDS[st.speed];OWTPB.start({R,host,st,z0,W,H,pick,throwAt,setGame,restart:battle,burstAt:burst,landed});}
+    function battle(){if(!R||!st.wall)return;if(!st.cans.length)addCanvas(false);selectCan(null);st.mode='throw';st.running=true;st.omega=SPEEDS[st.speed];OWTPB.start({R,host,st,z0,W,H,pick,throwAt,setGame,restart:battle,burstAt:burst,landed,canvasBlob});}
     function throwAt(cx,cy,pk,cb){
       if(!st.cur)return null;pk=pk||pick(cx,cy);if(!pk)return null;
       const end=pk.p.clone().addScaledVector(pk.n,.04);
