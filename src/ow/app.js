@@ -1022,6 +1022,7 @@ function route(){
   if(hs==='gallery'||/^gallery\//.test(hs)){App.route='gallery';return OWGal.view(hs.split('/')[1]);}
   if(hs==='mix'){App.route='mix';return OWMix.view();}
   if(hs==='battle'){App.route='mix';try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}return OWMix.view();}
+  if(hs==='pixel'){App.route='play';return OWPix.view();}
   if(hs==='play'){App.route='play';return OWCountry.hub();}
   if(/^play\//.test(hs)){App.route='play';return OWCountry.page(hs.split('/')[1]);}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
