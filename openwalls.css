@@ -1833,3 +1833,6 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 @keyframes fyw{0%{opacity:0;transform:scale(.6)}12%,85%{opacity:1;transform:scale(1)}100%{opacity:0}}
 .cp-play{display:grid;gap:8px;margin:8px 0}
 .lp-me{border:0;background:transparent;padding:0}.lp-me .avatar{width:32px;height:32px}
+.cp-land{text-align:center;padding-top:6vh}.cp-land h1{font:900 26px var(--disp,inherit);margin:14px 0 6px}.cp-land>p{opacity:.7;margin:0 0 18px;font-size:16px}
+.cp-land .dw-pair{display:flex;justify-content:center;gap:14px;align-items:center}.cp-land .dw-pair i{width:64px;height:0;border-top:3px dotted var(--coral,#ff5a3c)}
+.cp-land .cp-play{max-width:340px;margin:0 auto 18px}.cp-top3{max-width:340px;margin:10px auto 0}

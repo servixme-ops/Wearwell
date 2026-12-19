@@ -60,16 +60,18 @@ const OWCountry=(()=>{
     box.append(h('p',{class:'cp-sub'},'Play, win and lift your country up the table. Every activity earns points for the country you play from.'),mine,h('h2',null,'Play'),list,h('h2',null,'Overall ranking'),rk);
     list.append(...ACTS.map(a=>h('button',{class:'cp-act',onclick:()=>go('#/play/'+a.id)},h('span',{class:'cp-ai'},a.ic),h('span',{class:'cp-at'},h('b',null,a.name),h('small',null,a.line)),a.soon?h('i',{class:'cp-soon'},'Soon'):icon('chevR'))));
     (async()=>{const c=await myCountry(),b=await board(null);rk.replaceChildren(rows(b,c,15));if(c){const i=b.findIndex(x=>x.country===c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,fmt(i>=0?b[i].score:0)+' pts')));}})();}
-  /* one landing page per activity */
+  /* one landing page per activity: kept as simple as Draw with someone */
   function page(id){
     const a=byId[id];if(!a){go('#/play');return;}
     const box=shell(a.name,'#/play'),can=allowed(a)&&!a.soon;
-    const mine=h('div',{class:'cp-me'}),rk=h('div',null,h('div',{class:'cp-spin'},'\u2026'));
-    box.append(h('div',{class:'cp-hero'},h('span',null,a.ic),h('h1',null,a.name),h('p',null,a.line)),
-      h('h2',null,'How it works'),h('ol',{class:'cp-how'},...a.how.map(x=>h('li',null,x))),h('p',{class:'cp-pts'},a.pts),
-      !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null),
-      mine,h('h2',null,a.name+' ranking'),rk);
-    (async()=>{const c=await myCountry(),b=await board(a.id);rk.replaceChildren(rows(b,c,10));if(c){const i=b.findIndex(x=>x.country===c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'Your country here'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,fmt(i>=0?b[i].score:0)+' pts')));}})();}
+    const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),rk=h('div',{class:'cp-top3'});
+    myCountry().then(c=>{if(c)fe.textContent=flagOf(c);});
+    const flags=typeof OWStranger!=='undefined'&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];
+    const rot=setInterval(()=>{if(!ge.isConnected){clearInterval(rot);return;}ge.textContent=flagOf(flags[(Math.random()*flags.length)|0]);},900);
+    box.append(h('div',{class:'cp-land'},h('div',{class:'dw-pair'},fe,h('i'),ge),h('h1',null,a.name),h('p',null,a.short||a.line),
+      !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null)),rk);
+    (async()=>{const c=await myCountry(),b=await board(a.id);if(b.length)rk.append(rows(b,c,3));
+      const i=b.findIndex(x=>x.country===c);if(c&&b.length&&i>2)rk.append(h('p',{class:'cp-none'},nameOf(c)+' is #'+(i+1)));})();}
   return{ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
 })();
 window.OWCountry=OWCountry;
