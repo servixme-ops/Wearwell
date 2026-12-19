@@ -1024,7 +1024,8 @@ function route(){
   if(hs==='battle'){App.route='mix';try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}return OWMix.view();}
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
-  if(hs==='play'){App.route='play';return OWCountry.hub();}
+  if(hs==='play'){App.route='play';return OWMix.allowed()?OWCountry.home():OWCountry.hub();}
+  if(hs==='play/all'){App.route='play';return OWCountry.hub();}
   if(/^play\//.test(hs)){App.route='play';return OWCountry.page(hs.split('/')[1]);}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
@@ -1033,6 +1034,7 @@ function route(){
   if(hs==='solo'){history.replaceState(null,'',Auth.user&&!Auth.guest?'#/me':'#/');route();setTimeout(()=>OWHome.soloSheet(),400);return;}
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
+  if(hs===''&&Auth.user&&!Auth.guest&&OWMix.allowed()){App.route='home';return OWCountry.home();}
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());

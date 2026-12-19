@@ -41,6 +41,7 @@ const OWTPB=(()=>{
       o.append(h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
         h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' Tap to throw a dart at a paint balloon.'),h('li',null,'Pop it and its paint splashes where it floats. Whoever scores more wins.'),h('li',null,'A miss scores nothing.')),
         onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn block ghost',style:{marginTop:'6px'},onclick:friends},'Pass the phone with friends'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();api.exit&&api.exit();}},'Cancel')));
+      let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{g.myCc=c;alone();});return;}
       (async()=>{let c=null;try{c=O&&O.detectCountry?await O.detectCountry():null;}catch(e){}if(done)return;fe.textContent=fl(c);g.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();searching=true;
