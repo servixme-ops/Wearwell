@@ -15,9 +15,9 @@ const OWWord=(()=>{
     /* ---- pick a mode ---- */
     function pick(){
       root.replaceChildren(h('div',{class:'wd-top'},h('button',{class:'rbtn','aria-label':'Back',onclick:exit},icon('back')),h('b',null,'Word Duel')),
-        h('p',{class:'wd-sub'},'Same challenge, 45 seconds, a player from another country. Most points wins.'),
+        h('p',{class:'wd-sub'},'Same challenge, 45 seconds. Beat a player from another country, or play alone.'),
         h('button',{class:'wd-mode a',onclick:()=>{mode='assoc';search();}},h('span',null,'\u{1F4AC}'),h('div',null,h('b',null,'Word Association'),h('small',null,'One word, like FOOD. Type everything related to it.'))),
-        h('button',{class:'wd-mode b',onclick:()=>{mode='cat';search();}},h('span',null,'\u{1F4DA}'),h('div',null,h('b',null,'Category Battle'),h('small',null,'A category, like AFRICAN COUNTRIES. List real examples.'))),
+        h('button',{class:'wd-mode b',onclick:()=>{mode='cat';search();}},h('span',null,'\u{1F4DA}'),h('div',null,h('b',null,'Category Battle'),h('small',null,'Name real things in a group, like FRUITS or SPORTS.'))),
         h('div',{class:'wd-rules'},h('b',null,'Scoring'),h('span',null,'Common word 1 point'),h('span',null,'Less common word 2 points'),h('span',null,'Word only you found: +3 bonus')),chip);}
     /* ---- matchmaking (keeps looking until someone arrives) ---- */
     function search(){
@@ -25,12 +25,14 @@ const OWWord=(()=>{
       const flags=typeof OWStranger!=='undefined'&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];
       T(()=>{ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{wr('wd_cancel');}catch(e){}};
-      root.replaceChildren(h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),h('h2',null,'Finding a player from another country\u2026'),onl,
-        h('p',{class:'wd-sub'},mode==='cat'?'Category Battle':'Word Association'),h('button',{class:'btn ghost',onclick:()=>{end();stopAll();pick();}},'Cancel')));
+      const alone=async()=>{if(done)return;end();stopAll();try{const r=await wr('wd_solo',{p_cc:myCc||'',p_mode:mode});begin(r.id);}catch(e){toast('Could not start','err');pick();}};
+      const msgEl=h('h2',null,'Finding a player from another country\u2026');
+      root.replaceChildren(h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),msgEl,onl,
+        h('p',{class:'wd-sub'},mode==='cat'?'Category Battle':'Word Association'),h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();pick();}},'Cancel')));
       (async()=>{try{myCc=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(myCc);
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){toast('Could not sign in','err');pick();return;}}
         T(async()=>{if(done)return;try{const n=await wr('wd_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
-        const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);}}catch(e){}};
+        const t0=Date.now();const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);return;}if(Date.now()-t0>20000){msgEl.textContent='No one is online right now. You will play alone.';timers.forEach(clearInterval);timers=[];setTimeout(()=>{if(alive&&!done)alone();},1500);}}catch(e){}};
         tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{wr('wd_cancel');}catch(e){}},{once:true});})();}
     /* ---- VS screen, countdown, play ---- */
     async function begin(id){
@@ -38,6 +40,7 @@ const OWWord=(()=>{
       try{sessionStorage.setItem(KEY,id);}catch(e){}
       const off=s.now-Date.now(),start=s.started;myCc=s.my_cc||myCc;const theirCc=s.their_cc;
       const me=(Auth.profile&&(Auth.profile.display_name||Auth.profile.username))||'You';
+      if(s.solo){root.replaceChildren(h('div',{class:'wd-find'},h('div',{class:'wd-pl'},h('div',{class:'wd-av'},h('span',{class:'wd-fl2'},fl(myCc))),h('b',null,'Solo challenge')),h('p',{class:'wd-sub'},'Get ready\u2026'),(()=>{window.__cd=h('div',{class:'wd-cd'});return window.__cd;})(),chip));const cd0=window.__cd;let l0=null;Sx('beep',523,.12,'triangle',.2);T(()=>{if(!alive)return;const pre=start-(Date.now()+off),n=Math.ceil(pre/1000);if(pre<=0){stopAll();play(id,s,off);return;}cd0.textContent=n;if(n!==l0){l0=n;Sx('count',n);}},150);return;}
       const side=(cc,name,av)=>h('div',{class:'wd-pl'},h('div',{class:'wd-av'},av?avatarEl({avatar_url:av.url,display_name:name}):h('span',{class:'wd-fl2'},fl(cc))),h('div',{class:'wd-fb'},fl(cc)),h('b',null,name||cn(cc)));
       const mineAv=Auth.profile&&Auth.profile.avatar_url?{url:Auth.profile.avatar_url}:null;
       const cd=h('div',{class:'wd-cd'});
@@ -62,7 +65,7 @@ const OWWord=(()=>{
           else flash('Not a '+(s.mode==='cat'?s.title.toLowerCase()+' answer':'word for '+s.title.toLowerCase())+' we know',true);}
         catch(e){flash('Connection problem, try again',true);inp.value=w;}busy=false;if(!over)inp.focus();}
       sub.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send();}};
-      root.replaceChildren(h('div',{class:'wd-bar'},h('span',{class:'wd-f'},fl(myCc)),h('div',{class:'wd-tm'},timer),h('span',{class:'wd-f'},fl(s.their_cc))),
+      root.replaceChildren(h('div',{class:'wd-bar'},h('span',{class:'wd-f'},fl(myCc)),h('div',{class:'wd-tm'},timer),h('span',{class:'wd-f'},s.solo?'\u{1F3AF}':fl(s.their_cc))),
         h('div',{class:'wd-ch'},h('small',null,s.mode==='cat'?'CATEGORY':'CHALLENGE'),h('h1',null,s.title),h('p',null,s.prompt)),
         h('div',{class:'wd-row'},inp,sub),msg,h('div',{class:'wd-cnt'},cntEl,' valid words'),list,h('div',{class:'wd-chipw'},chip));
       draw();setTimeout(()=>inp.focus(),50);
@@ -75,6 +78,14 @@ const OWWord=(()=>{
       poll();T(poll,1200);}
     function results(s){
       try{sessionStorage.removeItem(KEY);}catch(e){}
+      if(s.solo){const mt0=s.my_total||0,mp0=s.my_pts||0,ws0=(s.my_words||[]);
+        root.replaceChildren(h('div',{class:'wd-res'},h('div',{class:'wd-ban win'},mt0>=20?'\u{1F3C6} Brilliant!':mt0>=10?'Nice work!':'Good try!'),
+          h('div',{class:'wd-score'},h('div',null,fl(s.my_cc),' ',h('b',null,mt0+' POINTS'))),
+          h('div',{class:'wd-rc'},h('div',{class:'wd-rs'},ws0.length+' valid words'),h('div',{class:'wd-rw'},...(ws0.length?ws0.map(w=>h('span',{class:'wd-w p'+w.pts},w.word,h('i',null,'+'+w.pts))):[h('em',null,'No words')]))),
+          h('div',{class:'wd-cc'},mp0>0?fl(s.my_cc)+' +'+mp0+' points for '+cn(s.my_cc):'No country points this time'),chip,
+          h('p',{class:'wd-how'},'Playing alone: 1 point for a common word, 2 for a less common one. Country points are capped at 60 a game and 10 solo games a day.'),
+          h('div',{class:'wd-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();search();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Back to games'))));
+        Sx('fanfare');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1200);return;}
       const mt=s.my_total||0,tt=s.their_total||0,win=mt>tt?1:mt<tt?-1:0,mp=s.my_pts||0;
       const ws=(arr)=>h('div',{class:'wd-rw'},...(arr&&arr.length?arr.map(w=>h('span',{class:'wd-w p'+w.pts+(w.uniq?' u':'')},w.word,h('i',null,w.uniq?'+'+(w.pts+3):'+'+w.pts))):[h('em',null,'No words')]));
       const col=(who,cc,name,tot,arr,cls)=>h('div',{class:'wd-rc '+cls},h('div',{class:'wd-rh'},h('span',{class:'wd-f'},fl(cc)),h('b',null,name)),h('div',{class:'wd-pt'},tot,h('small',null,' pts')),
