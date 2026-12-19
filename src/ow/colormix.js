@@ -99,7 +99,7 @@ function PaintBowl(){
     return{n,sd:Math.sqrt(s/n/3),mean:toHex(m.map(ex))};};
   o.changed=()=>{o.onChange&&o.onChange();};
   const Hh=new Float32Array(SZ),Hs=new Float32Array(SZ),LX=-.45,LY=-.6,LZ=.66,LN=Math.hypot(LX,LY,LZ),lx=LX/LN,ly=LY/LN,lz=LZ/LN,hzv=lz+1,hn=Math.hypot(lx,ly,hzv),hx0=lx/hn,hy0=ly/hn,hz0=hzv/hn;
-  const bil=(arr,x,y)=>{if(x<0)x=0;else if(x>N-1.001)x=N-1.001;if(y<0)y=0;else if(y>N-1.001)y=N-1.001;const i=x|0,j=y|0,u=x-i,v=y-j,k=j*N+i;return arr[k]*(1-u)*(1-v)+arr[k+1]*u*(1-v)+arr[k+N]*(1-u)*v+arr[k+N+1]*u*v;};
+  const FL2=.5*Math.pow(hz0,8),bil=(arr,x,y)=>{if(x<0)x=0;else if(x>N-1.001)x=N-1.001;if(y<0)y=0;else if(y>N-1.001)y=N-1.001;const i=x|0,j=y|0,u=x-i,v=y-j,k=j*N+i;return arr[k]*(1-u)*(1-v)+arr[k+1]*u*(1-v)+arr[k+N]*(1-u)*v+arr[k+N+1]*u*v;};
   /* drawn at twice the size of the simulation, with a crisp edge: thick paint, sharp where colours meet, lit like a real blob */
   function render(){const d=img.data;
     for(let k=0;k<SZ;k++)Hh[k]=Math.min(1.5,A[k]);
@@ -111,10 +111,9 @@ function PaintBowl(){
       const shd=Math.min(1,bil(Hs,fx-3.2,fy-4.2)*1.2),bgk=sh*(1-.4*shd*(1-op));
       let r=232*bgk,g=229*bgk,b=222*bgk;
       if(op>0){const as=Math.max(.06,a0);r=ex(bil(L[0],fx,fy)/as);g=ex(bil(L[1],fx,fy)/as);b=ex(bil(L[2],fx,fy)/as);
-        const m=(r+g+b)/3;r=m+(r-m)*1.18+8;g=m+(g-m)*1.18+8;b=m+(b-m)*1.18+8;
-        const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*3.4,ny=-gy*3.4,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
+                const gx=bil(Hs,fx+.7,fy)-bil(Hs,fx-.7,fy),gy=bil(Hs,fx,fy+.7)-bil(Hs,fx,fy-.7);let nx=-gx*3.4,ny=-gy*3.4,nz=1;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
         const df=Math.max(0,nx*lx+ny*ly+nz*lz),hd=Math.max(0,nx*hx0+ny*hy0+nz*hz0);let q=hd*hd;q*=q;q*=q;const sp2=q*.5;q*=q;q*=q;const sp=q;
-        const lit=.7+.42*df,gl=(sp*.9+sp2*.18)*255;
+        const lit=1+.5*(df-lz),gl=(sp*.9+Math.max(0,sp2-FL2)*.2)*255; /* flat paint shows exactly the paint's own colour; only slopes and edges are lit */
         r=r*lit+gl;g=g*lit+gl;b=b*lit+gl;
         r=r*op+(232*bgk)*(1-op);g=g*op+(229*bgk)*(1-op);b=b*op+(222*bgk)*(1-op);}
       d[p]=r<0?0:r>255?255:r;d[p+1]=g<0?0:g>255?255:g;d[p+2]=b<0?0:b>255?255:b;d[p+3]=255;}
