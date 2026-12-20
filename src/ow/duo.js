@@ -168,7 +168,7 @@ const OWDuo=(()=>{
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,tp(s.prompt)),h('div',{class:'dw-frame'},cv),
         h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
         reacts,h('div',{class:'dw-acts'},again,next),hangB,(Auth.user&&!Auth.guest?wallB:null),
-        h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>dl(true)},'Share'),h('button',{class:'dw-link',onclick:()=>OWCountry.xBtn('We drew this together on OpenWalls! Draw with someone from another country:').click()},'Share on X'),h('button',{class:'dw-link',onclick:()=>OWGal.open({kind:'draw'})},'Gallery'),rep),
+        h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>OWCountry.shareMenu({text:'We drew this together on OpenWalls! Draw with someone from another country:',doShare:()=>dl(true)})},'Share'),h('button',{class:'dw-link',onclick:()=>OWGal.open({kind:'draw'})},'Gallery'),rep),
         log,h('div',{class:'dw-say'},inp,send),
         Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your drawings on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null));
       try{rpc('dw_cancel');}catch(e){}

@@ -159,11 +159,12 @@ const OWTPB=(()=>{
       const img=art?h('img',{class:'tpb-art',src:art,alt:'Your room artwork'}):null;
       const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my wall to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
       o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),cc?h('div',{class:'tpb-cc'},cc.flag+' +'+mineR.score+' points for '+cc.name):null,isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
-        h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,h('button',{class:'tpb-gl',onclick:()=>OWCountry.xBtn('x').click()},'Share on X'),again,gal,cl));
+        h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,again,gal,cl));
       const blobOf=async()=>{const c=await shareCanvas({title,score:top.score,tiles:multi?null:[['Hits',top.hits],['Accuracy',acc(top)+'%'],['Missed',top.shots-top.hits],['Colours',top.colors]],rank:multi?sorted:null,best,art});return new Promise(r=>c.toBlob(r,'image/png'));};
-      share.onclick=async()=>{try{const b=await blobOf(),f=new File([b],'target-paint-battle.png',{type:'image/png'});
+      const doShare=async()=>{try{const b=await blobOf(),f=new File([b],'target-paint-battle.png',{type:'image/png'});
         if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Target Paint Battle',text:'I scored '+mineR.score+' on OpenWalls! openwalls.app'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
         const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='target-paint-battle.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Picture saved to your phone');}catch(e){toast('Could not make the picture','err');}};
+      share.onclick=()=>OWCountry.shareMenu({text:'I scored '+mineR.score+' in Balloon Paint Battle on OpenWalls! Can your country beat me?',doShare});
       again.onclick=()=>{o.remove();quit();setTimeout(()=>api.restart(),50);};
       gal.onclick=async()=>{try{let u=null;try{u=api.R.hiPhoto(1600);}catch(e){}u=u||art;const b=await (await fetch(u)).blob();OWGal.post({kind:'splash',blob:b});}catch(e){toast('Could not get the picture','err');}};
       cl.onclick=()=>{o.remove();quit();api.exit&&api.exit();};}
