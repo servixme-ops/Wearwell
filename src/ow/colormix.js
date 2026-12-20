@@ -509,7 +509,7 @@ function view(){
       const end=()=>{done=true;try{rpcw('cmx_cancel');}catch(e){}};
       const alone=()=>{if(S.room)return;end();stopAll();o.remove();solo();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel');
       const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'bk-row'},OWCountry.backBtn(()=>{end();stopAll();exit();})),h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        onl,cancelB));
+        onl,cancelB,window.OWLang?OWLang.btn():null));
       const box=o.firstChild;root.replaceChildren(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{S.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=flg(c);S.myCc=c;

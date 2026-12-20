@@ -1922,3 +1922,10 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .mx-vsrow{text-align:center;font-weight:900;font-size:26px;letter-spacing:.04em;margin:2px 0 6px;color:var(--ink)}
 .wd-mc{display:inline-block;margin-left:7px;min-width:20px;padding:1px 7px;border-radius:99px;background:rgba(127,127,127,.22);font-size:12px;font-weight:800}
 .wd-seg button.on .wd-mc{background:rgba(255,255,255,.28)}
+/* v585 language */
+.lp-acts .dw-lang{margin-left:0;max-width:96px}
+.tpb-box .dw-lang,.wd-find .dw-lang,.px-ov .dw-lang{display:block;margin:12px auto 0}
+.wd-topb .dw-lang{margin-left:auto}
+.wd-en{font-size:13px;opacity:.75;margin:4px 0}
+.lp-acts{flex-wrap:nowrap;gap:6px}.lp-acts .lp-gal,.lp-acts .lp-link{white-space:nowrap}.lp-acts .lp-gal{padding:8px 10px}.lp-acts .dw-lang{max-width:78px;padding:6px 8px;white-space:nowrap}
+.lp-acts{gap:4px}.lp-acts .lp-link{padding:0 2px;font-size:14px}.lp-acts .lp-gal{padding:7px 8px;font-size:14px}.lp-acts .dw-lang{max-width:64px;font-size:11px;padding:6px 7px}
