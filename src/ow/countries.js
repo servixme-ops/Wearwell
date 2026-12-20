@@ -45,7 +45,7 @@ const OWCountry=(()=>{
     colormix:()=>{const d=h('div',{class:'fy-dm fy-mix'});d.innerHTML='<i class="a"></i><i class="b"></i><i class="c"></i>';return d;},
     pixel:()=>{const d=h('div',{class:'fy-dm fy-px'});for(let i=0;i<25;i++){const c=h('i');c.style.animationDelay=((i*37)%25)*.12+'s';c.dataset.k=[1,0,1,1,0,1,1,1,0,1,1,1,1,1,1,0,1,1,1,0,0,0,1,0,0][i];d.append(c);}return d;},
     balloon:()=>{const d=h('div',{class:'fy-dm fy-bal'});d.innerHTML='<i class="b1"></i><i class="b2"></i><i class="b3"></i><u></u>';return d;},
-    wordduel:()=>{const d=h('div',{class:'fy-dm fy-wd'});['FOOD','rice','yam','fish','+3'].forEach((w,i)=>{const e=h('span',{class:i===0?'hd':''},w);e.style.animationDelay=i*.5+'s';d.append(e);});return d;}
+    wordduel:()=>{const d=h('div',{class:'fy-dm fy-wd'});['FRUITS','apple','mango','banana','+3'].forEach((w,i)=>{const e=h('span',{class:i===0?'hd':''},w);e.style.animationDelay=i*.5+'s';d.append(e);});return d;}
   };
   const soloOK=a=>a.id!=='draw';
   /* the Fly your flag home: every activity, the ranking, then the same bottom as the OpenWalls homepage */
