@@ -1929,3 +1929,6 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .wd-en{font-size:13px;opacity:.75;margin:4px 0}
 .lp-acts{flex-wrap:nowrap;gap:6px}.lp-acts .lp-gal,.lp-acts .lp-link{white-space:nowrap}.lp-acts .lp-gal{padding:8px 10px}.lp-acts .dw-lang{max-width:78px;padding:6px 8px;white-space:nowrap}
 .lp-acts{gap:4px}.lp-acts .lp-link{padding:0 2px;font-size:14px}.lp-acts .lp-gal{padding:7px 8px;font-size:14px}.lp-acts .dw-lang{max-width:64px;font-size:11px;padding:6px 7px}
+/* v587 */
+.lp-langrow{display:flex;justify-content:flex-end;padding:8px 16px 0}.lp-langrow .dw-lang{max-width:none;font-size:13px;padding:6px 12px}
+.og-name{width:100%;box-sizing:border-box;margin:10px 0 6px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper2);color:var(--ink);font:inherit}

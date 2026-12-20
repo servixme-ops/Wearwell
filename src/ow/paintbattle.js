@@ -48,7 +48,7 @@ const OWTPB=(()=>{
         const tick=async()=>{if(done||document.hidden)return;
           try{const r=await rpc('tpb_find',{p_cc:c||''});if(done)return;
             if(r.status==='match'){end();clearInterval(onT);o.remove();return online(r.id);}
-            if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
+            if(Date.now()-t0>4000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
           catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
         tick();findTimer=setInterval(tick,1000);window.addEventListener('pagehide',()=>{try{rpc('tpb_cancel');}catch(e){}},{once:true});
       })();}

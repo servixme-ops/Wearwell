@@ -34,7 +34,7 @@ const OWWord=(()=>{
       (async()=>{try{myCc=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(myCc);
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){toast('Could not sign in','err');exit();return;}}
         const cnt=async()=>{if(done)return;try{const n=await wr('wd_online'),m=await wr('wd_online_modes');onl.lastChild.textContent=Math.max(1,+n||0)+' online';if(m)root.querySelectorAll('.wd-mc').forEach(e=>{e.textContent=String(+m[e.dataset.m]||0);});}catch(e){}};cnt();T(cnt,3000);
-        const t0=Date.now();const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);return;}if(Date.now()-t0>12000){msgEl.textContent='No one else online right now';aloneB.style.display='';}}catch(e){}};
+        const t0=Date.now();const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);return;}if(Date.now()-t0>4000){msgEl.textContent='No one else online right now';aloneB.style.display='';}}catch(e){}};
         tick();T(tick,1000);window.addEventListener('pagehide',()=>{try{wr('wd_cancel');}catch(e){}},{once:true});})();}
     /* ---- VS screen, countdown, play ---- */
     async function begin(id){
