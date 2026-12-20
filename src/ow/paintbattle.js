@@ -50,7 +50,7 @@ const OWTPB=(()=>{
             if(r.status==='match'){end();clearInterval(onT);o.remove();return online(r.id);}
             if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
           catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
-        tick();findTimer=setInterval(tick,1500);window.addEventListener('pagehide',()=>{try{rpc('tpb_cancel');}catch(e){}},{once:true});
+        tick();findTimer=setInterval(tick,1000);window.addEventListener('pagehide',()=>{try{rpc('tpb_cancel');}catch(e){}},{once:true});
       })();}
     /* friends on one phone: take turns */
     function local(){const o=ov();const sel=h('div',{class:'tpb-pl'});g.players=2;const mk=()=>sel.replaceChildren(...[2,3,4].map(n=>h('button',{class:n===g.players?'on':'',onclick:()=>{g.players=n;mk();S('click');}},String(n))));mk();
@@ -65,7 +65,7 @@ const OWTPB=(()=>{
       const pop=txt=>{n.textContent=txt;n.style.animation='none';void n.offsetWidth;n.style.animation='';};
       if(on){let last=-1,tm=setInterval(()=>{if(g.dead){clearInterval(tm);return;}const ms=on.started-(Date.now()+on.off),sec=Math.ceil(ms/1000);
           if(ms<=0){clearInterval(tm);g.t=Math.min(12,-ms/1000);pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},350);return;}
-          if(sec!==last){last=sec;pop(sec);S('count',Math.min(sec,3)||1);}},80);return;}
+          if(sec!==last){last=sec;pop(sec>3?'':sec);if(sec<=3)S('count',Math.max(sec,1));}},80);return;}
       let k=3;const step=()=>{if(g.dead)return;if(k>0){pop(k);S('count',k);k--;setTimeout(step,850);}else{pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},600);}};step();}
     function play(){g.playing=true;api.setGame(true);stage.append(hud);if(g.online&&O&&O.flag&&!hud.querySelector('.tpb-vs')){const vs=document.createElement('div');vs.className='tpb-vs';vs.textContent=O.flag(g.online.myCc)+' vs '+O.flag(g.online.theirCc);hud.append(vs);}api.st.mode='game';api.st.running=true;upHud();
       if(g.online){oBox.style.display='';oBox.querySelector('small').textContent=(O&&O.flag?O.flag(g.online.theirCc):'')+' THEM';oEl.textContent='0';clearInterval(g.poll);g.poll=setInterval(()=>pollOnline(false),1200);}else oBox.style.display='none';}
@@ -133,7 +133,7 @@ const OWTPB=(()=>{
         if(left<=0){g.gone++;kill(t,true);}});
       g.targets=g.targets.filter(t=>!t.gone);
       if(!g.playing)return;
-      g.t+=dt;const left=Math.max(0,TIME-g.t);tEl.textContent=Math.ceil(left);bar.style.width=(left/TIME*100)+'%';hud.classList.toggle('low',left<=10);
+      g.t=g.online?Math.max(0,(Date.now()+g.online.off-g.online.started)/1000):g.t+dt;const left=Math.max(0,TIME-g.t);tEl.textContent=Math.ceil(left);bar.style.width=(left/TIME*100)+'%';hud.classList.toggle('low',left<=10);
       const sec=Math.ceil(left);if(sec!==lastSec){lastSec=sec;if(sec<=10&&sec>0)S('tick',sec<=3);}
       g.spawn-=dt;const live=g.targets.filter(t=>!t.dead).length;
       if(g.spawn<=0&&live<4){g.spawn=srnd(.55,1.1);if(g.gold.length&&g.t>=g.gold[0]){g.gold.shift();spawnOne('gold');}else spawnOne(chooseKind());}
@@ -142,8 +142,8 @@ const OWTPB=(()=>{
     function finishRound(){S('horn');g.res.push({name:g.online?'You':'Player '+(g.pi+1),score:g.score,hits:g.hits,shots:g.shots,gone:g.gone,colors:g.colors.size});
       popup('Time!',stage.getBoundingClientRect().left+stage.clientWidth/2,stage.getBoundingClientRect().top+stage.clientHeight/2,'time');
       if(g.online){clearInterval(g.poll);setTimeout(async()=>{if(g.dead)return;const o=ov();o.append(h('div',{class:'tpb-box'},h('div',{class:'tpb-em'},'\u23F3'),h('h2',null,'Waiting for your opponent\u2026'),h('p',{class:'f-hint'},'You scored '+g.score+'.')));
-          let s=null;const t0=Date.now();for(let i=0;i<20;i++){s=await pollOnline(true);if(g.dead)return;if(s&&(s.their_done||s.over||s.gone))break;await new Promise(r=>setTimeout(r,1000));}
-          o.remove();g.online.final=s||g.online.their;results();},1100);return;}
+          let s=null;const t0=Date.now();for(let i=0;i<60;i++){s=await pollOnline(true);if(g.dead)return;if(s&&(s.their_done||s.over||s.gone))break;await new Promise(r=>setTimeout(r,500));}
+          o.remove();g.online.final=s||g.online.their;results();},400);return;}
       setTimeout(()=>{if(g.dead)return;if(g.pi+1<g.players){g.pi++;clearTargets();const o=ov();o.append(h('div',{class:'tpb-box'},h('div',{class:'tpb-em'},'\u{1F4F1}'),h('h2',null,'Pass the phone'),h('p',{class:'f-hint'},'Player '+g.pi+' scored '+g.res[g.pi-1].score+'.'),h('button',{class:'btn coral block',onclick:()=>{o.remove();round();}},'Player '+(g.pi+1)+', start')));return;}results();},1300);}
     async function results(){clearTargets();hud.remove();api.setGame(false);api.st.mode='throw';
       await new Promise(r=>setTimeout(r,120));let art=null;try{art=api.R.hiPhoto(900);}catch(e){}
@@ -152,14 +152,14 @@ const OWTPB=(()=>{
       const isBest=mineR.score>prev&&mineR.score>0;if(isBest)try{localStorage.setItem(BEST,String(mineR.score));}catch(e){}
       const best=Math.max(prev,mineR.score),acc=r=>r.shots?Math.round(r.hits/r.shots*100):0;
       S(isBest?'best':'fanfare');
-      let cc=null;if(g.players===1&&window.OWCountry&&mineR.score>0&&g.myCc){cc={flag:OWCountry.flagOf(g.myCc),name:OWCountry.nameOf(g.myCc)};OWCountry.add('balloon',mineR.score);}
+      let cc=null,bpts=0;if(g.players===1&&window.OWCountry&&mineR.score>0&&g.myCc){const th=g.online?g.res[1]:null,bw=th?(mineR.score>th.score?1:mineR.score<th.score?-1:0):null;bpts=th?Math.min(120,Math.round(mineR.score/12)+(bw>0?30:bw<0?5:15)):Math.min(60,Math.round(mineR.score/12));if(bpts>0){cc={flag:OWCountry.flagOf(g.myCc),name:OWCountry.nameOf(g.myCc)};OWCountry.add('balloon',bpts);}}
       const o=ov('tpb-res'),tile=(l,v)=>h('div',{class:'tpb-tl'},h('small',null,l),h('b',null,v));
       const body=multi?h('div',{class:'tpb-rank-l'},...sorted.map((r,i)=>h('div',{class:'tpb-rr'+(i===0?' w':'')},h('span',null,i+1),h('b',null,r.name),h('em',null,r.them?'':acc(r)+'%'),h('strong',null,r.score)))):
         h('div',{class:'tpb-stats'},tile('Targets hit',top.hits),tile('Accuracy',acc(top)+'%'),tile('Missed shots',top.shots-top.hits),tile('Paint colours',top.colors));
       const title=g.online?(g.res[0].score>g.res[1].score?'You win!':g.res[0].score<g.res[1].score?'They win':'It\u2019s a draw!'):multi?top.name+' wins!':rankOf(top.score);
       const img=art?h('img',{class:'tpb-art',src:art,alt:'Your room artwork'}):null;
       const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my wall to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
-      o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),cc?h('div',{class:'tpb-cc'},cc.flag+' +'+mineR.score+' points for '+cc.name):null,isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
+      o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),cc?h('div',{class:'tpb-cc'},cc.flag+' +'+bpts+' points for '+cc.name):null,isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
         h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,again,gal,cl));
       const blobOf=async()=>{const c=await shareCanvas({title,score:top.score,tiles:multi?null:[['Hits',top.hits],['Accuracy',acc(top)+'%'],['Missed',top.shots-top.hits],['Colours',top.colors]],rank:multi?sorted:null,best,art});return new Promise(r=>c.toBlob(r,'image/png'));};
       const doShare=async()=>{try{const b=await blobOf(),f=new File([b],'target-paint-battle.png',{type:'image/png'});
