@@ -15,6 +15,7 @@ const OWCountry=(()=>{
   const allowed=a=>!a.gated||(window.OWMix&&OWMix.allowed());
   /* add points for my country (silent: never gets in the way of a game) */
   async function add(act,pts){try{const c=await myCountry();if(!c||!(pts>0)||typeof sb==='undefined'||!sb)return;if(!Auth.user){return;}await sb.rpc('cs_add',{p_country:c,p_activity:act,p_pts:Math.round(pts)});}catch(e){}}
+  async function myRank(c,act){try{const r=await sb.rpc('cs_rank',{p_cc:c,p_activity:act||null});const d=r.data&&r.data[0];return d?{rank:+d.rank,score:+d.score}:{rank:null,score:0};}catch(e){return{rank:null,score:0};}}
   async function board(act){try{const r=await sb.rpc('cs_board',{p_activity:act||null});return r.error?[]:(r.data||[]);}catch(e){return[];}}
   /* a small bar that shows my country's overall score while someone plays */
   function chip(){
@@ -63,7 +64,7 @@ const OWCountry=(()=>{
       sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. No sign-up needed. Create an account only when you want to hang a painting on your wall.'),h('button',{class:'lp-pill dark',onclick:()=>OWHome.soloSheet()},'Paint solo')),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'))));
     (async()=>{try{const c=await myCountry(),b=await board(null);if(!b.length){box.remove();}else box.append(...b.slice(0,5).map((r,i)=>h('div',{class:'cp-row'+(r.country===c?' me':'')},h('span',{class:'cp-n'},i+1),h('span',{class:'cp-fl'},flagOf(r.country)),h('b',null,nameOf(r.country)),h('em',null,fmt(r.score)))));
-      if(c){const i=b.findIndex(x=>x.country===c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,fmt(i>=0?b[i].score:0)+' pts')));}}catch(e){}})();}
+      if(c){const rk0=await myRank(c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,rk0.rank?'#'+rk0.rank:'\u2014'),h('small',null,fmt(rk0.score)+' pts')));}}catch(e){}})();}
   /* the hub: "Fly your flag" */
   /* the full table: overall and one tab per activity, every country */
   function ranking(){
@@ -72,7 +73,7 @@ const OWCountry=(()=>{
     const list=[{id:'all',name:'Overall'},...ACTS.filter(a=>a.id!=='wordduel'||true).map(a=>({id:a.id,name:a.name}))];
     async function load(id){cur=id;[...tabs.children].forEach((t,i)=>t.classList.toggle('on',list[i].id===id));out.replaceChildren(h('div',{class:'cp-spin'},'\u2026'));
       const b=await board(id==='all'?null:id);if(cur!==id)return;out.replaceChildren(rows(b,cc,50));
-      if(cc){const i=b.findIndex(x=>x.country===cc);me.replaceChildren(h('span',{class:'cp-bf'},flagOf(cc)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(cc))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,i>=0?fmt(b[i].score)+' pts':'No points yet')));}}
+      if(cc){const rk0=await myRank(cc,id==='all'?null:id);me.replaceChildren(h('span',{class:'cp-bf'},flagOf(cc)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(cc))),h('div',{class:'cp-rt'},h('b',null,rk0.rank?'#'+rk0.rank:'\u2014'),h('small',null,fmt(rk0.score)+' pts')));}}
     list.forEach(t=>tabs.append(h('button',{onclick:()=>load(t.id)},t.name)));
     box.append(h('p',{class:'cp-sub'},'Every country, ranked by the points its players have won.'),me,tabs,out);
     myCountry().then(c=>{cc=c;load(cur);});load('all');
@@ -82,7 +83,7 @@ const OWCountry=(()=>{
     const mine=h('div',{class:'cp-me'}),list=h('div',{class:'cp-acts'}),rk=h('div',null,h('div',{class:'cp-spin'},'\u2026'));
     box.append(h('p',{class:'cp-sub'},'Play, win and lift your country up the table. Every activity earns points for the country you play from.'),mine,h('h2',null,'Play'),list,h('h2',null,'Overall ranking'),rk);
     list.append(...ACTS.map(a=>h('button',{class:'cp-act',onclick:()=>go('#/play/'+a.id)},h('span',{class:'cp-ai'},a.ic),h('span',{class:'cp-at'},h('b',null,a.name),h('small',null,a.line)),a.soon?h('i',{class:'cp-soon'},'Soon'):icon('chevR'))));
-    (async()=>{const c=await myCountry(),b=await board(null);rk.replaceChildren(rows(b,c,15));if(c){const i=b.findIndex(x=>x.country===c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,i>=0?'#'+(i+1):'\u2014'),h('small',null,fmt(i>=0?b[i].score:0)+' pts')));}})();}
+    (async()=>{const c=await myCountry(),b=await board(null);rk.replaceChildren(rows(b,c,15));if(c){const rk0=await myRank(c);mine.replaceChildren(h('span',{class:'cp-bf'},flagOf(c)),h('div',null,h('small',null,'You are playing for'),h('b',null,nameOf(c))),h('div',{class:'cp-rt'},h('b',null,rk0.rank?'#'+rk0.rank:'\u2014'),h('small',null,fmt(rk0.score)+' pts')));}})();}
   /* one landing page per activity: kept as simple as Draw with someone */
   function page(id){
     const a=byId[id];if(!a){go('#/play');return;}
