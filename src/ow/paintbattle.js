@@ -86,16 +86,17 @@ const OWTPB=(()=>{
           if(hs.length){const hh=hs[0],n=hh.face?hh.face.normal.clone().transformDirection(hh.object.matrixWorld):new T.Vector3(0,0,1);if(n.dot(dir)>0)n.negate();if(hh.point.y>.2&&hh.point.z>z0+.25&&hh.point.distanceTo(pt)<1.1){const p=hh.point.clone().addScaledVector(n,.2);if(free(p))best=p;}}}
         if(!best)return spawnOne(Math.random()<.5?'wall':'float');const col=pickCol(),m=mkMesh('furn',TY.furn.r,col);m.position.copy(best);R.scene.add(m);t={kind,m,col,pos:best,r:TY.furn.r,bill:1,y0:best.y,ph:Math.random()*6,bob:1};}
       else{const zp=kind==='wall'?z0+rnd(.3,.55):kind==='move'?z0+.45:z0+rnd(.7,1.3);let p=null;
-        for(let k=0;k<8&&!p;k++){const q=onPlane(rnd(.12,.88),rnd(.13,.6),zp);if(q&&free(q))p=q;}if(!p)return false;
+        let vmv=null;if(kind==='move'){try{const q=new T.Vector3(0,1.25,zp).project(R.cam);vmv=Math.min(.7,Math.max(.15,(1-q.y)/2+rnd(-.07,.07)));}catch(e){vmv=null;}}
+        for(let k=0;k<8&&!p;k++){const q=onPlane(rnd(.12,.88),vmv!=null?vmv:rnd(.13,.6),zp);if(q&&free(q))p=q;}if(!p)return false;
         const ty=TY[kind],col=kind==='gold'?'#ffc928':pickCol(),m=mkMesh(kind,ty.r,col);m.position.copy(p);R.scene.add(m);t={kind,m,col,pos:p,r:ty.r,bill:1,y0:p.y,ph:Math.random()*6,bob:kind==='wall'||kind==='float'};
-        if(kind==='move'){const a=onPlane(.08,.3,zp),b=onPlane(.92,.3,zp);t.xa=a?a.x:-2;t.xb=b?b.x:2;t.vx=(Math.random()<.5?-1:1)*rnd(1,1.5);}
+        if(kind==='move'){const a=onPlane(.08,vmv!=null?vmv:.3,zp),b=onPlane(.92,vmv!=null?vmv:.3,zp);t.xa=a?a.x:-2;t.xb=b?b.x:2;t.vx=(Math.random()<.5?-1:1)*rnd(1,1.5);}
         if(kind==='gold'){const a=onPlane(.1,.15,zp),b=onPlane(.9,.6,zp);t.xa=a.x;t.xb=b.x;t.ya=b.y;t.yb=a.y;t.vx=(Math.random()<.5?-1:1)*rnd(1.4,2);t.vy=rnd(.8,1.3);}}
       t.life=TY[kind].life;t.age=0;t.pts=TY[kind].pts;t.s=.01;g.targets.push(t);S('spawn',kind==='gold');return true;}
     function worldPos(t){const v=new T.Vector3();t.m.updateWorldMatrix(true,false);t.m.getWorldPosition(v);return v;}
     function kill(t,fast){t.dead=true;t.fade=fast?.12:.25;t.fk=0;}
     function clearTargets(){darts.forEach(d=>R.scene.remove(d.m));darts.length=0;g.targets.forEach(t=>{if(t.m.parent)t.m.parent.remove(t.m);t.m.material.dispose();t.m.geometry.dispose();});g.targets=[];}
     const rr=()=>g.rng?g.rng():Math.random(),srnd=(a,b)=>a+rr()*(b-a);
-    function chooseKind(){const r=rr();return r<.28?'wall':r<.5?'furn':r<.64?'canvas':r<.82?'float':'move';}
+    function chooseKind(){const r=rr();return r<.2?'wall':r<.38?'furn':r<.5?'canvas':r<.66?'float':'move';}
     /* ----- taps ----- */
     function tap(x,y){if(!g.playing||g.dead)return;const now=performance.now();if(now-g.lastTap<140)return;g.lastTap=now;
       let hit=null,bs=-1;g.targets.forEach(t=>{if(t.dead||t.locked)return;const wp=worldPos(t),c=screenOf(wp);if(!c.ok)return;const e=screenOf(wp.clone().addScaledVector(new T.Vector3().setFromMatrixColumn(R.cam.matrixWorld,0),t.r)),pr=Math.hypot(e.x-c.x,e.y-c.y)*1.12+12,d=Math.hypot(x-c.x,y-c.y);if(d<=pr&&t.pts>bs){bs=t.pts;hit={t,c};}});
