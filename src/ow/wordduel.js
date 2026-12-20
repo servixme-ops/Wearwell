@@ -85,7 +85,7 @@ const OWWord=(()=>{
       const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1a1f3f');gr.addColorStop(1,'#0b0f1d');g.fillStyle=gr;g.fillRect(0,0,W,H);g.textAlign='center';
       g.fillStyle='#ffd23f';g.font='900 64px system-ui,sans-serif';g.fillText('WORD DUEL',W/2,120);
       g.fillStyle='#fff';g.font='900 96px system-ui,sans-serif';g.fillText(s.solo?rkOf(s.my_total||0).replace(/^\S+\s/,''):win>0?'I WON!':win<0?'GOOD FIGHT':'DRAW',W/2,260);
-      g.font='800 40px system-ui,sans-serif';g.fillStyle='#b4b9cc';g.fillText(s.title,W/2,330);
+      g.font='800 40px system-ui,sans-serif';g.fillStyle='#b4b9cc';g.fillText((s.mode==='cat'?'Category Battle':'Word Association')+' \u00b7 '+s.title,W/2,330);
       const side=(x,cc,t,words,lab)=>{g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.roundRect(x-240,400,480,720,36);g.fill();g.fillStyle='#fff';g.font='80px system-ui,sans-serif';g.fillText(fl(cc),x,510);g.font='800 34px system-ui,sans-serif';g.fillStyle='#b4b9cc';g.fillText(lab,x,565);g.fillStyle='#ffd23f';g.font='900 140px system-ui,sans-serif';g.fillText(t,x,700);g.fillStyle='#fff';g.font='700 34px system-ui,sans-serif';(words||[]).slice(0,9).forEach((w,i)=>g.fillText(w.word,x,770+i*38));};
       if(s.solo){g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.roundRect(W/2-300,400,600,720,36);g.fill();g.font='100px system-ui,sans-serif';g.fillStyle='#fff';g.fillText(fl(s.my_cc),W/2,540);g.fillStyle='#ffd23f';g.font='900 220px system-ui,sans-serif';g.fillText(s.my_total||0,W/2,760);g.fillStyle='#fff';g.font='800 44px system-ui,sans-serif';g.fillText('POINTS',W/2,820);g.font='700 34px system-ui,sans-serif';(s.my_words||[]).slice(0,7).forEach((w,i)=>g.fillText(w.word,W/2,890+i*38));}
       else{side(W/2-270,s.my_cc,s.my_total||0,s.my_words,cn(s.my_cc));side(W/2+270,s.their_cc,s.their_total||0,s.their_words,cn(s.their_cc));}
@@ -102,14 +102,16 @@ const OWWord=(()=>{
       const nobody=!solo&&!(s.their_words&&s.their_words.length)&&s.gone;
       const best=(()=>{let b=0;try{b=+localStorage.getItem('ow_wd_best')||0;if(mt>b){localStorage.setItem('ow_wd_best',mt);}}catch(e){}return b;})();
       const shareT='I scored '+mt+' in Word Duel on OpenWalls'+(solo?'':win>0?' and won for '+cn(s.my_cc)+'!':'!')+' Can your country beat me?';
-      const shareB=h('button',{class:'btn small',onclick:async()=>{try{const b=await shareCard(s,win),f=new File([b],'word-duel.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Word Duel',text:shareT});return;}catch(e){if(e&&e.name==='AbortError')return;}}OWCountry.download(b,'word-duel.png');}catch(e){toast('Could not make the picture','err');}}},'\u{1F4E3} Share');
+      const doShare=async()=>{try{const b=await shareCard(s,win),f=new File([b],'word-duel.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Word Duel',text:shareT});return;}catch(e){if(e&&e.name==='AbortError')return;}}OWCountry.download(b,'word-duel.png');}catch(e){toast('Could not make the picture','err');}};
+      const shareB=h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text:shareT,doShare})},'\u{1F4E3} Share');
       root.replaceChildren(bar(),h('div',{class:'wd-res'},ban,
+        h('div',{class:'wd-chl'},h('small',null,s.mode==='cat'?'Category Battle':'Word Association'),h('b',null,s.title),h('span',null,s.mode==='cat'?'Name as many as you can':'Words related to it')),
         h('div',{class:'wd-medal'},solo?'\u{1F3AF}':win>0?'\u{1F947}':win<0?'\u{1F948}':'\u{1F91D}'),
         nobody?h('p',{class:'wd-sub'},'The other player left, so no country points were awarded.'):null,
         solo?h('div',{class:'wd-cols one'},col(s.my_cc,meN,mt,s.my_words,'win',true)):h('div',{class:'wd-cols'},col(s.my_cc,meN,mt,s.my_words,win>0?'win':'',true),col(s.their_cc,thN,tt,s.their_words,win<0?'win':'',false)),
         h('div',{class:'wd-cc'},mp>0?fl(s.my_cc)+' +'+mp+' points for '+cn(s.my_cc):'No country points this time'),
         best&&mt>best?h('div',{class:'tpb-new'},'\u2B50 New personal best!'):null,chip,
-        h('div',{class:'wd-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();search();}},solo?'Play again':'Rematch'),shareB,OWCountry.xBtn(shareT)),
+        h('div',{class:'wd-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();search();}},solo?'Play again':'Rematch'),shareB),
         h('div',{class:'wd-rb'},h('button',{class:'btn ghost',onclick:exit},'Back to games'))));
       setTimeout(()=>countUp(num,mt),300);
       Sx(win>0?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1200);}

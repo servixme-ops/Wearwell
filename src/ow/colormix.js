@@ -541,7 +541,7 @@ function view(){
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
         h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
         h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+' +'+pts+' points for '+(cc?cnm(cc):'your country')+(win>0?' \u2014 winner bonus!':'')),cp2,
-        h('div',{class:'px-rb'},OWCountry.xBtn('I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+        h('div',{class:'px-rb'},h('button',{class:'btn',onclick:()=>{const t='I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?';OWCountry.shareMenu({text:t,doShare:async()=>{try{if(navigator.share){await navigator.share({text:t,url:'https://openwalls.app'});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(t+' https://openwalls.app');toast('Copied');}catch(e){}}});}},'Share'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
       Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
     intro();
   }

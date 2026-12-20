@@ -1887,3 +1887,8 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .og-page,.og-card,.og-empty{color:var(--ink)}
 .og-card{background:var(--paper2)}
 .og-tab,.og-tabs button,.og-sort button{color:var(--ink)}
+/* v576: countdowns sit straight on the game, no coloured overlay */
+.px-count{background:transparent!important;pointer-events:none;color:#fff;text-shadow:0 6px 0 #ff5a3c,0 0 28px rgba(0,0,0,.55)}
+.tpb-cd{background:transparent!important;pointer-events:none}
+.wd-chl{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 6px;padding:10px 14px;border-radius:16px;background:var(--paper2);border:1px solid var(--line)}
+.wd-chl small{font:800 11px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#a99bff}.wd-chl b{font:900 26px var(--disp,inherit);color:var(--ink)}.wd-chl span{font-size:12px;color:var(--ink2)}
