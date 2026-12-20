@@ -29,20 +29,19 @@ const OWTPB=(()=>{
     function quit(){stopFind();clearInterval(g.poll);try{if(searching)rpc('tpb_cancel');}catch(e){}api.st.mode='throw';g.dead=true;g.playing=false;clearTargets();api.st.ticks=api.st.ticks.filter(f=>f!==ticker);hud.remove();stage.querySelectorAll('.tpb-ov,.tpb-pop').forEach(x=>x.remove());api.setGame(false);}
     /* ----- start sheet ----- */
     /* ----- find someone from another country; nobody online means you play alone ----- */
-    const O=window.OW;let findTimer=0,searching=false;
+    const O={flag:c=>{try{return OWCountry.flagOf(c);}catch(e){return '';}}};let findTimer=0,searching=false;
     const stopFind=()=>{clearInterval(findTimer);findTimer=0;searching=false;};
     function intro(){
-      const o=ov('tpb-find');let done=false;const fl=c=>O&&O.flag?O.flag(c):'\u{1F310}',flags=O&&O.CODES?O.CODES:['NG'];
+      const o=ov('tpb-find');let done=false;const fl=c=>{try{return OWCountry.flagOf(c);}catch(e){return '\u{1F310}';}},flags=(typeof OWStranger!=='undefined'&&OWStranger.CODES)?OWStranger.CODES:['NG','BR','US','JP'];
       const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
       const rot=setInterval(()=>{if(!ge.isConnected){clearInterval(rot);return;}ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;stopFind();clearInterval(rot);try{rpc('tpb_cancel');}catch(e){}};
       const alone=()=>{if(done)return;end();o.remove();g.players=1;round();};
       const friends=()=>{end();o.remove();local();};
       o.append(h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' Tap to throw a dart at a paint balloon.'),h('li',null,'Pop it and its paint splashes where it floats. Whoever scores more wins.'),h('li',null,'A miss scores nothing.')),
         onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();api.exit&&api.exit();}},'Cancel')));
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{g.myCc=c;alone();});return;}
-      (async()=>{let c=null;try{c=O&&O.detectCountry?await O.detectCountry():null;}catch(e){}if(done)return;fe.textContent=fl(c);g.myCc=c;
+      (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(c);g.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();searching=true;
         const onT=setInterval(async()=>{if(done||!onl.isConnected){clearInterval(onT);return;}try{const n=await rpc('tpb_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
@@ -158,9 +157,9 @@ const OWTPB=(()=>{
         h('div',{class:'tpb-stats'},tile('Targets hit',top.hits),tile('Accuracy',acc(top)+'%'),tile('Missed shots',top.shots-top.hits),tile('Paint colours',top.colors));
       const title=g.online?(g.res[0].score>g.res[1].score?'You win!':g.res[0].score<g.res[1].score?'They win':'It\u2019s a draw!'):multi?top.name+' wins!':rankOf(top.score);
       const img=art?h('img',{class:'tpb-art',src:art,alt:'Your room artwork'}):null;
-      const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my room to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
+      const share=h('button',{class:'tpb-sh'},'\u{1F4E3} Share'),again=h('button',{class:'tpb-ag'},'Play again'),gal=h('button',{class:'tpb-gl'},'Add my wall to the gallery'),cl=h('button',{class:'tpb-cl'},'Close');
       o.append(h('div',{class:'tpb-card'},h('div',{class:'tpb-rk'},title),img,h('small',{class:'tpb-sm'},multi?'Top score':'Total points'),h('div',{class:'tpb-big'},top.score),cc?h('div',{class:'tpb-cc'},cc.flag+' +'+mineR.score+' points for '+cc.name):null,isBest?h('div',{class:'tpb-new'},'New best!'):null,body,
-        h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,again,gal,OWCountry.artBtns(async()=>{let u=null;try{u=api.R.hiPhoto(1600);}catch(e){}u=u||art;if(!u)return null;return await (await fetch(u)).blob();},'Balloon paint room','paint-room.png'),cl));
+        h('div',{class:'tpb-bs'},'Best '+best+(multi?'':' \u00b7 targets that got away: '+top.gone)),share,h('button',{class:'tpb-gl',onclick:()=>OWCountry.xBtn('x').click()},'Share on X'),again,gal,cl));
       const blobOf=async()=>{const c=await shareCanvas({title,score:top.score,tiles:multi?null:[['Hits',top.hits],['Accuracy',acc(top)+'%'],['Missed',top.shots-top.hits],['Colours',top.colors]],rank:multi?sorted:null,best,art});return new Promise(r=>c.toBlob(r,'image/png'));};
       share.onclick=async()=>{try{const b=await blobOf(),f=new File([b],'target-paint-battle.png',{type:'image/png'});
         if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Target Paint Battle',text:'I scored '+mineR.score+' on OpenWalls! openwalls.app'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
