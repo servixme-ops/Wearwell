@@ -1902,3 +1902,14 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .og-card p{min-height:34px}
 .mx-p{background:var(--paper2)!important;border-color:var(--line)!important}.mx-p .mx-nm{color:var(--ink)!important}
 .mx-cmp small,.mx-cmp .mx-hex{color:var(--ink2)}
+/* v580 profile games strip + colour mix results/selection in dark */
+.me-games{margin:12px 0 4px}.me-games small{display:block;font:800 11px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:0 4px 8px}
+.me-gr{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.me-g{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;border:1px solid var(--line);background:var(--paper2);color:var(--ink);cursor:pointer}
+.me-g b{font:800 11px var(--disp,inherit)}.me-gi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.me-gi{font-size:20px;background:rgba(139,107,255,.2)}
+.mx .px-card,.mx .px-res .px-card{background:var(--paper2)!important;color:var(--ink)!important;border:1px solid var(--line)}
+.mx .px-card *{color:inherit}
+.mx .px-card.none,.mx .px-card .none{color:var(--ink2)}
+.mx-bd{color:var(--ink)!important;opacity:1!important;font-weight:800}
+.mx-p:has(.mx-bd:not(:empty)){border-color:#8b6bff!important;box-shadow:0 0 0 2px #8b6bff inset;background:rgba(139,107,255,.18)!important}
