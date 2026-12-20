@@ -435,7 +435,7 @@ async function meView(){
     h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,'@'+(p.username||'you')),p.bio?h('p',null,p.bio):null,h('p',{class:'me-visits'},vis+(vis===1?' wall visit':' wall visits')),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'me-acts'},
       h('button',{class:'btn block coral',onclick:()=>OWHome.soloSheet()},icon('brush'),'Paint solo')),
-    h('div',{class:'me-games'},h('small',null,'Play for your country'),h('div',{class:'me-gr'},...OWCountry.ACTS.map(a=>h('button',{class:'me-g g-'+a.id,onclick:()=>go('#/play/'+a.id)},h('span',{class:'me-gi'},a.ic),h('b',null,({draw:'Draw',colormix:'Colour',pixel:'Pixel',balloon:'Balloons',wordduel:'Words'})[a.id]||a.name))))),
+    h('div',{class:'me-games'},h('small',null,'Play for your country'),h('div',{class:'me-gr'},...OWCountry.ACTS.map(a=>h('button',{class:'me-g g-'+a.id,onclick:()=>go('#/play/'+a.id)},h('span',{class:'me-gi'},a.ic),h('b',null,({draw:'Draw',colormix:'Colour',pixel:'Pixel',balloon:'Balloons',dodge:'Dodge',wordduel:'Words'})[a.id]||a.name))))),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your wall'):h('div',{class:'pshot ph'},'Your wall is empty. Paint something, then hang it here.'),
       h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Hang on my wall'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
     h('div',{class:'list'},
@@ -1022,6 +1022,7 @@ function route(){
   if(hs==='battle'){App.route='mix';try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}return OWMix.view();}
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
+  if(hs==='dodge'){App.route='play';return OWDodge.view();}
   if(hs==='play'){App.route='play';return OWCountry.home();}
   if(hs==='play/all'){App.route='play';return OWCountry.ranking();}
   if(/^play\//.test(hs)){const a=OWCountry.ACTS.find(x=>x.id===hs.split('/')[1]);if(a&&a.route&&(!a.gated||OWMix.allowed())){history.replaceState(null,'',a.route);return route();}if(a)toast('Coming soon');history.replaceState(null,'','#/');return route();}/* colour mixing: testing, admin account only */

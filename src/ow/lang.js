@@ -80,6 +80,14 @@
   A('Likeness','Parecido|Ressemblance|Semelhança|Ähnlichkeit|समानता|Kemiripan|التشابه|Mfanano|Benzerlik|類似度|相似度');
   A('Creativity','Creatividad|Créativité|Criatividade|Kreativität|रचनात्मकता|Kreativitas|الإبداع|Ubunifu|Yaratıcılık|創造性|创意');
   A('Completion','Finalización|Achèvement|Conclusão|Vollständigkeit|पूर्णता|Kelengkapan|الإكمال|Ukamilifu|Tamamlama|完成度|完成度');
+  A('Dodge the Darts','Esquiva los dardos|Esquivez les fléchettes|Desvie dos dardos|Weiche den Darts aus|डार्ट्स से बचो|Hindari dart|تفادَ السهام|Epuka mishale|Oklardan kaç|ダーツをよけろ|躲开飞镖');
+  A('Be the balloon. Dodge the darts.','Sé el globo. Esquiva los dardos.|Soyez le ballon. Esquivez les fléchettes.|Seja o balão. Desvie dos dardos.|Sei der Ballon. Weiche den Darts aus.|गुब्बारा बनो। डार्ट्स से बचो।|Jadilah balon. Hindari dart.|كن البالون. تفادَ السهام.|Kuwa puto. Epuka mishale.|Balon ol. Oklardan kaç.|風船になって、ダーツをよけよう。|当气球，躲开飞镖。');
+  A('You are the balloon. Drag to move.','Eres el globo. Arrastra para moverte.|Vous êtes le ballon. Glissez pour bouger.|Você é o balão. Arraste para mover.|Du bist der Ballon. Ziehen zum Bewegen.|आप गुब्बारा हैं। हिलने के लिए खींचो।|Kamu adalah balon. Seret untuk bergerak.|أنت البالون. اسحب للتحرك.|Wewe ni puto. Buruta ili kusogea.|Balonsun. Hareket için sürükle.|あなたは風船。ドラッグで動かそう。|你是气球，拖动来移动。');
+  A('Start','Empezar|Commencer|Começar|Start|शुरू करें|Mulai|ابدأ|Anza|Başla|スタート|开始');
+  A('Game over','Fin del juego|Partie terminée|Fim de jogo|Spiel vorbei|गेम खत्म|Permainan selesai|انتهت اللعبة|Mchezo umeisha|Oyun bitti|ゲームオーバー|游戏结束');
+  A('Score','Puntos|Score|Pontuação|Punkte|स्कोर|Skor|النتيجة|Alama|Skor|スコア|得分');
+  A('Darts dodged','Dardos esquivados|Fléchettes esquivées|Dardos desviados|Ausgewichene Darts|बचाए गए डार्ट्स|Dart dihindari|سهام تم تفاديها|Mishale iliyoepukwa|Kaçılan oklar|よけたダーツ|躲开的飞镖');
+  A('Best','Mejor|Meilleur|Melhor|Beste|सर्वश्रेष्ठ|Terbaik|الأفضل|Bora|En iyi|ベスト|最佳');
   /* word duel */
   A('Solo challenge','Reto en solitario|Défi solo|Desafio solo|Solo-Herausforderung|अकेले की चुनौती|Tantangan solo|تحدٍّ فردي|Changamoto ya peke yako|Tek kişilik meydan okuma|ソロチャレンジ|单人挑战');
   A('Choose a mode','Elige un modo|Choisissez un mode|Escolha um modo|Wähle einen Modus|मोड चुनो|Pilih mode|اختر وضعاً|Chagua hali|Mod seç|モードを選ぶ|选择模式');
