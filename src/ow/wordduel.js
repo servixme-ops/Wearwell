@@ -9,7 +9,7 @@ const OWWord=(()=>{
     const v=setView(true);v.classList.add('wd-view');document.title='OpenWalls \u00b7 Word Duel';
     const exit=()=>go('#/');let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
     const root=h('div',{class:'wdl'});v.append(root);
-    function bar(){return h('div',{class:'wd-topb'},OWCountry.backBtn(()=>{stopAll();try{wr('wd_cancel');}catch(e){}exit();}),h('b',null,'Word Duel'));}const chip=OWCountry.chip();
+    function bar(){return h('div',{class:'wd-topb'},OWCountry.backBtn(()=>{stopAll();try{wr('wd_cancel');}catch(e){}exit();}),h('b',null,'Word Duel'));}const chip=h('span',{style:{display:'none'}});
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stopAll();clearInterval(watch);try{wr('wd_cancel');}catch(e){}}},800);
     if(!OWMix.allowed()){toast('This is being tested');exit();return;}
     let mode='assoc',myCc=null;
@@ -27,14 +27,14 @@ const OWWord=(()=>{
       T(()=>{ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{wr('wd_cancel');}catch(e){}};
       const alone=async()=>{if(done)return;end();stopAll();try{const r=await wr('wd_solo',{p_cc:myCc||'',p_mode:mode});begin(r.id);}catch(e){toast('Could not start','err');search();}};
-      const msgEl=h('h2',null,'Finding a player from another country\u2026');
+      const msgEl=h('h2',null,'Finding a player from another country\u2026');const aloneB=h('button',{class:'btn coral block',style:{display:'none'},onclick:alone},'Play solo instead');
       root.replaceChildren(bar(),h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),msgEl,onl,
-        h('small',{class:'wd-pick'},'Choose a mode'),h('div',{class:'wd-seg'},...[['assoc','Word Association'],['cat','Category Battle']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{if(mode===k)return;end();stopAll();mode=k;search();}},l))),h('p',{class:'wd-sub'},mode==='cat'?'Name real things in a group, like FRUITS.':'Type words related to one word, like FOOD.'),h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();exit();}},'Cancel')));
+        h('small',{class:'wd-pick'},'Choose a mode'),h('div',{class:'wd-seg'},...[['assoc','Word Association'],['cat','Category Battle']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{if(mode===k)return;end();stopAll();mode=k;search();}},l))),h('p',{class:'wd-sub'},mode==='cat'?'Name real things in a group, like FRUITS.':'Type words related to one word, like FOOD.'),aloneB,h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();exit();}},'Cancel')));
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{myCc=c;alone();});return;}
       (async()=>{try{myCc=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(myCc);
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){toast('Could not sign in','err');exit();return;}}
-        T(async()=>{if(done)return;try{const n=await wr('wd_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
-        const t0=Date.now();const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);return;}if(Date.now()-t0>20000){msgEl.textContent='No one is online right now. You will play alone.';timers.forEach(clearInterval);timers=[];setTimeout(()=>{if(alive&&!done)alone();},1500);}}catch(e){}};
+        const cnt=async()=>{if(done)return;try{const n=await wr('wd_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};cnt();T(cnt,3000);
+        const t0=Date.now();const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);return;}if(Date.now()-t0>12000){msgEl.textContent='No one else online right now';aloneB.style.display='';}}catch(e){}};
         tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{wr('wd_cancel');}catch(e){}},{once:true});})();}
     /* ---- VS screen, countdown, play ---- */
     async function begin(id){
