@@ -7,7 +7,7 @@ const OWDuo=(()=>{
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
   const O=OWStranger;
   /* prompt language: only the prompt text is translated */
-  let LANG=store.get('ow_dwlang')||'en';
+  let LANG=store.get('ow_dwlang')||'en';window.addEventListener('ow-lang',()=>{LANG=store.get('ow_dwlang')||'en';});
   const tp=p=>{const L=window.OWPromptLang;if(!L||LANG==='en'||!p)return p;const x=L.t[LANG]&&L.t[LANG][p];return x?x.charAt(0).toUpperCase()+x.slice(1):p;};
   const langPick=(after)=>{const L=window.OWPromptLang;if(!L)return;const all=Object.keys(L.names);const q=h('input',{class:'dw-lq',placeholder:'Search language',type:'search'});const list=h('div',{class:'dw-ll'});
     const ov=h('div',{class:'dw-lo',onclick:e=>{if(e.target===ov)ov.remove();}},h('div',{class:'dw-lb'},h('b',null,'Prompt language'),q,list));

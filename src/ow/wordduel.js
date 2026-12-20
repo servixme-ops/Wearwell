@@ -9,7 +9,7 @@ const OWWord=(()=>{
     const v=setView(true);v.classList.add('wd-view');document.title='OpenWalls \u00b7 Word Duel';
     const exit=()=>go('#/');let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
     const root=h('div',{class:'wdl'});v.append(root);
-    function bar(){return h('div',{class:'wd-topb'},OWCountry.backBtn(()=>{stopAll();try{wr('wd_cancel');}catch(e){}exit();}),h('b',null,'Word Duel'));}const chip=h('span',{style:{display:'none'}});
+    function bar(){return h('div',{class:'wd-topb'},OWCountry.backBtn(()=>{stopAll();try{wr('wd_cancel');}catch(e){}exit();}),h('b',null,'Word Duel'),window.OWLang?OWLang.btn():null);}const chip=h('span',{style:{display:'none'}});
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stopAll();clearInterval(watch);try{wr('wd_cancel');}catch(e){}}},800);
     if(!OWMix.allowed()){toast('This is being tested');exit();return;}
     let mode='assoc',myCc=null;
@@ -69,7 +69,7 @@ const OWWord=(()=>{
       sub.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send();}};
       root.replaceChildren(bar(),h('div',{class:'wd-prog'},h('i')),h('div',{class:'wd-bar'},h('span',{class:'wd-f'},fl(myCc)),h('div',{class:'wd-tm'},timer),h('span',{class:'wd-f'},s.solo?'\u{1F3AF}':fl(s.their_cc))),
         h('div',{class:'wd-ch'},h('small',null,s.mode==='cat'?'CATEGORY':'CHALLENGE'),h('h1',null,s.title),h('p',null,s.prompt)),
-        h('div',{class:'wd-row'},inp,sub),msg,h('div',{class:'wd-cnt'},cntEl,' valid words'),list,h('div',{class:'wd-chipw'},chip));
+        h('div',{class:'wd-row'},inp,sub),msg,(window.OWLang&&OWLang.get()!=='en'?h('p',{class:'wd-sub wd-en'},'Type your words in English.'):null),h('div',{class:'wd-cnt'},cntEl,' valid words'),list,h('div',{class:'wd-chipw'},chip));
       draw();setTimeout(()=>inp.focus(),50);
       T(()=>{const left=Math.max(0,Math.ceil((end-now())/1000));timer.textContent=left;timer.parentNode.classList.toggle('low',left<=10);{const pg=root.querySelector('.wd-prog i');if(pg)pg.style.width=(left/DUR*100)+'%';}
         if(left<=0&&!over){over=true;inp.disabled=true;sub.disabled=true;inp.blur();flash('Time!',true);Sx('chime');stopAll();setTimeout(()=>finish(id),900);}},200);}

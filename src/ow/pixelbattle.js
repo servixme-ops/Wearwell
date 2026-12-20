@@ -79,7 +79,7 @@ const OWPix=(()=>{
       const alone=()=>{if(st.room||st.started)return;end();o.remove();solo();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel');
       const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
         h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'2 minutes.'),' Recreate the picture on your 16\u00d716 canvas.'),h('li',null,'Same picture for both of you. You only see your own canvas.'),h('li',null,'Up to 100 points: likeness 50, creativity 30, completion 20.')),
-        onl,cancelB));
+        onl,cancelB,window.OWLang?OWLang.btn():null));
       const box=o.firstChild;root.append(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{st.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(c);st.myCc=c;
