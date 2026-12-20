@@ -436,13 +436,14 @@ async function meView(){
     h('div',{class:'me-acts'},
       h('button',{class:'btn coral block',onclick:()=>go('#/draw')},icon('palette'),'Draw with someone'),
       h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>OWHome.soloSheet()},icon('brush'),'Paint solo')),
+    h('div',{class:'me-games'},h('small',null,'Play for your country'),h('div',{class:'me-gr'},...OWCountry.ACTS.map(a=>h('button',{class:'me-g g-'+a.id,onclick:()=>go('#/play/'+a.id)},h('span',{class:'me-gi'},a.ic),h('b',null,({draw:'Draw',colormix:'Colour',pixel:'Pixel',balloon:'Balloons',wordduel:'Words'})[a.id]||a.name))))),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your wall'):h('div',{class:'pshot ph'},'Your wall is empty. Paint something, then hang it here.'),
       h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Hang on my wall'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
     h('div',{class:'list'},
       h('button',{onclick:()=>artworksHub()},icon('cam'),h('span',{class:'grow'},'My artworks and portraits')),
       h('button',{onclick:()=>soloList()},icon('palette'),h('span',{class:'grow'},'My solo paintings')),
       h('button',{onclick:()=>settingsSheet()},icon('sliders'),h('span',{class:'grow'},'Settings')),
-      h('button',{onclick:()=>go('#/gallery')},icon('frame'),h('span',{class:'grow'},'OpenWalls gallery')),h('button',{onclick:()=>go('#/play')},icon('globe'),h('span',{class:'grow'},'Fly your flag')),
+      h('button',{onclick:()=>go('#/gallery')},icon('frame'),h('span',{class:'grow'},'OpenWalls gallery')),
       PWA.canInstall()?h('button',{onclick:()=>PWA.install()},icon('download'),h('span',{class:'grow'},'Install OpenWalls')):null,
       updRow(),
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
@@ -1024,7 +1025,7 @@ function route(){
   if(hs==='battle'){App.route='mix';try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}return OWMix.view();}
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
-  if(hs==='play'){App.route='play';return OWMix.allowed()?OWCountry.home():OWCountry.hub();}
+  if(hs==='play'){App.route='play';return OWCountry.home();}
   if(hs==='play/all'){App.route='play';return OWCountry.ranking();}
   if(/^play\//.test(hs)){const a=OWCountry.ACTS.find(x=>x.id===hs.split('/')[1]);if(a&&a.route&&(!a.gated||OWMix.allowed())){history.replaceState(null,'',a.route);return route();}if(a)toast('Coming soon');history.replaceState(null,'','#/');return route();}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
@@ -1034,7 +1035,7 @@ function route(){
   if(hs==='solo'){history.replaceState(null,'',Auth.user&&!Auth.guest?'#/me':'#/');route();setTimeout(()=>OWHome.soloSheet(),400);return;}
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
-  if(hs===''&&Auth.user&&!Auth.guest&&OWMix.allowed()){App.route='home';return OWCountry.home();}
+  if(hs===''){App.route='home';return OWCountry.home();}
   if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());

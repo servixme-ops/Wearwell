@@ -554,5 +554,5 @@ function view(){
 function sparkle(el){const r=el.getBoundingClientRect(),box=h('div',{class:'mx-sparks'});document.body.append(box);const cx=r.left+r.width/2,cy=r.top+r.height/2;
   for(let i=0;i<38;i++){const s=h('i',null),a=Math.random()*Math.PI*2,d=60+Math.random()*130;s.style.cssText='left:'+cx+'px;top:'+cy+'px;--x:'+Math.cos(a)*d+'px;--y:'+Math.sin(a)*d+'px;background:'+['#ffd84a','#fff','#ff9fd0','#8fd9ff','#b6ff9a'][i%5]+';animation-delay:'+Math.random()*.25+'s;width:'+(4+Math.random()*7)+'px;height:'+(4+Math.random()*7)+'px';box.append(s);}
   setTimeout(()=>box.remove(),1800);}
-window.OWMix={Snd,view,allowed:()=>{try{return!!(Auth.user&&String(Auth.user.email||'').toLowerCase()===ADMIN);}catch(e){return false;}},_t:{mix,pct,randomTarget,splash}};
+window.OWMix={Snd,view,allowed:()=>true,_t:{mix,pct,randomTarget,splash}};
 })();

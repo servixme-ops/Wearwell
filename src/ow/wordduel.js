@@ -41,12 +41,12 @@ const OWWord=(()=>{
       let s=null;try{s=await wr('wd_state',{p_id:id});}catch(e){}if(!s){toast('Could not join','err');search();return;}
       try{sessionStorage.setItem(KEY,id);}catch(e){}
       const off=s.now-Date.now(),start=s.started;myCc=s.my_cc||myCc;const theirCc=s.their_cc;
-      const me=(Auth.profile&&(Auth.profile.display_name||Auth.profile.username))||'You';
+      const me=(Auth.profile&&Auth.profile.username)?'@'+Auth.profile.username:'You';
       if(s.solo){root.replaceChildren(bar(),h('div',{class:'wd-find'},h('div',{class:'wd-pl'},h('div',{class:'wd-av'},h('span',{class:'wd-fl2'},fl(myCc))),h('b',null,'Solo challenge')),h('p',{class:'wd-sub'},'Get ready\u2026'),(()=>{window.__cd=h('div',{class:'wd-cd'});return window.__cd;})(),chip));const cd0=window.__cd;let l0=null;Sx('beep',523,.12,'triangle',.2);T(()=>{if(!alive)return;const pre=start-(Date.now()+off),n=Math.ceil(pre/1000);if(pre<=0){stopAll();play(id,s,off);return;}cd0.textContent=n;if(n!==l0){l0=n;Sx('count',n);}},150);return;}
       const side=(cc,name,av)=>h('div',{class:'wd-pl'},h('div',{class:'wd-av'},av?avatarEl({avatar_url:av.url,display_name:name}):h('span',{class:'wd-fl2'},fl(cc))),h('div',{class:'wd-fb'},fl(cc)),h('b',null,name||cn(cc)));
       const mineAv=Auth.profile&&Auth.profile.avatar_url?{url:Auth.profile.avatar_url}:null;
       const cd=h('div',{class:'wd-cd'});
-      root.replaceChildren(bar(),h('div',{class:'wd-vs'},side(myCc,me,mineAv),h('div',{class:'wd-vsb'},'VS'),side(theirCc,s.their_name||cn(theirCc),s.their_avatar?{url:s.their_avatar}:null)),h('p',{class:'wd-sub'},'Get ready\u2026 you both start together'),cd,chip);
+      root.replaceChildren(bar(),h('div',{class:'wd-vs'},side(myCc,me,mineAv),h('div',{class:'wd-vsb'},'VS'),side(theirCc,s.their_user?'@'+s.their_user:cn(theirCc),s.their_avatar?{url:s.their_avatar}:null)),h('p',{class:'wd-sub'},'Get ready\u2026 you both start together'),cd,chip);
       Sx('beep',523,.12,'triangle',.2);let last=null;
       T(()=>{if(!alive)return;const pre=start-(Date.now()+off),n=Math.ceil(pre/1000);if(pre<=0){stopAll();play(id,s,off);return;}if(n<=3){cd.textContent=n;if(n!==last){last=n;Sx('count',n);}}},150);}
     function play(id,s,off){
@@ -93,7 +93,7 @@ const OWWord=(()=>{
     function results(s){
       try{sessionStorage.removeItem(KEY);}catch(e){}
       const solo=!!s.solo,mt=s.my_total||0,tt=s.their_total||0,win=solo?1:mt>tt?1:mt<tt?-1:0,mp=s.my_pts||0;
-      const meN=(Auth.profile&&(Auth.profile.display_name||Auth.profile.username))||'You',thN=s.their_name||cn(s.their_cc);
+      const meN=(Auth.profile&&Auth.profile.username)?'@'+Auth.profile.username:'You',thN=s.their_user?'@'+s.their_user:cn(s.their_cc);
       const ws=(arr)=>h('div',{class:'wd-rw'},...(arr&&arr.length?arr.map(w=>h('span',{class:'wd-w p'+w.pts+(w.uniq?' u':'')},w.word,h('i',null,w.uniq?'+'+(w.pts+3):'+'+w.pts))):[h('em',null,'No words')]));
       const num=h('b',{class:'wd-bn'},'0');
       const col=(cc,name,tot,arr,cls,isMe)=>{const n=isMe?num:h('b',{class:'wd-bn'},'0');if(!isMe)setTimeout(()=>countUp(n,tot),300);return h('div',{class:'wd-rc '+cls},h('div',{class:'wd-rh'},h('span',{class:'wd-f'},fl(cc)),h('b',null,name)),h('div',{class:'wd-pt'},n,h('small',null,' pts')),
@@ -105,8 +105,8 @@ const OWWord=(()=>{
       const doShare=async()=>{try{const b=await shareCard(s,win),f=new File([b],'word-duel.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Word Duel',text:shareT});return;}catch(e){if(e&&e.name==='AbortError')return;}}OWCountry.download(b,'word-duel.png');}catch(e){toast('Could not make the picture','err');}};
       const shareB=h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text:shareT,doShare})},'\u{1F4E3} Share');
       root.replaceChildren(bar(),h('div',{class:'wd-res'},ban,
-        h('div',{class:'wd-chl'},h('small',null,s.mode==='cat'?'Category Battle':'Word Association'),h('b',null,s.title),h('span',null,s.mode==='cat'?'Name as many as you can':'Words related to it')),
         h('div',{class:'wd-medal'},solo?'\u{1F3AF}':win>0?'\u{1F947}':win<0?'\u{1F948}':'\u{1F91D}'),
+        h('div',{class:'wd-chl'},h('small',null,s.mode==='cat'?'Category Battle':'Word Association'),h('b',null,s.title),h('span',null,s.mode==='cat'?'Name as many as you can':'Words related to it')),
         nobody?h('p',{class:'wd-sub'},'The other player left, so no country points were awarded.'):null,
         solo?h('div',{class:'wd-cols one'},col(s.my_cc,meN,mt,s.my_words,'win',true)):h('div',{class:'wd-cols'},col(s.my_cc,meN,mt,s.my_words,win>0?'win':'',true),col(s.their_cc,thN,tt,s.their_words,win<0?'win':'',false)),
         h('div',{class:'wd-cc'},mp>0?fl(s.my_cc)+' +'+mp+' points for '+cn(s.my_cc):'No country points this time'),
