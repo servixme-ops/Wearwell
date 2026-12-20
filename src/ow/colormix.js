@@ -157,13 +157,16 @@ function defaultRoom(){
 }
 /* every game starts on a fresh wall: a chair, a table, a TV, flowers and a few other things in a new order */
 function freshRoom(){
-  const d=defaultRoom(),f=(type,x,z,rot)=>({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',type,x,y:0,z,rot:rot||0,scale:1,color:null,z_index:0,props:{}});
+  const d=defaultRoom(),f=(type,x,z,rot,o)=>Object.assign({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',type,x,y:0,z,rot:rot||0,scale:1,color:null,z_index:0,props:{}},o||{});
   const pick=a=>a[(Math.random()*a.length)|0],shuf=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
-  const must=[pick(['armchair','sofa']),pick(['coffee_table','hangout_table']),pick(['tv','tv_stand']),pick(['plant','floor_vase']),'plant'];
-  const extra=shuf(['pouf','floor_lamp','bookshelf','table_lamp','floor_vase','record_player','book_stack','speaker','floor_lamp','pouf']).slice(0,3);
-  const all=shuf(must.concat(extra)),xs=shuf([-2.6,-1.95,-1.3,-.65,0,.65,1.3,1.95,2.6]).slice(0,all.length);
-  const items=all.map((t,i)=>{const x=xs[i],front=(t==='coffee_table'||t==='hangout_table'||t==='pouf'||t==='armchair'||t==='sofa');return f(t,x,front?-.45:-1.25,front&&Math.random()<.5?(Math.random()<.5?.4:-.4):0);});
-  if(Math.random()<.6)items.push(f(pick(['rug','rug_round']),0,.1));
+  const W='#ffffff',xs=shuf([-2.5,-1.7,-.9,0,.9,1.7,2.5]);
+  const items=[];
+  const tx=xs.pop();items.push(f('hangout_table',tx,-1.05),f('tv',tx,-1.05,0,{y:.78}));
+  items.push(f(pick(['armchair','sofa']),xs.pop(),-.5,pick([0,.35,-.35]),{color:W}));
+  items.push(f(pick(['armchair','sofa']),xs.pop(),-.5,pick([0,.35,-.35]),{color:W}));
+  items.push(f('plant',xs.pop(),-1.25),f('plant',xs.pop(),-1.25));
+  shuf(['pouf','floor_lamp','bookshelf','floor_vase','record_player','table_lamp']).slice(0,Math.min(2,xs.length)).forEach(t=>items.push(f(t,xs.pop(),-1.2)));
+  items.push(f(pick(['rug','rug_round']),0,.15,0,{color:W}));
   return{room:d.room,items};
 }
 const TS=1536,SLOTS=[0,-1.45,1.45,-2.7,2.7],SIDE=1,CY=1.25;
@@ -520,8 +523,8 @@ function view(){
     function solo(){S.room=null;S.off=0;S.seed=(Math.random()*2e9)|0;S.start=Date.now()+3500;go1();}
     function go1(){
       const target=randomTarget(mulb(S.seed)),now=()=>Date.now()+S.off,cd=h('div',{class:'px-count'});
-      root.replaceChildren(cd);let last=null,begun=false;
-      T(()=>{if(!alive)return;const pre=S.start-now(),n=Math.ceil(pre/1000);if(pre>0){cd.textContent=n>3?'Get ready':n;if(n!==last){last=n;Snd.beep(n>0?440:880,.14,'square',.16);}return;}
+      st.target=target;try{mixPage({target,finish:()=>{}});}catch(e){root.replaceChildren();}cd.style.pointerEvents='auto';root.append(cd);let last=null,begun=false;
+      T(()=>{if(!alive)return;const pre=S.start-now(),n=Math.ceil(pre/1000);if(pre>0){cd.textContent=n>3?'':n;if(n!==last){last=n;Snd.beep(n>0?440:880,.14,'square',.16);}return;}
         if(begun)return;begun=true;stopAll();cd.remove();round(target);},150);}
     function round(target){
       const now=()=>Date.now()+S.off,end=S.start+60000;let over=false;
