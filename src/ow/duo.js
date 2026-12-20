@@ -138,7 +138,7 @@ const OWDuo=(()=>{
         const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='openwalls-drawing.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
       const hangB=h('button',{class:'dw-go',style:{marginTop:'10px'}},'Add to gallery');
       hangB.onclick=()=>{
-        if(Auth.guest||!Auth.user){authSheet('signup','Log in to add your drawing to the OpenWalls gallery');return;}
+        
         OWGal.post({kind:'draw',getBlob:()=>{const sc=document.createElement('canvas');sc.width=out.width;sc.height=out.height;const c=sc.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,sc.width,sc.height);c.drawImage(out,0,0);return new Promise(r=>sc.toBlob(r,'image/jpeg',.9));}});};
       const wallB=h('button',{class:'dw-ghost',style:{marginTop:'8px'}},'Send my wall');
       wallB.onclick=async()=>{

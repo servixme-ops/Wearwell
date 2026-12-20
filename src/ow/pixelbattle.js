@@ -89,7 +89,7 @@ const OWPix=(()=>{
         const tick=async()=>{if(done||document.hidden||!alive)return;
           try{const r=await pxr('pxa_find',{p_cc:c||''});if(done)return;
             if(r.status==='match'){done=true;o.remove();return online(r.id);}
-            if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
+            if(Date.now()-t0>4000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
           catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
         tick();T(tick,1000);window.addEventListener('pagehide',()=>{try{pxr('pxa_cancel');}catch(e){}},{once:true});})();}
     async function online(id){

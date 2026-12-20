@@ -517,7 +517,7 @@ function view(){
         const t0=Date.now();const cnt=async()=>{if(done||!onl.isConnected)return;try{const n=await rpcw('cmx_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};cnt();T(cnt,3000);
         const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await rpcw('cmx_find',{p_cc:c||''});if(done)return;
           if(r.status==='match'){done=true;stopAll();return online(r.id);}
-          if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
+          if(Date.now()-t0>4000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
         tick();T(tick,1000);window.addEventListener('pagehide',()=>{try{rpcw('cmx_cancel');}catch(e){}},{once:true});})();}
     async function online(id){S.room=id;let s=null;try{s=await rpcw('cmx_state',{p_id:id});}catch(e){}if(!s){solo();return;}S.off=s.now-Date.now();S.start=s.started;S.seed=s.seed;S.myCc=s.my_cc||S.myCc;S.theirCc=s.their_cc;go1();}
     function solo(){S.room=null;S.off=0;S.seed=(Math.random()*2e9)|0;S.start=Date.now()+3500;go1();}
