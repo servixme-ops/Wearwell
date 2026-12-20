@@ -67,7 +67,7 @@ const OWPix=(()=>{
     const exit=()=>go('#/');let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};
     const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
     const root=h('div',{class:'px'});v.append(root);
-    const chip=OWCountry.chip();
+    const chip=h('span',{style:{display:'none'}});
     const st={room:null,pic:0,grid:Array(N*N).fill('.'),hist:[],tool:'r',off:0,start:0,myCc:null,theirCc:null,over:false,submitted:false};
     const watch=()=>{const iv=setInterval(()=>{if(!v.isConnected){alive=false;stopAll();try{pxr('pxa_cancel');}catch(e){}clearInterval(iv);}},800);};watch();
     /* ---- find someone ---- */
@@ -76,20 +76,20 @@ const OWPix=(()=>{
       const flags=(window.OWStranger||typeof OWStranger!=='undefined')&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];
       const rot=T(()=>{ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{pxr('pxa_cancel');}catch(e){}};
-      const alone=()=>{if(st.room||st.started)return;end();o.remove();solo();};
+      const alone=()=>{if(st.room||st.started)return;end();o.remove();solo();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel');
       const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
         h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'2 minutes.'),' Recreate the picture on your 16\u00d716 canvas.'),h('li',null,'Same picture for both of you. You only see your own canvas.'),h('li',null,'Up to 100 points: likeness 50, creativity 30, completion 20.')),
-        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel')));
-      root.append(o);
+        onl,cancelB));
+      const box=o.firstChild;root.append(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{st.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(c);st.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();
-        T(async()=>{if(done||!onl.isConnected)return;try{const n=await pxr('pxa_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
+        const cnt=async()=>{if(done||!onl.isConnected)return;try{const n=await pxr('pxa_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};cnt();T(cnt,3000);
         const tick=async()=>{if(done||document.hidden||!alive)return;
           try{const r=await pxr('pxa_find',{p_cc:c||''});if(done)return;
             if(r.status==='match'){done=true;o.remove();return online(r.id);}
-            if(Date.now()-t0>16000){end();msg.textContent='No one is online right now. You will play alone.';setTimeout(()=>{if(!alive)return;o.remove();solo();},1600);}}
+            if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
           catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
         tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{pxr('pxa_cancel');}catch(e){}},{once:true});})();}
     async function online(id){

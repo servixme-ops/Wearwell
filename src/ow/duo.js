@@ -18,7 +18,7 @@ const OWDuo=(()=>{
     ctx.beginPath();ctx.moveTo(ox+p[0][0]*w,p[0][1]*hgt);for(let i=1;i<p.length;i++)ctx.lineTo(ox+p[i][0]*w,p[i][1]*hgt);ctx.stroke();});};
 
   async function view(){
-    const v=setView(true);v.classList.add('dw-view');document.title='OpenWalls · Draw with someone';try{const cc0=OWCountry.chip();cc0.classList.add('cp-fix');v.append(cc0);}catch(e){}
+    const v=setView(true);v.classList.add('dw-view');document.title='OpenWalls · Draw with someone';
     let alive=true,timer=null,room=null,off=0,strokes=[],cur=null,done=false,reported=false;
     let timer2=null;const stop=()=>{clearInterval(timer);timer=null;clearInterval(timer2);timer2=null;};
     const prevT=App.teardown;App.teardown=()=>{alive=false;stop();try{rpc('dw_cancel');}catch(e){}if(prevT)try{prevT();}catch(e){}};

@@ -36,19 +36,19 @@ const OWTPB=(()=>{
       const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
       const rot=setInterval(()=>{if(!ge.isConnected){clearInterval(rot);return;}ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;stopFind();clearInterval(rot);try{rpc('tpb_cancel');}catch(e){}};
-      const alone=()=>{if(done)return;end();o.remove();g.players=1;round();};
+      const alone=()=>{if(done)return;end();o.remove();g.players=1;round();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();api.exit&&api.exit();}},'Cancel');
       const friends=()=>{end();o.remove();local();};
       o.append(h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();o.remove();quit();api.exit&&api.exit();}},'Cancel')));
+        onl,cancelB));const box=o.firstChild;
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{g.myCc=c;alone();});return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(c);g.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
         const t0=Date.now();searching=true;
-        const onT=setInterval(async()=>{if(done||!onl.isConnected){clearInterval(onT);return;}try{const n=await rpc('tpb_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
+        const cnt=async()=>{if(done||!onl.isConnected){clearInterval(onT);return;}try{const n=await rpc('tpb_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};const onT=setInterval(cnt,3000);cnt();
         const tick=async()=>{if(done||document.hidden)return;
           try{const r=await rpc('tpb_find',{p_cc:c||''});if(done)return;
             if(r.status==='match'){end();clearInterval(onT);o.remove();return online(r.id);}
-            if(Date.now()-t0>16000){end();clearInterval(onT);msg.textContent='No one is online right now. You will play alone.';setTimeout(()=>{if(g.dead)return;o.remove();g.players=1;round();},1600);}}
+            if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
           catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
         tick();findTimer=setInterval(tick,1500);window.addEventListener('pagehide',()=>{try{rpc('tpb_cancel');}catch(e){}},{once:true});
       })();}
@@ -67,7 +67,7 @@ const OWTPB=(()=>{
           if(ms<=0){clearInterval(tm);g.t=Math.min(12,-ms/1000);pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},350);return;}
           if(sec!==last){last=sec;pop(sec);S('count',Math.min(sec,3)||1);}},80);return;}
       let k=3;const step=()=>{if(g.dead)return;if(k>0){pop(k);S('count',k);k--;setTimeout(step,850);}else{pop('GO!');S('count',0);setTimeout(()=>{o.remove();play();},600);}};step();}
-    function play(){g.playing=true;api.setGame(true);stage.append(hud);if(window.OWCountry&&!hud.querySelector('.cp-chip')){const ch=OWCountry.chip();hud.append(ch);}api.st.mode='game';api.st.running=true;upHud();
+    function play(){g.playing=true;api.setGame(true);stage.append(hud);if(g.online&&O&&O.flag&&!hud.querySelector('.tpb-vs')){const vs=document.createElement('div');vs.className='tpb-vs';vs.textContent=O.flag(g.online.myCc)+' vs '+O.flag(g.online.theirCc);hud.append(vs);}api.st.mode='game';api.st.running=true;upHud();
       if(g.online){oBox.style.display='';oBox.querySelector('small').textContent=(O&&O.flag?O.flag(g.online.theirCc):'')+' THEM';oEl.textContent='0';clearInterval(g.poll);g.poll=setInterval(()=>pollOnline(false),1200);}else oBox.style.display='none';}
     /* ----- targets ----- */
     const camP=new T.Vector3();

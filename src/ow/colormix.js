@@ -245,11 +245,11 @@ function view(){
     let pkT=0;const picker=h('input',{type:'color',value:st.target.hex,class:'mx-pick',oninput:e=>{const v=e.target.value;tgtSw.style.background=v;clearTimeout(pkT);pkT=setTimeout(()=>setTarget({hex:v,parts:null},true),350);}});
     const own=h('label',{class:'btn small mx-own'},'My colour',picker);
     const clr=h('button',{class:'btn small ghost',onclick:()=>{st.parts={};st.done=false;B.clear();upd();}},'Empty'),autoB=h('button',{class:'btn small',onclick:()=>{if(!B.has()){toast('Add some paint first');return;}Snd.glop(.5);B.auto(4800,()=>{upd();});}},'Auto mix');
-    const cpChip=OWCountry.chip();
+    const cpChip=h('span',{style:{display:'none'}});
     let tmEl=null,doneB=null;
     if(duel){tmEl=h('div',{class:'mx-time'},'1:00');doneB=h('button',{class:'btn small coral',onclick:()=>duel.finish()},'Done');}
     root.replaceChildren(
-      h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,duel?'Match this colour':'Mix paint'),h('span',{class:'grow'}),tmEl,sndBtn()),
+      h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,duel?'Match this colour':'Mix paint'),duel&&duel.vs?h('span',{class:'mx-vs'},duel.vs):null,h('span',{class:'grow'}),tmEl,sndBtn()),
       h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),duel?null:h('div',{class:'mx-cbt'},newBtn,own)),
       h('div',{class:'mx-mid2'},bowl),prog,
       h('div',{class:'mx-btns'},autoB,duel?doneB:null,clr),
@@ -507,28 +507,28 @@ function view(){
       let done=false;const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
       const flags=typeof OWStranger!=='undefined'&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];T(()=>{ge.textContent=flg(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{rpcw('cmx_cancel');}catch(e){}};
-      const alone=()=>{if(S.room)return;end();stopAll();o.remove();solo();};
+      const alone=()=>{if(S.room)return;end();stopAll();o.remove();solo();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel');
       const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'bk-row'},OWCountry.backBtn(()=>{end();stopAll();exit();})),h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel')));
-      root.replaceChildren(o);
+        onl,cancelB));
+      const box=o.firstChild;root.replaceChildren(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{S.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=flg(c);S.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
-        const t0=Date.now();T(async()=>{if(done||!onl.isConnected)return;try{const n=await rpcw('cmx_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}},3000);
+        const t0=Date.now();const cnt=async()=>{if(done||!onl.isConnected)return;try{const n=await rpcw('cmx_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};cnt();T(cnt,3000);
         const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await rpcw('cmx_find',{p_cc:c||''});if(done)return;
           if(r.status==='match'){done=true;stopAll();return online(r.id);}
-          if(Date.now()-t0>16000){end();msg.textContent='No one is online right now. You will play alone.';setTimeout(()=>{if(!alive)return;stopAll();solo();},1600);}}catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
+          if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
         tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{rpcw('cmx_cancel');}catch(e){}},{once:true});})();}
     async function online(id){S.room=id;let s=null;try{s=await rpcw('cmx_state',{p_id:id});}catch(e){}if(!s){solo();return;}S.off=s.now-Date.now();S.start=s.started;S.seed=s.seed;S.myCc=s.my_cc||S.myCc;S.theirCc=s.their_cc;go1();}
     function solo(){S.room=null;S.off=0;S.seed=(Math.random()*2e9)|0;S.start=Date.now()+3500;go1();}
     function go1(){
       const target=randomTarget(mulb(S.seed)),now=()=>Date.now()+S.off,cd=h('div',{class:'px-count'});
-      st.target=target;try{mixPage({target,finish:()=>{}});}catch(e){root.replaceChildren();}cd.style.pointerEvents='auto';root.append(cd);let last=null,begun=false;
+      st.target=target;try{mixPage({target,finish:()=>{},vs:S.theirCc?flg(S.myCc)+' vs '+flg(S.theirCc):''});}catch(e){root.replaceChildren();}cd.style.pointerEvents='auto';root.append(cd);let last=null,begun=false;
       T(()=>{if(!alive)return;const pre=S.start-now(),n=Math.ceil(pre/1000);if(pre>0){cd.textContent=n>3?'':n;if(n!==last){last=n;Snd.beep(n>0?440:880,.14,'square',.16);}return;}
         if(begun)return;begun=true;stopAll();cd.remove();round(target);},150);}
     function round(target){
       const now=()=>Date.now()+S.off,end=S.start+60000;let over=false;
-      const duel={target,finish:()=>fin()};st.target=target;mixPage(duel);
+      const duel={target,finish:()=>fin(),vs:S.theirCc?flg(S.myCc)+' vs '+flg(S.theirCc):''};st.target=target;mixPage(duel);
       T(()=>{if(!alive)return;const left=Math.max(0,Math.ceil((end-now())/1000));if(duel.setTime)duel.setTime(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));const tm=root.querySelector('.mx-time');if(tm)tm.classList.toggle('low',left<=10);if(left<=0)fin();},250);
       async function fin(){if(over)return;over=true;stopAll();const hex=(duel.current&&duel.current())||'#ffffff',p=pct(hex,target.hex);try{S.snap=duel.snap&&duel.snap();}catch(e){S.snap=null;}Snd.chime();
         root.replaceChildren(h('div',{class:'px-wait'},h('h2',null,'Colour sent!'),h('p',null,S.room?'Waiting for the other player\u2026':'Scoring\u2026')));
@@ -539,7 +539,7 @@ function view(){
       const a=pct(mine,target.hex),b=theirs?pct(theirs,target.hex):null,win=b==null?null:a>b?1:a<b?-1:0;
       const pts=b==null?20+Math.round(a/5):win>0?50+a:win<0?20:35,cc=S.myCc;if(cc&&mine!=='#ffffff')OWCountry.add('colormix',pts);
       const card=(hex,p,c,label,w)=>h('div',{class:'px-card'+(w?' win':'')},h('div',{class:'px-who'},flg(c),' ',label),h('div',{class:'mx-rsw',style:{background:hex}}),h('div',{class:'px-sc'},p+'%',h('small',null,' match')),h('code',{class:'mx-hex'},hex.toUpperCase()));
-      const cp2=OWCountry.chip();
+      const cp2=h('span',{style:{display:'none'}});
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,win==null?'Your mix':win>0?'You win!':win<0?'They win':'It\u2019s a draw!'),
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
         h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),

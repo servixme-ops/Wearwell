@@ -1916,3 +1916,6 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .solo-hist.scroll{max-height:122px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
 .solo-row{display:flex;align-items:center;gap:6px}.solo-go{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
 .solo-x{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--paper2);color:var(--ink);font:700 20px/1 system-ui;display:grid;place-items:center;cursor:pointer}
+/* v582 */
+.mx-vs,.tpb-vs{font-weight:700;font-size:14px;margin-left:8px;color:var(--ink)}
+.tpb-vs{position:absolute;left:50%;transform:translateX(-50%);top:62px;background:rgba(0,0,0,.35);color:#fff;padding:3px 10px;border-radius:99px;z-index:3}
