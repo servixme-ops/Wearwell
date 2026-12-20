@@ -29,13 +29,13 @@ const OWWord=(()=>{
       const alone=async()=>{if(done)return;end();stopAll();try{const r=await wr('wd_solo',{p_cc:myCc||'',p_mode:mode});begin(r.id);}catch(e){toast('Could not start','err');search();}};
       const msgEl=h('h2',null,'Finding a player from another country\u2026');const aloneB=h('button',{class:'btn coral block',style:{display:'none'},onclick:alone},'Play solo instead');
       root.replaceChildren(bar(),h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),msgEl,onl,
-        h('small',{class:'wd-pick'},'Choose a mode'),h('div',{class:'wd-seg'},...[['assoc','Word Association'],['cat','Category Battle']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{if(mode===k)return;end();stopAll();mode=k;search();}},l))),h('p',{class:'wd-sub'},mode==='cat'?'Name real things in a group, like FRUITS.':'Type words related to one word, like FOOD.'),aloneB,h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();exit();}},'Cancel')));
+        h('small',{class:'wd-pick'},'Choose a mode'),h('div',{class:'wd-seg'},...[['assoc','Word Association'],['cat','Category Battle']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{if(mode===k)return;end();stopAll();mode=k;search();}},l,h('span',{class:'wd-mc','data-m':k},'0')))),h('p',{class:'wd-sub'},mode==='cat'?'Name real things in a group, like FRUITS.':'Type words related to one word, like FOOD.'),aloneB,h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();exit();}},'Cancel')));
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{myCc=c;alone();});return;}
       (async()=>{try{myCc=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(myCc);
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){toast('Could not sign in','err');exit();return;}}
-        const cnt=async()=>{if(done)return;try{const n=await wr('wd_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';}catch(e){}};cnt();T(cnt,3000);
+        const cnt=async()=>{if(done)return;try{const n=await wr('wd_online'),m=await wr('wd_online_modes');onl.lastChild.textContent=Math.max(1,+n||0)+' online';if(m)root.querySelectorAll('.wd-mc').forEach(e=>{e.textContent=String(+m[e.dataset.m]||0);});}catch(e){}};cnt();T(cnt,3000);
         const t0=Date.now();const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await wr('wd_find',{p_cc:myCc||'',p_mode:mode});if(done)return;if(r.status==='match'){end();stopAll();begin(r.id);return;}if(Date.now()-t0>12000){msgEl.textContent='No one else online right now';aloneB.style.display='';}}catch(e){}};
-        tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{wr('wd_cancel');}catch(e){}},{once:true});})();}
+        tick();T(tick,1000);window.addEventListener('pagehide',()=>{try{wr('wd_cancel');}catch(e){}},{once:true});})();}
     /* ---- VS screen, countdown, play ---- */
     async function begin(id){
       let s=null;try{s=await wr('wd_state',{p_id:id});}catch(e){}if(!s){toast('Could not join','err');search();return;}
@@ -43,7 +43,7 @@ const OWWord=(()=>{
       const off=s.now-Date.now(),start=s.started;myCc=s.my_cc||myCc;const theirCc=s.their_cc;
       const me=(Auth.profile&&Auth.profile.username)?'@'+Auth.profile.username:'You';
       if(s.solo){root.replaceChildren(bar(),h('div',{class:'wd-find'},h('div',{class:'wd-pl'},h('div',{class:'wd-av'},h('span',{class:'wd-fl2'},fl(myCc))),h('b',null,'Solo challenge')),h('p',{class:'wd-sub'},'Get ready\u2026'),(()=>{window.__cd=h('div',{class:'wd-cd'});return window.__cd;})(),chip));const cd0=window.__cd;let l0=null;Sx('beep',523,.12,'triangle',.2);T(()=>{if(!alive)return;const pre=start-(Date.now()+off),n=Math.ceil(pre/1000);if(pre<=0){stopAll();play(id,s,off);return;}cd0.textContent=n;if(n!==l0){l0=n;Sx('count',n);}},150);return;}
-      const side=(cc,name,av)=>h('div',{class:'wd-pl'},h('div',{class:'wd-av'},av?avatarEl({avatar_url:av.url,display_name:name}):h('span',{class:'wd-fl2'},fl(cc))),h('div',{class:'wd-fb'},fl(cc)),h('b',null,name||cn(cc)));
+      const side=(cc,name,av)=>h('div',{class:'wd-pl'},h('div',{class:'wd-av'},av?avatarEl({avatar_url:av.url,display_name:name}):h('span',{class:'wd-fl2'},fl(cc))),h('b',null,name||cn(cc)));
       const mineAv=Auth.profile&&Auth.profile.avatar_url?{url:Auth.profile.avatar_url}:null;
       const cd=h('div',{class:'wd-cd'});
       root.replaceChildren(bar(),h('div',{class:'wd-vs'},side(myCc,me,mineAv),h('div',{class:'wd-vsb'},'VS'),side(theirCc,s.their_user?'@'+s.their_user:cn(theirCc),s.their_avatar?{url:s.their_avatar}:null)),h('p',{class:'wd-sub'},'Get ready\u2026 you both start together'),cd,chip);

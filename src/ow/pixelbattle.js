@@ -91,7 +91,7 @@ const OWPix=(()=>{
             if(r.status==='match'){done=true;o.remove();return online(r.id);}
             if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}
           catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
-        tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{pxr('pxa_cancel');}catch(e){}},{once:true});})();}
+        tick();T(tick,1000);window.addEventListener('pagehide',()=>{try{pxr('pxa_cancel');}catch(e){}},{once:true});})();}
     async function online(id){
       st.room=id;let s=null;try{s=await pxr('pxa_state',{p_id:id});}catch(e){}if(!s){solo();return;}
       st.pic=s.pic%PICS.length;st.off=s.now-Date.now();st.start=s.started;st.myCc=s.my_cc||st.myCc;st.theirCc=s.their_cc;
@@ -125,7 +125,7 @@ const OWPix=(()=>{
       /* countdown, then 2 minutes */
       const cd=h('div',{class:'px-count'});root.append(cd);cv.style.pointerEvents='none';let lastN=null,ended=false;
       T(()=>{if(!alive||ended)return;const t=now(),pre=st.start-t;
-        if(pre>0){const n=Math.ceil(pre/1000);cd.textContent=n>3?'Get ready':n;if(n!==lastN){lastN=n;Sx('count',n);}cv.style.pointerEvents='none';return;}
+        if(pre>0){const n=Math.ceil(pre/1000);cd.textContent=n>3?'':n;if(n!==lastN){lastN=n;Sx('count',n);}cv.style.pointerEvents='none';return;}
         if(cd.isConnected){cd.remove();Sx('count',0);cv.style.pointerEvents='';}
         const left=Math.max(0,Math.ceil((st.start+PLAY*1000-t)/1000));timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');timer.classList.toggle('low',left<=15);
         if(left<=0){ended=true;finish();}},200);
@@ -144,9 +144,9 @@ const OWPix=(()=>{
     function results(mine,theirs,s){
       const pic=PICS[st.pic],a=score(mine,pic.g),b=theirs?score(theirs,pic.g):null,cc=st.myCc;
       const win=b?(a.total>b.total?1:a.total<b.total?-1:0):null;
-      const pts=b?(win>0?50+a.total:win<0?20:35):20+Math.round(a.total/5);
+      const pts=a.total<=0?0:b?Math.round(a.total*.5)+(win>0?30:win<0?5:15):Math.round(a.total*.4);
       const ccName=cc?cn(cc):'your country';
-      if(cc&&a.fp>0)OWCountry.add('pixel',pts);
+      if(cc&&a.fp>0&&pts>0)OWCountry.add('pixel',pts);
       const title=b?(win>0?'You win!':win<0?'They win':'It\u2019s a draw!'):'Your artwork';
       const mkc=(g,sc,c,label)=>{const cv=h('canvas',{class:'px-rc'});drawGrid(cv,g,Math.min(160,Math.floor((window.innerWidth-60)/2)),{plain:true});
         return h('div',{class:'px-card'+(label==='You'&&win>0||label!=='You'&&win<0?' win':'')},h('div',{class:'px-who'},fl(c),' ',label==='You'?'You':cn(c)),cv,h('div',{class:'px-sc'},sc.total,h('small',null,' / 100')),
@@ -156,7 +156,7 @@ const OWPix=(()=>{
         gal=h('button',{class:'btn small coral',onclick:async()=>{try{const cv=document.createElement('canvas');drawGrid(cv,mine,640,{plain:true});const bl=await new Promise(r=>cv.toBlob(r,'image/png'));OWGal.post({kind:'pixel',blob:bl});}catch(e){toast('Could not add it','err');}}},'Add to gallery');
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,title),h('div',{class:'px-refrow'},refc,h('span',null,'The picture was ',h('b',null,pic.name))),
         h('div',{class:'px-cards'},mkc(mine,a,cc,'You'),b?mkc(theirs,b,st.theirCc,'Them'):h('div',{class:'px-card none'},h('p',null,st.room?'The other player left before finishing.':'No opponent this time.'))),
-        h('div',{class:'px-cc'},(cc?fl(cc):'\u{1F310}')+' +'+pts+' points for '+ccName+(win>0?' \u2014 winner bonus!':b&&win<0?' \u2014 thanks for playing':'')),chip,
+        h('div',{class:'px-cc'},(cc?fl(cc):'\u{1F310}')+(pts>0?' +'+pts+' points for '+ccName:' No points this time. Draw more of the picture.')+(win>0?' \u2014 winner bonus!':b&&win<0?' \u2014 thanks for playing':'')),chip,
         h('div',{class:'px-rb'},share,gal),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
       Sx(win>0||!b?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1500);}
     async function shareImg(mine,theirs,a,b,pic,title){

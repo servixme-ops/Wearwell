@@ -16,7 +16,7 @@ function mix(parts){let tot=0;const acc=[0,0,0];for(const k in parts){const n=pa
 function lab(c){const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};const r=f(c[0]),g=f(c[1]),b=f(c[2]);
   let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;const q=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   x=q(x);y=q(y);z=q(z);return[116*y-16,500*(x-y),200*(y-z)];}
-function pct(a,b){if(!a||!b)return 0;const A=lab(hex2(a)),B=lab(hex2(b));const d=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]);return d<=2?100:Math.max(0,Math.min(99,Math.round(100-(d-2)*2.2)));}
+function pct(a,b){if(!a||!b)return 0;const A=lab(hex2(a)),B=lab(hex2(b));const d=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]);return d<=2?100:Math.max(0,Math.min(99,Math.round(100-(d-2)*1.8)));}
 function randomTarget(rnd){rnd=rnd||Math.random;const ids=['red','orange','yellow','green','blue','purple','pink','brown','white','black'];
   for(let t=0;t<40;t++){const k=2+(rnd()<.45?1:0);const pick=[];while(pick.length<k){const id=ids[Math.floor(rnd()*ids.length)];if(!pick.includes(id))pick.push(id);}
     if(pick.every(x=>x==='white'||x==='black'))continue;const parts={};let tot=0;pick.forEach(id=>{parts[id]=1+Math.floor(rnd()*2);tot+=parts[id];});if(tot>5)continue;return{hex:mix(parts),parts};}
@@ -249,7 +249,7 @@ function view(){
     let tmEl=null,doneB=null;
     if(duel){tmEl=h('div',{class:'mx-time'},'1:00');doneB=h('button',{class:'btn small coral',onclick:()=>duel.finish()},'Done');}
     root.replaceChildren(
-      h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,duel?'Match this colour':'Mix paint'),duel&&duel.vs?h('span',{class:'mx-vs'},duel.vs):null,h('span',{class:'grow'}),tmEl,sndBtn()),
+      h('div',{class:'mx-top'},h('button',{class:'mx-ic','aria-label':'Back',onclick:leave},icon('back')),h('b',null,duel?'Match this colour':'Mix paint'),h('span',{class:'grow'}),tmEl,sndBtn()),duel&&duel.vs?h('div',{class:'mx-vsrow'},duel.vs):null,
       h('div',{class:'mx-cmp'},h('div',{class:'mx-col'},tgtSw,h('small',null,'Target'),tgtHex),h('div',{class:'mx-col'},mixSw,h('small',null,'Yours'),mixHex),h('div',{class:'mx-col grow'},pctEl,h('small',null,'match')),duel?null:h('div',{class:'mx-cbt'},newBtn,own)),
       h('div',{class:'mx-mid2'},bowl),prog,
       h('div',{class:'mx-btns'},autoB,duel?doneB:null,clr),
@@ -518,7 +518,7 @@ function view(){
         const tick=async()=>{if(done||document.hidden||!alive)return;try{const r=await rpcw('cmx_find',{p_cc:c||''});if(done)return;
           if(r.status==='match'){done=true;stopAll();return online(r.id);}
           if(Date.now()-t0>12000&&!aloneB.isConnected){msg.textContent='No one else online right now';aloneB.textContent='Play solo instead';box.insertBefore(aloneB,cancelB);}}catch(e){end();msg.textContent='Playing alone';setTimeout(alone,900);}};
-        tick();T(tick,1500);window.addEventListener('pagehide',()=>{try{rpcw('cmx_cancel');}catch(e){}},{once:true});})();}
+        tick();T(tick,1000);window.addEventListener('pagehide',()=>{try{rpcw('cmx_cancel');}catch(e){}},{once:true});})();}
     async function online(id){S.room=id;let s=null;try{s=await rpcw('cmx_state',{p_id:id});}catch(e){}if(!s){solo();return;}S.off=s.now-Date.now();S.start=s.started;S.seed=s.seed;S.myCc=s.my_cc||S.myCc;S.theirCc=s.their_cc;go1();}
     function solo(){S.room=null;S.off=0;S.seed=(Math.random()*2e9)|0;S.start=Date.now()+3500;go1();}
     function go1(){
@@ -537,13 +537,13 @@ function view(){
         const t0=Date.now();let fd=false;const poll=async()=>{if(fd||!alive)return;try{const s=await rpcw('cmx_state',{p_id:S.room});if(!s)return;if(s.their_hex){fd=true;stopAll();results(target,hex,s.their_hex);}else if(s.over||s.gone||Date.now()-t0>70000){fd=true;stopAll();results(target,hex,null);}}catch(e){}};poll();T(poll,1500);}}
     function results(target,mine,theirs){
       const a=pct(mine,target.hex),b=theirs?pct(theirs,target.hex):null,win=b==null?null:a>b?1:a<b?-1:0;
-      const pts=b==null?20+Math.round(a/5):win>0?50+a:win<0?20:35,cc=S.myCc;if(cc&&mine!=='#ffffff')OWCountry.add('colormix',pts);
+      const pts=a<=0?0:b==null?Math.round(a*.4):Math.round(a*.5)+(win>0?30:win<0?5:15),cc=S.myCc;if(cc&&pts>0)OWCountry.add('colormix',pts);
       const card=(hex,p,c,label,w)=>h('div',{class:'px-card'+(w?' win':'')},h('div',{class:'px-who'},flg(c),' ',label),h('div',{class:'mx-rsw',style:{background:hex}}),h('div',{class:'px-sc'},p+'%',h('small',null,' match')),h('code',{class:'mx-hex'},hex.toUpperCase()));
       const cp2=h('span',{style:{display:'none'}});
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,win==null?'Your mix':win>0?'You win!':win<0?'They win':'It\u2019s a draw!'),
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
         h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
-        h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+' +'+pts+' points for '+(cc?cnm(cc):'your country')+(win>0?' \u2014 winner bonus!':'')),cp2,
+        h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+(pts>0?' +'+pts+' points for '+(cc?cnm(cc):'your country'):' No points this time. Try to get closer.')+(win>0?' \u2014 winner bonus!':'')),cp2,
         h('div',{class:'px-rb'},h('button',{class:'btn',onclick:()=>{const t='I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?';OWCountry.shareMenu({text:t,doShare:async()=>{try{if(navigator.share){await navigator.share({text:t,url:'https://openwalls.app'});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(t+' https://openwalls.app');toast('Copied');}catch(e){}}});}},'Share'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
       Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
     intro();
