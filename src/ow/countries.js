@@ -14,7 +14,7 @@ const OWCountry=(()=>{
   const nameOf=c=>{try{return S().cname(c)||c;}catch(e){return c;}};
   const allowed=a=>!a.gated||(window.OWMix&&OWMix.allowed());
   /* add points for my country (silent: never gets in the way of a game) */
-  async function add(act,pts){try{const c=await myCountry();if(!c||!(pts>0)||!window.sb)return;if(!Auth.user){return;}await sb.rpc('cs_add',{p_country:c,p_activity:act,p_pts:Math.round(pts)});}catch(e){}}
+  async function add(act,pts){try{const c=await myCountry();if(!c||!(pts>0)||typeof sb==='undefined'||!sb)return;if(!Auth.user){return;}await sb.rpc('cs_add',{p_country:c,p_activity:act,p_pts:Math.round(pts)});}catch(e){}}
   async function board(act){try{const r=await sb.rpc('cs_board',{p_activity:act||null});return r.error?[]:(r.data||[]);}catch(e){return[];}}
   /* a small bar that shows my country's overall score while someone plays */
   function chip(){
@@ -26,6 +26,8 @@ const OWCountry=(()=>{
   async function saveArt(blob,title){if(!Auth.user||Auth.guest){toast('Log in to save to My artworks');return false;}
     try{const path=await uploadFile('room-images',blob,'png','image/png');const x=await sb.rpc('paint_artwork_save',{p_path:path,p_title:title,p_space_title:''});if(x.error)throw x.error;toast('Saved to My artworks','ok');return true;}catch(e){toast('Could not save it','err');return false;}}
   /* the two buttons every finished game can show: save to My artworks (login only) and download */
+  function xBtn(text){return h('button',{class:'btn small ghost x-btn',onclick:()=>{const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent('https://openwalls.app');window.open(u,'_blank','noopener');}},'Share on X');}
+  function backBtn(fn){return h('button',{class:'bk-btn','aria-label':'Back',onclick:fn},icon('back'));}
   function artBtns(getBlob,title,file){const wrap=h('div',{class:'px-rb'});
     if(Auth.user&&!Auth.guest){const s=h('button',{class:'btn small',onclick:async()=>{s.disabled=true;const b=await getBlob();if(b&&await saveArt(b,title)){s.textContent='Saved';}else s.disabled=false;}},'Save to My artworks');wrap.append(s);}
     wrap.append(h('button',{class:'btn small ghost',onclick:async()=>{const b=await getBlob();if(b)download(b,file);else toast('Could not get the picture','err');}},'Download'));return wrap;}
@@ -91,6 +93,6 @@ const OWCountry=(()=>{
       !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null)),rk);
     (async()=>{const c=await myCountry(),b=await board(a.id);if(b.length)rk.append(rows(b,c,3));
       const i=b.findIndex(x=>x.country===c);if(c&&b.length&&i>2)rk.append(h('p',{class:'cp-none'},nameOf(c)+' is #'+(i+1)));})();}
-  return{ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
+  return{xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
 })();
 window.OWCountry=OWCountry;

@@ -155,6 +155,17 @@ function defaultRoom(){
   const f=(type,x,z,extra)=>Object.assign({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',type,x,y:0,z,rot:0,scale:1,color:null,z_index:0,props:{}},extra||{});
   return{room,items:[f('plant',-2.45,-1.25),f('plant',2.2,-1.3),f('floor_lamp',2.65,-1.2),f('floor_lamp',-2.75,-1.2)]};
 }
+/* every game starts on a fresh wall: a chair, a table, a TV, flowers and a few other things in a new order */
+function freshRoom(){
+  const d=defaultRoom(),f=(type,x,z,rot)=>({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',type,x,y:0,z,rot:rot||0,scale:1,color:null,z_index:0,props:{}});
+  const pick=a=>a[(Math.random()*a.length)|0],shuf=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+  const must=[pick(['armchair','sofa']),pick(['coffee_table','hangout_table']),pick(['tv','tv_stand']),pick(['plant','floor_vase']),'plant'];
+  const extra=shuf(['pouf','floor_lamp','bookshelf','table_lamp','floor_vase','record_player','book_stack','speaker','floor_lamp','pouf']).slice(0,3);
+  const all=shuf(must.concat(extra)),xs=shuf([-2.6,-1.95,-1.3,-.65,0,.65,1.3,1.95,2.6]).slice(0,all.length);
+  const items=all.map((t,i)=>{const x=xs[i],front=(t==='coffee_table'||t==='hangout_table'||t==='pouf'||t==='armchair'||t==='sofa');return f(t,x,front?-.45:-1.25,front&&Math.random()<.5?(Math.random()<.5?.4:-.4):0);});
+  if(Math.random()<.6)items.push(f(pick(['rug','rug_round']),0,.1));
+  return{room:d.room,items};
+}
 const TS=1536,SLOTS=[0,-1.45,1.45,-2.7,2.7],SIDE=1,CY=1.25;
 const SPEEDS={slow:.5,medium:1.4,fast:3.2};
 const SAVEKEY='ow_mixwall';
@@ -317,7 +328,7 @@ function view(){
     const meta0=wallMeta();st.wallId=meta0.cur;let src=null;try{src=await IDB.get(keyOf(st.wallId));}catch(e){}
     if(!src){try{src=JSON.parse(localStorage.getItem(keyOf(st.wallId))||'null');if(!src&&st.wallId==='w1')src=JSON.parse(localStorage.getItem(SAVEKEY)||'null');}catch(e){}}
     if(!alive||page!=='wall')return;
-    const d=defaultRoom();const its=src&&src.items?src.items.map(i=>Object.assign({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',y:0,rot:0,scale:1,color:null,z_index:0,props:{}},i,i.id?{}:{})):d.items;
+    src=null;const d=freshRoom();const its=src&&src.items?src.items.map(i=>Object.assign({id:'mx'+Math.random().toString(36).slice(2,9),kind:'furniture',y:0,rot:0,scale:1,color:null,z_index:0,props:{}},i,i.id?{}:{})):d.items;
     R=new OWRoom(host,{edit:false,onSelect:itemPanel,onChange:()=>saveSoon()});R.load(d.room,its);try{await R.whenLoaded(8000);}catch(e){}if(!alive||page!=='wall')return;
     const W=R.W,D=R.D,H=R.H,z0=-D/2,WW=W+3,HH=H+1.8;st.dims={W,D,H,z0};
     /* the wall's own splash layer: paint flung off the canvases lands here and stays (it covers the whole visible wall) */
@@ -330,7 +341,7 @@ function view(){
     if(src&&src.cans&&src.cans.length){for(const c of src.cans){const cv=addCanvas(false,c.x!=null?{x:c.x,y:c.y,s:c.s,r:c.r}:{x:SLOTS[c.slot||0],y:CY});if(cv){if(await draw(cv.ctx,c.blob||c.img,TS,TS))cv.tex.needsUpdate=true;}}
       if(src.wall&&await draw(wx,src.wall,wc.width,wc.height))wt.needsUpdate=true;
       if(src.decals)src.decals.forEach(d=>{try{makeDecal(d,false);}catch(e){}});}
-    else addCanvas(false);
+    else{addCanvas(false);addCanvas(false);addCanvas(false);}
     renderPanel();
     if(!alive||page!=='wall')return;
     R.markDirty(true);
@@ -494,8 +505,7 @@ function view(){
       const flags=typeof OWStranger!=='undefined'&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];T(()=>{ge.textContent=flg(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{rpcw('cmx_cancel');}catch(e){}};
       const alone=()=>{if(S.room)return;end();stopAll();o.remove();solo();};
-      const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'60 seconds.'),' You both get the same colour. Mix paint to match it.'),h('li',null,'You mix on your own page. The closest match wins.'),h('li',null,'Points go to your country.')),
+      const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'bk-row'},OWCountry.backBtn(()=>{end();stopAll();exit();})),h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
         onl,h('button',{class:'btn coral block',onclick:alone},'Play alone now'),h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel')));
       root.replaceChildren(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{S.myCc=c;});alone();return;}
@@ -531,7 +541,7 @@ function view(){
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
         h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
         h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+' +'+pts+' points for '+(cc?cnm(cc):'your country')+(win>0?' \u2014 winner bonus!':'')),cp2,
-        S.snap&&mine!=='#ffffff'?OWCountry.artBtns(()=>new Promise(r=>S.snap.toBlob(r,'image/png')),'Colour mix '+mine.toUpperCase(),'paint-canvas.png'):null,h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+        h('div',{class:'px-rb'},OWCountry.xBtn('I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
       Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
     intro();
   }
