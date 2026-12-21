@@ -1035,7 +1035,7 @@ function route(){
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
   if(hs===''){App.route='home';return OWCountry.home();}
-  if(!Auth.user||Auth.guest){App.route='welcome';return OWHome.landing();}
+  if(!Auth.user||Auth.guest){history.replaceState(null,'','#/');App.route='home';return OWCountry.home();}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs==='edit')return editorView();
