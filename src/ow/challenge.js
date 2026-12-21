@@ -15,6 +15,7 @@ window.OWChallenge=(()=>{
   const row=(emoji,t,sub,fn,badge)=>h('button',{class:'pc-rowb',onclick:fn},h('span',{class:'pc-re'},emoji),h('span',{class:'grow'},h('b',null,t),h('small',null,sub)),badge?h('i',{class:'pc-badge'},String(badge)):null,icon('next'));
   const STX={open:['Waiting','wait'],offered:['Someone is looking','wait'],painting:['Drawing now','go'],done:['Completed','ok'],expired:['Ended','bad']};
   async function saveImg(c){try{const r=await fetch(imgOf(c.result_path));const b=await r.blob();OWCountry.download?OWCountry.download(b,'openwalls-'+c.id.slice(0,6)+'.jpg'):download(b,'openwalls-drawing.jpg');}catch(e){toast('Could not save the picture','err');}}
+  function toGallery(c,blob){OWGal.post({kind:c.style==='guide'?'paint':'draw',getBlob:()=>blob?Promise.resolve(blob):fetch(imgOf(c.result_path)).then(r=>r.blob())});}
   function shareX(c){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I asked someone on OpenWalls to draw "'+(c.prompt||'something')+'" and got this back in '+mins(c)+' min. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/?c=5'),'_blank','noopener');}
 
   /* ---------------- home ---------------- */
@@ -116,7 +117,7 @@ window.OWChallenge=(()=>{
     const w=shell();head(w,'The pictures I drew');const box=h('div',{class:'pc-grid2'},h('div',{class:'pc-spin'}));w.append(box);
     let L=[];try{await ensureSession();L=await rpc('pc_list',{p_kind:'drawn'});}catch(e){box.replaceChildren(h('p',{class:'pc-sub'},friendlyError(e)));return;}
     if(!L.length){box.replaceChildren(h('p',{class:'pc-sub'},'You have not finished a drawing yet. Tap Draw to start one.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw'));return;}
-    box.replaceChildren(...L.map(c=>h('div',{class:'pc-gi'},h('img',{src:imgOf(c.result_path),alt:'My drawing',loading:'lazy'}),h('small',null,'\u201C'+(c.prompt||'')+'\u201D'),h('div',{class:'pc-ia'},h('button',{class:'btn small',onclick:()=>saveImg(c)},'Save'),h('button',{class:'btn small',onclick:()=>shareX(c)},'Share on X')))));
+    box.replaceChildren(...L.map(c=>h('div',{class:'pc-gi'},h('img',{src:imgOf(c.result_path),alt:'My drawing',loading:'lazy'}),h('small',null,'\u201C'+(c.prompt||'')+'\u201D'),h('div',{class:'pc-ia'},h('button',{class:'btn small coral',onclick:()=>toGallery(c)},'Add to gallery'),h('button',{class:'btn small',onclick:()=>saveImg(c)},'Save'),h('button',{class:'btn small',onclick:()=>shareX(c)},'Share on X')))));
   }
 
   /* ---------------- the canvas: free hand tools or the numbered guide ---------------- */
@@ -133,7 +134,7 @@ window.OWChallenge=(()=>{
     const timer=h('div',{class:'pc-timer'},'5:00'),bar=h('i'),prog=h('div',{class:'pc-prog'},bar);
     const give=h('button',{class:'pc-give'},'Give up'),done=h('button',{class:'pc-submit'},'Finished! Sending');
     const stack=h('div',{class:'pc-stack'});pc.cv.className='pc-cv';stack.append(pc.cv);
-    const mid=h('div',{class:'pc-mid'},stack);
+    const clip=h('div',{class:'pc-clip'},stack),mid=h('div',{class:'pc-mid'},clip);
     if(guided){
       const gcv=h('canvas',{class:'pc-guide',width:CW,height:CH});stack.append(gcv);
       const drawGuide=()=>{const g=gcv.getContext('2d');g.clearRect(0,0,CW,CH);if(guideOn)g.drawImage(OWPaint.guideCanvas(ref,drawGuide),0,0);if(numOn)g.drawImage(OWPaint.numberCanvas(ref,drawGuide),0,0);};drawGuide();
@@ -143,20 +144,28 @@ window.OWChallenge=(()=>{
       mid.append(mini);
       stack._tg=()=>[h('button',{class:'pc-t'+(numOn?' on':''),onclick:()=>{numOn=!numOn;drawGuide();paintTools();}},'Numbers'),h('button',{class:'pc-t'+(guideOn?' on':''),onclick:()=>{guideOn=!guideOn;drawGuide();paintTools();}},'Lines')];
     }
-    const fit=()=>{const vh=window.innerHeight,vw=window.innerWidth,maxH=vh-(guided?250:268),w=Math.min(vw-14,maxH*CW/CH);stack.style.width=Math.round(w)+'px';stack.style.height=Math.round(w*CH/CW)+'px';};fit();window.addEventListener('resize',fit);
-    let cur=null;const pos=e=>{const r=stack.getBoundingClientRect();return[Math.max(0,Math.min(CW,(e.clientX-r.left)/r.width*CW)),Math.max(0,Math.min(CH,(e.clientY-r.top)/r.height*CH))];};
-    stack.addEventListener('pointerdown',e=>{if(sent)return;e.preventDefault();try{stack.setPointerCapture(e.pointerId);}catch(x){}const [x,y]=pos(e);
+    function fit(){const vh=window.innerHeight,vw=window.innerWidth,maxH=vh-(guided?250:268),w=Math.min(vw-14,maxH*CW/CH);stack.style.width=clip.style.width=Math.round(w)+'px';stack.style.height=clip.style.height=Math.round(w*CH/CW)+'px';applyZ();}
+    let cur=null,Z=1,PX=0,PY=0,gA=false,gLock=false,g0=null,strokeT=0;const ptrs=new Map();
+    const pos=e=>{const r=stack.getBoundingClientRect();return[Math.max(0,Math.min(CW,(e.clientX-r.left)/r.width*CW)),Math.max(0,Math.min(CH,(e.clientY-r.top)/r.height*CH))];};
+    const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)||1,ZS=[1,1.5,2,3,4],zl=h('b',{class:'pc-zl'},'1x');
+    function applyZ(){const w=stack.offsetWidth,hh=stack.offsetHeight,mx=(Z-1)*w/2,my=(Z-1)*hh/2;PX=Math.max(-mx,Math.min(mx,PX));PY=Math.max(-my,Math.min(my,PY));stack.style.transform=Z===1?'':'translate('+PX+'px,'+PY+'px) scale('+Z+')';zl.textContent=(Math.round(Z*10)/10)+'x';}
+    function stepZ(d){const nz=d>0?(ZS.find(q=>q>Z+.01)||4):([...ZS].reverse().find(q=>q<Z-.01)||1);PX=PX*nz/Z;PY=PY*nz/Z;Z=nz;if(Z===1){PX=PY=0;}applyZ();}
+    fit();window.addEventListener('resize',fit);
+    function startG(){if(cur){if(Date.now()-strokeT<350)pc.undo();cur=null;}const ps=[...ptrs.values()],a=ps[0],b=ps[1],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,r=stack.getBoundingClientRect(),cx=r.left+r.width/2-PX,cy=r.top+r.height/2-PY;g0={d:dist(a,b),Z,cx,cy,ux:(mx-cx-PX)/Z,uy:(my-cy-PY)/Z};gA=true;gLock=true;}
+    function moveG(){const ps=[...ptrs.values()];if(ps.length<2||!g0)return;const a=ps[0],b=ps[1],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;Z=Math.max(1,Math.min(4,g0.Z*dist(a,b)/g0.d));PX=mx-g0.cx-Z*g0.ux;PY=my-g0.cy-Z*g0.uy;if(Z<1.03)Z=1;applyZ();}
+    stack.addEventListener('pointerdown',e=>{if(sent)return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{stack.setPointerCapture(e.pointerId);}catch(x){}
+      if(ptrs.size>=2){e.preventDefault();if(ptrs.size===2)startG();return;}if(gLock)return;e.preventDefault();const [x,y]=pos(e);
       if(tool==='f'){pc.ops.push({k:'s',t:'b',c:color,z:1500,p:[Math.round(CW/2),Math.round(CH/2)]});pc.redo=[];pc.render();return;}
-      cur=pc.start(tool==='e'?'e':'b',color,tool==='e'?size*1.6:size,x,y,e.pointerId);});
-    stack.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];(ev.length?ev:[e]).forEach(q=>{const [x,y]=pos(q);pc.extend(cur,x,y);});});
-    const up=()=>{cur=null;};stack.addEventListener('pointerup',up);stack.addEventListener('pointercancel',up);stack.addEventListener('contextmenu',e=>e.preventDefault());
+      strokeT=Date.now();cur=pc.start(tool==='e'?'e':'b',color,tool==='e'?size*1.6:size,x,y,e.pointerId);});
+    stack.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gA){e.preventDefault();moveG();return;}if(gLock||!cur)return;e.preventDefault();const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];(ev.length?ev:[e]).forEach(q=>{const [x,y]=pos(q);pc.extend(cur,x,y);});});
+    const up=e=>{ptrs.delete(e.pointerId);if(gLock){if(ptrs.size<2)gA=false;if(ptrs.size===0)gLock=false;return;}cur=null;};stack.addEventListener('pointerup',up);stack.addEventListener('pointercancel',up);stack.addEventListener('contextmenu',e=>e.preventDefault());
     const sw=h('div',{class:'pc-sw'}),pick=h('input',{type:'color',value:'#ff5a3c','aria-label':'More colours',class:'pc-pick'});pick.oninput=()=>{color=pick.value;tool=tool==='e'?'b':tool;paintSw();paintTools();};
     const lum=hex=>{const n=parseInt(hex.slice(1),16);return(n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114;};
     const paintSw=()=>sw.replaceChildren(...pal.map(([n,hex],i)=>h('button',{class:'pc-c'+(hex===color&&tool!=='e'?' on':''),'aria-label':n,style:{background:hex},onclick:()=>{color=hex;if(tool==='e')tool='b';paintSw();paintTools();}},guided?h('i',{style:{color:lum(hex)>150?'#111':'#fff'}},String(i+1)):null)),guided?null:pick);paintSw();
     const sl=h('input',{type:'range',min:'3',max:'44',value:String(size),'aria-label':'Brush size'});sl.oninput=()=>{size=+sl.value;};
     const tb=h('div',{class:'pc-tools'});
     const paintTools=()=>tb.replaceChildren(h('button',{class:'pc-t'+(tool==='b'?' on':''),onclick:()=>{tool='b';paintTools();}},icon('brush'),'Pen'),h('button',{class:'pc-t'+(tool==='e'?' on':''),onclick:()=>{tool='e';paintTools();}},'Eraser'),guided?null:h('button',{class:'pc-t'+(tool==='f'?' on':''),onclick:()=>{tool='f';paintTools();}},'Fill'),
-      h('button',{class:'pc-t',onclick:()=>pc.undo()},'\u21A9 Undo'),h('button',{class:'pc-t',onclick:()=>pc.redoOp()},'\u21AA Redo'),...(stack._tg?stack._tg():[]));paintTools();
+      h('button',{class:'pc-t',onclick:()=>pc.undo()},'\u21A9 Undo'),h('button',{class:'pc-t',onclick:()=>pc.redoOp()},'\u21AA Redo'),h('button',{class:'pc-t',onclick:()=>stepZ(-1)},'Zoom \u2212'),zl,h('button',{class:'pc-t',onclick:()=>stepZ(1)},'Zoom +'),...(stack._tg?stack._tg():[]));paintTools();
     root.replaceChildren(h('div',{class:'pc-top'},h('div',{class:'pc-tm'},timer),h('div',{class:'pc-topic2'},h('small',null,guided?'Topic':'Topic'),h('b',null,c.prompt||'Draw anything'))),prog,mid,h('div',{class:'pc-bot'},sw,h('div',{class:'pc-sizerow'},sl),tb,h('div',{class:'pc-act'},give,done)));
     /* leaving: first back press shows a notice, the second asks Leave or Cancel */
     let stage=0,dlg=null;const guard_=()=>{try{history.pushState({pcg:1},'');}catch(e){}};guard_();
@@ -169,14 +178,15 @@ window.OWChallenge=(()=>{
     function cleanup(){alive=false;window.removeEventListener('popstate',onPop);window.removeEventListener('resize',fit);window.onbeforeunload=null;}
     give.onclick=async()=>{if(!await confirmBox('Give up?','Your drawing will not be sent.','Give up',true))return;cleanup();toast('Request dropped');go('#/challenge');};
     const sendIt=async(auto)=>{if(sent)return;if(!auto&&pc.empty()&&!await confirmBox('Send an empty canvas?','You have not drawn anything yet.','Send',false))return;sent=true;done.disabled=true;done.textContent='Sending\u2026';
-      try{const blob=await new Promise(res=>pc.hires(1.4).toBlob(res,'image/jpeg',.9));if(!blob)throw new Error('Could not save your drawing');const path=await uploadFile('room-images',blob,'jpg','image/jpeg');const r=await rpc('pc_submit',{p_id:id,p_path:path});cleanup();finish(root,r,URL.createObjectURL(blob));}
+      try{const blob=await new Promise(res=>pc.hires(1.4).toBlob(res,'image/jpeg',.9));if(!blob)throw new Error('Could not save your drawing');const path=await uploadFile('room-images',blob,'jpg','image/jpeg');const r=await rpc('pc_submit',{p_id:id,p_path:path});cleanup();finish(root,r,URL.createObjectURL(blob),blob);}
       catch(e){sent=false;done.disabled=false;done.textContent='Finished! Sending';toast(friendlyError(e),'err');if(auto)setTimeout(()=>sendIt(true),2500);}};
     done.onclick=()=>sendIt(false);
     const tick=()=>{if(!root.isConnected){cleanup();return;}if(!alive&&!sent)return;const left=(end-(Date.now()+off))/1000;timer.textContent=fm(left);timer.classList.toggle('low',left<30);bar.style.width=Math.max(0,Math.min(100,left*1000/total*100))+'%';if(left<=0&&!sent){timer.textContent='0:00';toast('Time is up. Sending your drawing\u2026');sendIt(true);}if(!sent||left>0)setTimeout(tick,250);};tick();
   }
-  function finish(root,c,url){
+  function finish(root,c,url,blob){
     root.replaceChildren(h('div',{class:'pc-mine'},h('div',{class:'pc-emoji'},'\uD83C\uDF89'),h('h2',null,'Sent!'),url?h('img',{class:'pc-res',src:url,alt:'Your drawing'}):null,
       h('p',{class:'pc-sub'},c.sender_name+' will find it in their inbox.'),
+      blob?h('button',{class:'btn block',onclick:()=>toGallery(c,blob)},'Add to OpenWalls gallery'):null,
       h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw another'),h('button',{class:'btn block',onclick:()=>go('#/challenge/send')},'Send a request'),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Paint Challenge')));
   }
 
