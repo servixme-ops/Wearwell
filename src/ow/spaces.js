@@ -555,11 +555,11 @@ function soloBlock(){
       h('div',{class:'solo-act'},h('button',{class:'btn coral small',onclick:()=>go('#/space/'+r.id)},'Continue'),
       h('button',{class:'btn small',onclick:async()=>{if(!await confirmBox('Delete this painting?','It will be removed from My solo paintings. Paintings you already saved to your gallery stay there.','Delete',true))return;try{await rpc('solo_remove',{p_space:r.id});toast('Deleted');load();}catch(e){toast(friendlyError(e),'err');}}},'Delete')))));
   }
-  const start=()=>{if(!needAuth('Sign in to start a solo painting'))return;
+  const start=()=>{go('#/challenge');return;if(!needAuth('Sign in to start a solo painting'))return;
     sheet('New solo painting',(b,close)=>{const t=h('input',{type:'text',maxlength:'80',placeholder:'Name your painting (optional)'}),go1=h('button',{class:'btn coral block'},'Start painting');
       go1.onclick=()=>guard(go1,async()=>{const id=await rpc('solo_create',{p_title:t.value});Store.hostLight&&Store.hostLight(true);close();go('#/space/'+id);});
       b.append(field('Title',t),h('p',{class:'f-hint',style:{margin:'4px 0 10px'}},'Just you. No timer and no one else in the room. Your painting is saved as you go, so you can come back and continue any time.'),go1);});};
-  wrap.append(h('div',{class:'ent2 solo gp-banner'},h('span',{class:'ent2-ic'},icon('brush')),h('span',{class:'ent2-tx'},h('b',null,'Solo painting'),h('span',null,'Paint on your own and continue any time')),h('button',{class:'ent2-go',onclick:start},'Start')),list);
+  wrap.append(h('div',{class:'ent2 solo gp-banner'},h('span',{class:'ent2-ic'},icon('brush')),h('span',{class:'ent2-tx'},h('b',null,'Paint Challenge'),h('span',null,'Send a picture to paint in 5 minutes')),h('button',{class:'ent2-go',onclick:start},'Start')),list);
   load();return wrap;
 }
 function paintSection(o){o=o||{};

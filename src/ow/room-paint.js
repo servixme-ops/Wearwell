@@ -60,8 +60,7 @@ const OWRoomPaint=(()=>{
             box.replaceChildren(all.length?h('div',{class:'pt-refs'},all.map(([r,k])=>h('button',{class:'pt-rb'+(current==='img:'+r.image_path?' on':''),onclick:()=>pick('img:'+r.image_path)},h('img',{src:publicUrl('room-images',r.image_path),alt:k,loading:'lazy'}),h('span',null,k),h('em',{class:'pt-use'},'Use as reference')))):empty('Nothing here yet','Make an artwork or portrait from a photo and it will show up here.'));
           }else{
             box.replaceChildren(h('p',{class:'f-hint'},'Turn a photo into a picture you can paint. It is made in the background, then it appears under My artworks.'),
-              h('button',{class:'btn coral block',style:{marginBottom:'8px'},onclick:()=>{try{OWPaint.photoArtFlow();}catch(e){toast('Photo to artwork is not available right now','err');}}},'Photo to artwork'),
-              h('button',{class:'btn block',onclick:()=>{close();try{OWPortrait.open();}catch(e){toast('Photo to portrait is not available right now','err');}}},'Photo to portrait'));
+              h('button',{class:'btn coral block',style:{marginBottom:'8px'},onclick:()=>{try{OWPaint.photoArtFlow();}catch(e){toast('Photo to artwork is not available right now','err');}}},'Photo to artwork'));
           }};
         drawSeg();body.append(seg,box);show();
       });
