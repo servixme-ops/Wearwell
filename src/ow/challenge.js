@@ -1,148 +1,195 @@
-/* ---------- OWChallenge: Paint Challenge. Pick a prompt, send it to a stranger or a friend, they have 5 minutes to paint it on the guided canvas, you see the reveal and react. ---------- */
+/* ---------- OWChallenge: Paint Challenge. Send a drawing request (your own words or one of ours) to a stranger or a friend. They have 5 minutes to draw it free hand or paint it from a numbered guide. You get it in your inbox. ---------- */
 window.OWChallenge=(()=>{
-  const MIN=5*60;
   const RX=[['love','\u2764\uFE0F'],['fire','\uD83D\uDD25'],['wow','\uD83D\uDE2E'],['clap','\uD83D\uDC4F'],['laugh','\uD83D\uDE02']];
+  const COLS=['#1d1a2b','#ffffff','#ff5a3c','#ffb02e','#ffe14a','#1fae7a','#2f6bff','#8a4bff','#ff8fb1','#7a4a2b','#f6c9a0','#8c8c96'];
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   async function ensureSession(){if(Auth.user)return true;try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);return true;}catch(e){return false;}}
   const fm=n=>{n=Math.max(0,Math.round(n));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
   const linkOf=c=>'https://openwalls.app/#/challenge/join/'+c;
-  const shell=(cls)=>{const v=setView(true);v.classList.add('pc-view');document.title='OpenWalls: Paint Challenge';const w=h('div',{class:'pc-page '+(cls||'')});v.append(w);return w;};
-  const head=(w,title,back)=>{w.append(h('div',{class:'pc-head'},h('button',{class:'bk-btn','aria-label':'Back',onclick:back||(()=>go('#/'))},icon('back')),h('b',null,title)));};
+  const imgOf=p=>publicUrl('room-images',p);
+  const ago=t=>{const m=Math.round((Date.now()-new Date(t).getTime())/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});};
+  const mins=c=>Math.max(1,Math.round((new Date(c.done_at)-new Date(c.created_at))/60000));
+  const shell=cls=>{const v=setView(true);v.classList.add('pc-view');document.title='OpenWalls: Paint Challenge';const w=h('div',{class:'pc-page '+(cls||'')});v.append(w);return w;};
+  const head=(w,title,back)=>{w.append(h('div',{class:'pc-head'},h('button',{class:'bk-btn','aria-label':'Back',onclick:back||(()=>go('#/challenge'))},icon('back')),h('b',null,title)));};
+  const card=(emoji,t,sub,fn,cls)=>h('button',{class:'pc-card '+(cls||''),onclick:fn},h('span',{class:'pc-ce'},emoji),h('b',null,t),h('small',null,sub));
+  const row=(emoji,t,sub,fn,badge)=>h('button',{class:'pc-rowb',onclick:fn},h('span',{class:'pc-re'},emoji),h('span',{class:'grow'},h('b',null,t),h('small',null,sub)),badge?h('i',{class:'pc-badge'},String(badge)):null,icon('next'));
+  const STX={open:['Waiting','wait'],offered:['Someone is looking','wait'],painting:['Drawing now','go'],done:['Completed','ok'],expired:['Ended','bad']};
+  async function saveImg(c){try{const r=await fetch(imgOf(c.result_path));const b=await r.blob();OWCountry.download?OWCountry.download(b,'openwalls-'+c.id.slice(0,6)+'.jpg'):download(b,'openwalls-drawing.jpg');}catch(e){toast('Could not save the picture','err');}}
+  function shareX(c){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I asked someone on OpenWalls to draw "'+(c.prompt||'something')+'" and got this back in '+mins(c)+' min. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/?c=5'),'_blank','noopener');}
 
   /* ---------------- home ---------------- */
   function home(){
-    const w=shell();head(w,'Paint Challenge');
-    const waitEl=h('small',{class:'pc-wait'});
-    const find=h('button',{class:'pc-big alt'},h('b',null,'Paint a stranger\u2019s challenge'),h('span',null,'Get a picture from someone online. You have 5 minutes.'));
-    find.onclick=async()=>{find.disabled=true;try{if(!await ensureSession())throw new Error('Could not start right now');const r=await rpc('pc_claim');if(!r){toast('No one has sent a challenge yet. Send one yourself!');return;}go('#/challenge/play/'+r.id);}catch(e){toast(friendlyError(e),'err');}finally{find.disabled=false;}};
-    w.append(h('div',{class:'pc-hero'},h('div',{class:'pc-emoji'},'\uD83C\uDFA8'),h('h1',null,'Paint Challenge'),h('p',null,'Pick a picture. Send it to a stranger or a friend. They paint it from the numbered guide in 5 minutes. Then you see what they made.')),
-      h('button',{class:'pc-big',onclick:()=>pick()},h('b',null,'Send a painting challenge'),h('span',null,'Choose a prompt. Only your painter sees the guide.')),find,waitEl,
-      h('ol',{class:'pc-how'},...['Pick a prompt (or add your own picture)','Find a stranger or send a link to a friend','They paint it in 5 minutes, finger friendly','You get the finished painting and react to it'].map(t=>h('li',null,t))));
-    (async()=>{try{await ensureSession();const n=await rpc('pc_waiting');if(waitEl.isConnected)waitEl.textContent=n?n+(n===1?' challenge is':' challenges are')+' waiting to be painted':'';}catch(e){}})();
+    const w=shell();head(w,'Paint Challenge',()=>go('#/'));
+    const waitEl=h('small',null,'Draw someone\u2019s request in 5 minutes'),inB=h('div'),sentBox=h('div',{class:'pc-list'});
+    w.append(h('p',{class:'pc-sub'},'Send in a request and someone will draw it and send it back to you in 5 minutes.'),
+      h('div',{class:'pc-two'},card('\u2709\uFE0F','Send a request','Write what you want drawn',()=>go('#/challenge/send'),'red'),card('\uD83D\uDD8D\uFE0F','Draw','',()=>go('#/challenge/draw'),'blue')),
+      inB,row('\uD83C\uDFA8','The pictures I drew','Look back at what you made',()=>go('#/challenge/drawn')),
+      h('h3',{class:'pc-h3'},'Requests sent'),sentBox);
+    w.querySelector('.pc-card.blue small').replaceWith(waitEl);
+    (async()=>{try{await ensureSession();const [n,l]=await Promise.all([rpc('pc_counts'),rpc('pc_list',{p_kind:'sent'})]);
+      if(!w.isConnected)return;waitEl.textContent=n.waiting?n.waiting+(n.waiting===1?' request is':' requests are')+' waiting for you':'Draw someone\u2019s request in 5 minutes';
+      inB.replaceWith(row('\uD83D\uDCEC','Inbox',n.inbox?n.inbox+' new '+(n.inbox===1?'picture arrived':'pictures arrived'):'Drawings people made for you',()=>go('#/challenge/inbox'),n.inbox||0));
+      sentBox.replaceChildren(...(l.length?l.slice(0,6).map(c=>{const s=STX[c.status]||STX.open;return h('button',{class:'pc-sent',onclick:()=>go('#/challenge/my/'+c.id)},h('span',{class:'pc-st '+s[1]},s[0]),h('span',{class:'grow'},c.prompt||'Request'));}):[h('p',{class:'pc-sub'},'Nothing sent yet.')]));}catch(e){}})();
   }
 
-  /* ---------------- step 1: pick a prompt (names only: the sender never sees the guide) ---------------- */
-  function pick(){
-    const w=shell();head(w,'Choose a prompt',()=>go('#/challenge'));
-    let chosen=null,label='';
-    const go1=h('button',{class:'btn coral block',disabled:true},'Continue');
-    const mark=(l)=>{label=l;go1.disabled=!chosen;go1.textContent=chosen?'Continue with '+l:'Continue';w.querySelectorAll('.pc-chip').forEach(b=>b.classList.toggle('on',b.dataset.ref===chosen));};
-    const up=h('button',{class:'pc-up'},icon('cam'),h('span',null,h('b',null,'Use my own picture'),h('small',null,'It turns into a numbered painting guide. You will not see the guide, only your painter does.')));
-    up.onclick=async()=>{if(!await ensureSession()){toast('Could not start right now','err');return;}
-      try{await OWPaint.uploadPhoto(async path=>{chosen='img:'+path;mark('your picture');toast('Picture ready','ok');});}catch(e){toast(friendlyError(e),'err');}};
-    const groups=OWPaint.refGroups();
-    w.append(h('p',{class:'pc-sub'},'Your painter gets the picture as a numbered guide with a colour palette. You only see the name.'),up,
-      ...groups.map(([t,items])=>h('div',{class:'pc-grp'},h('h3',null,t),h('div',{class:'pc-chips'},...items.map(r=>h('button',{class:'pc-chip','data-ref':'ref:'+r[0],onclick:()=>{chosen='ref:'+r[0];mark(r[1]);}},r[1]))))),
-      h('div',{class:'pc-foot'},go1));
-    go1.onclick=()=>{if(chosen)who(chosen);};
+  /* ---------------- send a request ---------------- */
+  function send(){
+    const w=shell();head(w,'Send a request');
+    let ref=null,mode='stranger';
+    const ta=h('textarea',{maxlength:'50',rows:'3',placeholder:'Example: A girl with cat ears eating jollof rice'}),cnt=h('small',{class:'pc-cnt'},'0 out of 50 characters');
+    const go1=h('button',{class:'btn coral block',disabled:true},'Send!');
+    const upd=()=>{cnt.textContent=ta.value.length+' out of 50 characters';go1.disabled=ta.value.trim().length<2;};ta.oninput=()=>{ref=null;w.querySelectorAll('.pc-chip').forEach(b=>b.classList.remove('on'));upd();};
+    const seg=h('div',{class:'pc-seg'}),paintSeg=()=>seg.replaceChildren(...[['stranger','Someone random'],['friend','A friend (link)']].map(([k,l])=>h('button',{class:k===mode?'on':'',onclick:()=>{mode=k;paintSeg();}},l)));paintSeg();
+    const up=h('button',{class:'pc-up'},icon('cam'),h('span',null,h('b',null,'Use my own picture'),h('small',null,'It becomes a numbered painting guide for your painter. You will not see the guide.')));
+    up.onclick=async()=>{if(!await ensureSession()){toast('Could not start right now','err');return;}try{await OWPaint.uploadPhoto(async path=>{ref='img:'+path;if(ta.value.trim().length<2)ta.value='Paint my picture';upd();toast('Picture ready','ok');});}catch(e){toast(friendlyError(e),'err');}};
+    w.append(h('div',{class:'pc-box'},h('h3',null,'What would you like drawn?'),ta,cnt,h('ul',{class:'pc-ul'},h('li',null,'Delivered to one person.'),h('li',null,'Your picture arrives in your inbox, usually within 5 minutes.')),h('div',{class:'pc-lbl'},'Send it to'),seg,go1),
+      h('h3',{class:'pc-h3'},'If you are unsure, tap'),
+      up,...OWPaint.refGroups().map(([t,items])=>h('div',{class:'pc-grp'},h('h4',null,t),h('div',{class:'pc-chips'},...items.map(r=>h('button',{class:'pc-chip',onclick:e=>{ta.value=r[1];ref='ref:'+r[0];upd();w.querySelectorAll('.pc-chip').forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on');}},r[1]))))));
+    go1.onclick=()=>guard(go1,async()=>{if(!await ensureSession())throw new Error('Could not start right now');const c=await rpc('pc_send',{p_prompt:ta.value,p_ref:ref,p_mode:mode});go('#/challenge/my/'+c.id);});
   }
 
-  /* ---------------- step 2: stranger or friend ---------------- */
-  function who(ref){
-    const w=shell();head(w,'Who will paint it?',()=>pick());
-    const mk=mode=>async(e)=>{const b=e.currentTarget;b.disabled=true;try{if(!await ensureSession())throw new Error('Could not start right now');const c=await rpc('pc_create',{p_ref:ref,p_mode:mode});go('#/challenge/my/'+c.id);}catch(x){toast(friendlyError(x),'err');b.disabled=false;}};
-    w.append(h('button',{class:'pc-big',onclick:mk('stranger')},h('b',null,'Find a Stranger'),h('span',null,'A random person who is online paints it. No sign in needed.')),
-      h('button',{class:'pc-big alt',onclick:mk('friend')},h('b',null,'Challenge a Friend'),h('span',null,'Get an invitation link to send them.')));
+  /* ---------------- the person who draws: see the topic, pick free hand or guide, pass or draw ---------------- */
+  async function offer(code){
+    const w=shell();head(w,'Draw');const box=h('div',{class:'pc-mine'},h('div',{class:'pc-spin'}));w.append(box);
+    const next=async()=>{
+      box.replaceChildren(h('div',{class:'pc-spin'}));
+      let c;try{if(!await ensureSession())throw new Error('Could not open right now');c=await rpc('pc_claim',code?{p_code:code}:{});}catch(e){box.replaceChildren(h('h2',null,'Could not open this request'),h('p',{class:'pc-sub'},friendlyError(e)),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Back'));return;}
+      if(!c){box.replaceChildren(h('div',{class:'pc-emoji'},'\uD83D\uDCED'),h('h2',null,'No requests right now'),h('p',{class:'pc-sub'},'Nobody is waiting for a drawing at the moment. Send one yourself and check back soon.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge/send')},'Send a request'),h('button',{class:'btn block',onclick:()=>next()},'Try again'));return;}
+      if(c.status==='painting'){go('#/challenge/play/'+c.id);return;}
+      let style=c.ref?'guide':'free';
+      const opts=h('div',{class:'pc-two'}),pO=()=>opts.replaceChildren(card('\u270F\uFE0F','Free hand','Draw it your way',()=>{style='free';pO();},style==='free'?'on':''),card('\uD83C\uDFA8','Paint with a guide','Numbered lines and colours',()=>{style='guide';pO();},style==='guide'?'on':''));pO();
+      const draw=h('button',{class:'btn coral block pc-draw'},'\uD83D\uDD8D\uFE0F Draw!');draw.onclick=()=>guard(draw,async()=>{await rpc('pc_start',{p_id:c.id,p_style:style});go('#/challenge/play/'+c.id);});
+      box.replaceChildren(h('div',{class:'pc-topic'},h('small',null,'Topic from '+c.sender_name),h('h2',null,c.prompt||'Draw anything'),h('p',null,'Pressing \u201CDraw\u201D starts a 5-minute timer. Once you start drawing you cannot skip.')),
+        h('div',{class:'pc-lbl'},'How do you want to do it?'),c.ref?opts:h('p',{class:'pc-sub'},'Free hand: draw it your way with pens, colours and fill.'),draw,
+        c.mode==='stranger'||!code?h('button',{class:'btn block',onclick:async()=>{try{await rpc('pc_pass',{p_id:c.id});}catch(e){}code=null;next();}},'Pass (change the topic)'):null,
+        h('button',{class:'dw-link',onclick:()=>go('#/challenge')},'Back'));
+    };next();
   }
 
-  /* ---------------- sender: waiting, watching, reveal ---------------- */
+  /* ---------------- the person who sent it: waiting, then the reveal ---------------- */
   async function mine(id){
-    const w=shell();head(w,'Your challenge',()=>go('#/challenge'));
-    const box=h('div',{class:'pc-mine'});w.append(box);let alive=true,t=null,off=0,last=null,revealed=false;
+    const w=shell();head(w,'Your request');
+    const box=h('div',{class:'pc-mine'});w.append(box);let alive=true,t=null,off=0,last=null,revealed=false;const t0=Date.now();
     const stop=()=>{alive=false;clearTimeout(t);};
-    const again=h('button',{class:'btn coral block',onclick:()=>{stop();pick();}},'Send another challenge');
-    const home_=h('button',{class:'btn block',onclick:()=>{stop();go('#/');}},'Back to home');
+    const again=h('button',{class:'btn coral block',onclick:()=>{stop();go('#/challenge/send');}},'Send another request'),inb=h('button',{class:'btn block',onclick:()=>{stop();go('#/challenge/inbox');}},'Open inbox');
     const linkBox=c=>{const u=linkOf(c.code);return h('div',{class:'pc-link'},h('small',null,'Invitation link'),h('input',{readonly:true,value:u,onclick:e=>e.target.select()}),
-      h('div',{class:'pc-row'},h('button',{class:'btn coral',onclick:async()=>{try{if(navigator.share){await navigator.share({title:'Paint Challenge',text:'I challenge you to paint this in 5 minutes on OpenWalls!',url:u});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(u);toast('Link copied','ok');}catch(e){toast(u);}}},'Send link'),
+      h('div',{class:'pc-row'},h('button',{class:'btn coral',onclick:async()=>{try{if(navigator.share){await navigator.share({title:'Draw this for me',text:'Can you draw "'+(c.prompt||'this')+'" in 5 minutes? Open this on OpenWalls:',url:u});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(u);toast('Link copied','ok');}catch(e){toast(u);}}},'Send link'),
         h('button',{class:'btn',onclick:async()=>{try{await navigator.clipboard.writeText(u);toast('Link copied','ok');}catch(e){toast(u);}}},'Copy')));};
+    const rxBar=h('div',{class:'pc-rx'});
+    const paintRx=c=>rxBar.replaceChildren(...RX.map(([k,e])=>h('button',{class:'pc-r'+(c.reaction===k?' on':''),'aria-label':k,onclick:async()=>{try{const r=await rpc('pc_react',{p_id:id,p_key:k});last=r;paintRx(r);}catch(x){toast(friendlyError(x),'err');}}},e)));
     const draw=c=>{
-      if(c.status==='open'){const age=Date.now()-t0;box.replaceChildren(h('div',{class:'pc-spin'}),h('h2',null,c.mode==='friend'?'Waiting for your friend':'Finding someone to paint it\u2026'),
-        h('p',{class:'pc-sub'},c.mode==='friend'?'Send them the link. When they open it, their 5 minutes start.':'Someone who is online will pick it up. Keep this page open.'),
-        c.mode==='friend'||age>45000?linkBox(c):null,age>45000&&c.mode!=='friend'?h('p',{class:'pc-sub'},'Taking a while. You can also send this link to a friend.'):null,
-        h('button',{class:'dw-link',onclick:async()=>{stop();try{await rpc('pc_cancel',{p_id:id});}catch(e){}go('#/challenge');}},'Cancel'));}
-      else if(c.status==='painting'){const left=(new Date(c.deadline).getTime()-(Date.now()+off))/1000;box.replaceChildren(h('div',{class:'pc-brush'},'\uD83D\uDD8C\uFE0F'),h('h2',null,(c.painter_name||'Someone')+' is painting it'),h('div',{class:'pc-clock'},fm(left)),h('p',{class:'pc-sub'},'Your painting arrives here the moment they submit it.'));}
-      else if(c.status==='done'){if(revealed){paintRx(c);return;}revealed=true;reveal(c);}
-      else{box.replaceChildren(h('div',{class:'pc-emoji'},'\u231B'),h('h2',null,'This challenge ended'),h('p',{class:'pc-sub'},'Nobody finished it in time. Try another one.'),again,home_);stop();}
+      const title=h('p',{class:'pc-ptxt'},'\u201C'+(c.prompt||'Request')+'\u201D');
+      if(c.status==='open'||c.status==='offered'){const old=Date.now()-t0>45000;box.replaceChildren(h('div',{class:'pc-spin'}),h('h2',null,c.mode==='friend'?'Waiting for your friend':'Finding someone to draw it\u2026'),title,
+        h('p',{class:'pc-sub'},c.mode==='friend'?'Send them the link. Their 5 minutes start when they press Draw.':c.status==='offered'?'Someone is looking at your request.':'Someone who is online will pick it up. You can leave this page. It will wait in your inbox.'),
+        c.mode==='friend'||old?linkBox(c):null,old&&c.mode!=='friend'?h('p',{class:'pc-sub'},'Taking a while. You can also send this link to a friend.'):null,
+        h('button',{class:'dw-link',onclick:async()=>{stop();try{await rpc('pc_cancel',{p_id:id});}catch(e){}go('#/challenge');}},'Cancel request'));}
+      else if(c.status==='painting'){const left=(new Date(c.deadline).getTime()-(Date.now()+off))/1000;box.replaceChildren(h('div',{class:'pc-brush'},'\uD83D\uDD8C\uFE0F'),h('h2',null,(c.painter_name||'Someone')+' is drawing it'),title,h('div',{class:'pc-clock'},fm(left)),h('p',{class:'pc-sub'},'Your picture arrives here when they finish it.'));}
+      else if(c.status==='done'){if(!revealed){revealed=true;reveal(c);}}
+      else{box.replaceChildren(h('div',{class:'pc-emoji'},'\u231B'),h('h2',null,'This request ended'),title,h('p',{class:'pc-sub'},'Nobody finished it in time. Try again.'),again);stop();}
     };
-    const reveal=c=>{
-      const img=h('img',{class:'pc-res',alt:'Finished painting',src:publicUrl('room-images',c.result_path)});
+    const reveal=c=>{rpc('pc_mark',{p_id:id,p_action:'seen'}).catch(()=>{});
       const cur=h('div',{class:'pc-curtain'},h('b',null,'Reveal'));
-      box.replaceChildren(h('h2',null,(c.painter_name||'Someone')+' finished it'),h('div',{class:'pc-stage'},img,cur),h('div',{class:'pc-rx'}),again,home_);
-      paintRx(c);setTimeout(()=>cur.classList.add('open'),500);setTimeout(()=>cur.remove(),1700);
-    };
-    const paintRx=c=>{const bar=box.querySelector('.pc-rx');if(!bar)return;bar.replaceChildren(...RX.map(([k,e])=>h('button',{class:'pc-r'+(c.reaction===k?' on':''),'aria-label':k,onclick:async()=>{try{const r=await rpc('pc_react',{p_id:id,p_key:k});last=r;paintRx(r);}catch(x){toast(friendlyError(x),'err');}}},e)));};
-    const t0=Date.now();
+      box.replaceChildren(h('h2',null,(c.painter_name||'Someone')+' drew it'),h('p',{class:'pc-ptxt'},'\u201C'+(c.prompt||'')+'\u201D'),h('div',{class:'pc-stage'},h('img',{class:'pc-res',alt:'The drawing',src:imgOf(c.result_path)}),cur),rxBar,
+        h('div',{class:'pc-row'},h('button',{class:'btn coral',onclick:()=>shareX(c)},'Share on X'),h('button',{class:'btn',onclick:()=>saveImg(c)},'Save image')),again,inb);
+      paintRx(c);setTimeout(()=>cur.classList.add('open'),500);setTimeout(()=>cur.remove(),1700);};
     const tick=async()=>{if(!alive||!w.isConnected){stop();return;}
-      try{if(!document.hidden||!last){const c=await rpc('pc_status',{p_id:id});off=c.now-Date.now();last=c;draw(c);if(c.status==='done')return;}}catch(e){if(!last){box.replaceChildren(h('p',{class:'pc-sub'},friendlyError(e)),home_);stop();return;}}
+      try{const c=await rpc('pc_status',{p_id:id});off=c.now-Date.now();last=c;draw(c);if(c.status==='done')return;}catch(e){if(!last){box.replaceChildren(h('p',{class:'pc-sub'},friendlyError(e)),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Back'));stop();return;}}
       t=setTimeout(tick,last&&last.status==='painting'?1000:1500);};
     tick();
   }
 
-  /* ---------------- painter: join by link ---------------- */
-  async function join(code){
-    const w=shell();head(w,'Painting challenge',()=>go('#/'));const box=h('div',{class:'pc-mine'},h('div',{class:'pc-spin'}));w.append(box);
-    try{
-      if(!await ensureSession())throw new Error('Could not open the challenge right now');
-      const c=await rpc('pc_peek',{p_code:code});
-      if(c.role==='sender'){box.replaceChildren(h('h2',null,'This is your challenge'),h('p',{class:'pc-sub'},'Send the link to a friend.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge/my/'+c.id)},'See my challenge'));return;}
-      if(c.role==='painter'&&c.status==='painting'){go('#/challenge/play/'+c.id);return;}
-      if(c.status!=='open'){box.replaceChildren(h('div',{class:'pc-emoji'},'\u231B'),h('h2',null,'This challenge is no longer open'),h('p',{class:'pc-sub'},'It was taken or it ended. Send your own!'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge')},'Open Paint Challenge'));return;}
-      const go1=h('button',{class:'btn coral block'},'Start painting');
-      go1.onclick=async()=>{go1.disabled=true;try{const r=await rpc('pc_claim',{p_code:code});go('#/challenge/play/'+r.id);}catch(e){toast(friendlyError(e),'err');go1.disabled=false;}};
-      box.replaceChildren(h('div',{class:'pc-emoji'},'\uD83C\uDFA8'),h('h2',null,c.sender_name+' sent you a painting challenge'),h('p',{class:'pc-sub'},'You will get a numbered guide and a colour palette. You have 5 minutes once you start. Paint with your finger, then submit.'),go1);
-    }catch(e){box.replaceChildren(h('h2',null,'Could not open this challenge'),h('p',{class:'pc-sub'},friendlyError(e)),h('button',{class:'btn block',onclick:()=>go('#/')},'Back to home'));}
+  /* ---------------- inbox and my drawings ---------------- */
+  async function inbox(){
+    const w=shell();head(w,'Inbox');const box=h('div',{class:'pc-list'},h('div',{class:'pc-spin'}));w.append(box);
+    let L=[];try{await ensureSession();L=await rpc('pc_list',{p_kind:'inbox'});}catch(e){box.replaceChildren(h('p',{class:'pc-sub'},friendlyError(e)));return;}
+    if(!L.length){box.replaceChildren(h('div',{class:'pc-emoji'},'\uD83D\uDCEC'),h('p',{class:'pc-sub'},'No pictures yet. Send a request and your drawing arrives here.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge/send')},'Send a request'));return;}
+    box.replaceChildren(...L.map(c=>{const el=h('div',{class:'pc-item'});
+      const rx=h('div',{class:'pc-rx small'}),pRx=()=>rx.replaceChildren(...RX.map(([k,e])=>h('button',{class:'pc-r'+(c.reaction===k?' on':''),onclick:async()=>{try{const r=await rpc('pc_react',{p_id:c.id,p_key:k});c.reaction=r.reaction;pRx();}catch(x){toast(friendlyError(x),'err');}}},e)));pRx();
+      el.append(h('div',{class:'pc-ih'},!c.seen?h('span',{class:'pc-new'},'NEW'):null,h('b',null,'\u201C'+(c.prompt||'')+'\u201D')),h('img',{src:imgOf(c.result_path),alt:'Drawing',loading:'lazy'}),
+        h('div',{class:'pc-im'},h('span',null,ago(c.done_at)+' \u00B7 by '+(c.painter_name||'Someone')),h('span',null,'Arrived in '+mins(c)+' min')),rx,
+        h('div',{class:'pc-ia'},h('button',{class:'btn coral small',onclick:()=>shareX(c)},'Share on X'),h('button',{class:'btn small',onclick:()=>saveImg(c)},'Save image'),
+          h('button',{class:'dw-link',onclick:async()=>{if(!await confirmBox('Hide this picture?','It will be removed from your inbox.','Hide',true))return;try{await rpc('pc_mark',{p_id:c.id,p_action:'hide'});el.remove();toast('Hidden');}catch(e){toast(friendlyError(e),'err');}}},'Hide'),
+          h('button',{class:'dw-link',onclick:async()=>{if(!await confirmBox('Report this picture?','We hide it from you and our team can review it.','Report',true))return;try{await rpc('pc_mark',{p_id:c.id,p_action:'report'});el.remove();toast('Reported. Thank you.');}catch(e){toast(friendlyError(e),'err');}}},'Report')));
+      if(!c.seen)rpc('pc_mark',{p_id:c.id,p_action:'seen'}).catch(()=>{});return el;}));
+  }
+  async function drawn(){
+    const w=shell();head(w,'The pictures I drew');const box=h('div',{class:'pc-grid2'},h('div',{class:'pc-spin'}));w.append(box);
+    let L=[];try{await ensureSession();L=await rpc('pc_list',{p_kind:'drawn'});}catch(e){box.replaceChildren(h('p',{class:'pc-sub'},friendlyError(e)));return;}
+    if(!L.length){box.replaceChildren(h('p',{class:'pc-sub'},'You have not finished a drawing yet. Tap Draw to start one.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw'));return;}
+    box.replaceChildren(...L.map(c=>h('div',{class:'pc-gi'},h('img',{src:imgOf(c.result_path),alt:'My drawing',loading:'lazy'}),h('small',null,'\u201C'+(c.prompt||'')+'\u201D'),h('div',{class:'pc-ia'},h('button',{class:'btn small',onclick:()=>saveImg(c)},'Save'),h('button',{class:'btn small',onclick:()=>shareX(c)},'Share on X')))));
   }
 
-  /* ---------------- painter: the guided canvas ---------------- */
+  /* ---------------- the canvas: free hand tools or the numbered guide ---------------- */
   async function play(id){
     const v=setView(true);v.classList.add('pc-view');document.title='OpenWalls: Paint Challenge';
     const root=h('div',{class:'pc-paint'});v.append(root);root.append(h('div',{class:'pc-spin',style:{margin:'40vh auto'}}));
-    let c;try{if(!await ensureSession())throw new Error('Could not open the challenge');c=await rpc('pc_status',{p_id:id});}catch(e){root.replaceChildren(h('div',{class:'pc-mine'},h('h2',null,'Could not open this challenge'),h('p',{class:'pc-sub'},friendlyError(e)),h('button',{class:'btn block',onclick:()=>go('#/')},'Back to home')));return;}
+    let c;try{if(!await ensureSession())throw new Error('Could not open the request');c=await rpc('pc_status',{p_id:id});}catch(e){root.replaceChildren(h('div',{class:'pc-mine'},h('h2',null,'Could not open this request'),h('p',{class:'pc-sub'},friendlyError(e)),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Back')));return;}
     if(c.role!=='painter'){go('#/challenge/my/'+id);return;}
     if(c.status==='done'){finish(root,c);return;}
-    if(c.status!=='painting'){root.replaceChildren(h('div',{class:'pc-mine'},h('div',{class:'pc-emoji'},'\u231B'),h('h2',null,'Time ran out'),h('p',{class:'pc-sub'},'This challenge has ended.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge')},'Paint Challenge')));return;}
-    const ref=c.ref,CW=OWPaint.CW,CH=OWPaint.CH,off=c.now-Date.now(),end=new Date(c.deadline).getTime();
-    const pc=new OWPaint.PC();let pal=OWPaint.refPalette(ref),color=pal[0][1],tool='b',size=16,guideOn=true,numOn=true,alive=true,sent=false;
-    const timer=h('div',{class:'pc-timer'},'5:00');
-    const submit=h('button',{class:'pc-submit'},'Submit');
-    const mini=h('button',{class:'pc-mini','aria-label':'Reference picture. Tap to enlarge.'});const mg=h('canvas',{width:120,height:150});mini.append(mg);
-    const drawMini=()=>{const g=mg.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,120,150);g.drawImage(OWPaint.refCanvas(ref,drawMini),0,0,120,150);};drawMini();
-    mini.onclick=()=>{const big=h('canvas',{width:400,height:500,style:{width:'100%',height:'auto',borderRadius:'12px',display:'block'}});const g=big.getContext('2d');const pn=()=>g.drawImage(OWPaint.refCanvas(ref,pn),0,0);pn();const ov=h('div',{class:'pc-refov',onclick:()=>ov.remove()},h('div',null,h('b',null,'Reference'),big,h('button',{class:'btn block',style:{marginTop:'10px'}},'Back to painting')));root.append(ov);};
-    const gcv=h('canvas',{class:'pc-guide',width:CW,height:CH});
-    const drawGuide=()=>{const g=gcv.getContext('2d');g.clearRect(0,0,CW,CH);if(guideOn)g.drawImage(OWPaint.guideCanvas(ref,drawGuide),0,0);if(numOn)g.drawImage(OWPaint.numberCanvas(ref,drawGuide),0,0);};drawGuide();
-    pc.cv.className='pc-cv';const stack=h('div',{class:'pc-stack'},pc.cv,gcv);
-    const fit=()=>{const vh=window.innerHeight,vw=window.innerWidth,maxH=vh-210,w=Math.min(vw-12,maxH*CW/CH);stack.style.width=Math.round(w)+'px';stack.style.height=Math.round(w*CH/CW)+'px';};fit();window.addEventListener('resize',fit);
-    /* finger painting */
+    if(c.status==='offered'||c.status==='open'){go('#/challenge/draw');return;}
+    if(c.status!=='painting'){root.replaceChildren(h('div',{class:'pc-mine'},h('div',{class:'pc-emoji'},'\u231B'),h('h2',null,'Time ran out'),h('p',{class:'pc-sub'},'This request has ended.'),h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw another')));return;}
+    const guided=c.style==='guide'&&!!c.ref,ref=c.ref,CW=OWPaint.CW,CH=OWPaint.CH,off=c.now-Date.now(),end=new Date(c.deadline).getTime(),total=Math.max(1,end-(new Date(c.accepted_at).getTime()||end-300000));
+    const pc=new OWPaint.PC();let pal=guided?OWPaint.refPalette(ref):COLS.map((x,i)=>['Colour '+(i+1),x]),color=guided?pal[0][1]:COLS[0],tool='b',size=guided?16:10,guideOn=true,numOn=true,alive=true,sent=false;
+    const timer=h('div',{class:'pc-timer'},'5:00'),bar=h('i'),prog=h('div',{class:'pc-prog'},bar);
+    const give=h('button',{class:'pc-give'},'Give up'),done=h('button',{class:'pc-submit'},'Finished! Sending');
+    const stack=h('div',{class:'pc-stack'});pc.cv.className='pc-cv';stack.append(pc.cv);
+    const mid=h('div',{class:'pc-mid'},stack);
+    if(guided){
+      const gcv=h('canvas',{class:'pc-guide',width:CW,height:CH});stack.append(gcv);
+      const drawGuide=()=>{const g=gcv.getContext('2d');g.clearRect(0,0,CW,CH);if(guideOn)g.drawImage(OWPaint.guideCanvas(ref,drawGuide),0,0);if(numOn)g.drawImage(OWPaint.numberCanvas(ref,drawGuide),0,0);};drawGuide();
+      const mini=h('button',{class:'pc-mini','aria-label':'Reference picture. Tap to enlarge.'});const mg=h('canvas',{width:120,height:150});mini.append(mg);
+      const drawMini=()=>{const g=mg.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,120,150);g.drawImage(OWPaint.refCanvas(ref,drawMini),0,0,120,150);};drawMini();
+      mini.onclick=()=>{const big=h('canvas',{width:400,height:500,style:{width:'100%',height:'auto',borderRadius:'12px',display:'block'}});const g=big.getContext('2d');const pn=()=>g.drawImage(OWPaint.refCanvas(ref,pn),0,0);pn();const ov=h('div',{class:'pc-refov',onclick:()=>ov.remove()},h('div',null,h('b',null,'Reference'),big,h('button',{class:'btn block',style:{marginTop:'10px'}},'Back to drawing')));root.append(ov);};
+      mid.append(mini);
+      stack._tg=()=>[h('button',{class:'pc-t'+(numOn?' on':''),onclick:()=>{numOn=!numOn;drawGuide();paintTools();}},'Numbers'),h('button',{class:'pc-t'+(guideOn?' on':''),onclick:()=>{guideOn=!guideOn;drawGuide();paintTools();}},'Lines')];
+    }
+    const fit=()=>{const vh=window.innerHeight,vw=window.innerWidth,maxH=vh-(guided?250:268),w=Math.min(vw-14,maxH*CW/CH);stack.style.width=Math.round(w)+'px';stack.style.height=Math.round(w*CH/CW)+'px';};fit();window.addEventListener('resize',fit);
     let cur=null;const pos=e=>{const r=stack.getBoundingClientRect();return[Math.max(0,Math.min(CW,(e.clientX-r.left)/r.width*CW)),Math.max(0,Math.min(CH,(e.clientY-r.top)/r.height*CH))];};
-    const sz=()=>tool==='e'?size*1.6:size;
-    stack.addEventListener('pointerdown',e=>{if(sent)return;e.preventDefault();try{stack.setPointerCapture(e.pointerId);}catch(x){}const [x,y]=pos(e);cur=pc.start(tool,color,sz(),x,y,e.pointerId);});
+    stack.addEventListener('pointerdown',e=>{if(sent)return;e.preventDefault();try{stack.setPointerCapture(e.pointerId);}catch(x){}const [x,y]=pos(e);
+      if(tool==='f'){pc.ops.push({k:'s',t:'b',c:color,z:1500,p:[Math.round(CW/2),Math.round(CH/2)]});pc.redo=[];pc.render();return;}
+      cur=pc.start(tool==='e'?'e':'b',color,tool==='e'?size*1.6:size,x,y,e.pointerId);});
     stack.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];(ev.length?ev:[e]).forEach(q=>{const [x,y]=pos(q);pc.extend(cur,x,y);});});
     const up=()=>{cur=null;};stack.addEventListener('pointerup',up);stack.addEventListener('pointercancel',up);stack.addEventListener('contextmenu',e=>e.preventDefault());
-    /* palette and tools */
-    const sw=h('div',{class:'pc-sw'}),paintSw=()=>sw.replaceChildren(...pal.map(([n,hex],i)=>h('button',{class:'pc-c'+(hex===color&&tool==='b'?' on':''),'aria-label':n,style:{background:hex},onclick:()=>{color=hex;tool='b';paintSw();paintTools();}},h('i',{style:{color:((parseInt(hex.slice(1),16)>>16)*.299+((parseInt(hex.slice(1),16)>>8)&255)*.587+(parseInt(hex.slice(1),16)&255)*.114)>150?'#111':'#fff'}},String(i+1)))));paintSw();
-    const tb=h('div',{class:'pc-tools'}),sl=h('input',{type:'range',min:'4',max:'40',value:String(size),'aria-label':'Brush size'});sl.oninput=()=>{size=+sl.value;};
-    const paintTools=()=>tb.replaceChildren(h('button',{class:'pc-t'+(tool==='b'?' on':''),onclick:()=>{tool='b';paintSw();paintTools();}},icon('brush'),'Brush'),h('button',{class:'pc-t'+(tool==='e'?' on':''),onclick:()=>{tool='e';paintSw();paintTools();}},'Eraser'),h('button',{class:'pc-t',onclick:()=>pc.undo()},icon('back'),'Undo'),h('button',{class:'pc-t'+(numOn?' on':''),onclick:()=>{numOn=!numOn;drawGuide();paintTools();}},'Numbers'),h('button',{class:'pc-t'+(guideOn?' on':''),onclick:()=>{guideOn=!guideOn;drawGuide();paintTools();}},'Lines'));paintTools();
-    root.replaceChildren(h('div',{class:'pc-top'},h('div',{class:'pc-from'},'Challenge from ',h('b',null,c.sender_name)),timer,submit),h('div',{class:'pc-mid'},stack,mini),h('div',{class:'pc-bot'},sw,h('div',{class:'pc-sizerow'},sl),tb));
-    /* submit: save the picture, send it, show the finish screen */
-    const send=async(auto)=>{if(sent)return;if(!auto&&pc.empty()&&!await confirmBox('Submit an empty canvas?','You have not painted anything yet.','Submit',false))return;sent=true;alive=false;submit.disabled=true;submit.textContent='Sending\u2026';
-      try{const blob=await new Promise(res=>pc.hires(1.4).toBlob(res,'image/jpeg',.9));if(!blob)throw new Error('Could not save your painting');const path=await uploadFile('room-images',blob,'jpg','image/jpeg');const r=await rpc('pc_submit',{p_id:id,p_path:path});window.removeEventListener('resize',fit);finish(root,r,URL.createObjectURL(blob));}
-      catch(e){sent=false;alive=true;submit.disabled=false;submit.textContent='Submit';toast(friendlyError(e),'err');if(auto)setTimeout(()=>send(true),2500);}};
-    submit.onclick=()=>send(false);
-    const tick=()=>{if(!alive||!root.isConnected){window.removeEventListener('resize',fit);return;}const left=(end-(Date.now()+off))/1000;timer.textContent=fm(left);timer.classList.toggle('low',left<30);if(left<=0&&!sent){timer.textContent='0:00';toast('Time is up. Sending your painting\u2026');send(true);return;}setTimeout(tick,250);};tick();
+    const sw=h('div',{class:'pc-sw'}),pick=h('input',{type:'color',value:'#ff5a3c','aria-label':'More colours',class:'pc-pick'});pick.oninput=()=>{color=pick.value;tool=tool==='e'?'b':tool;paintSw();paintTools();};
+    const lum=hex=>{const n=parseInt(hex.slice(1),16);return(n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114;};
+    const paintSw=()=>sw.replaceChildren(...pal.map(([n,hex],i)=>h('button',{class:'pc-c'+(hex===color&&tool!=='e'?' on':''),'aria-label':n,style:{background:hex},onclick:()=>{color=hex;if(tool==='e')tool='b';paintSw();paintTools();}},guided?h('i',{style:{color:lum(hex)>150?'#111':'#fff'}},String(i+1)):null)),guided?null:pick);paintSw();
+    const sl=h('input',{type:'range',min:'3',max:'44',value:String(size),'aria-label':'Brush size'});sl.oninput=()=>{size=+sl.value;};
+    const tb=h('div',{class:'pc-tools'});
+    const paintTools=()=>tb.replaceChildren(h('button',{class:'pc-t'+(tool==='b'?' on':''),onclick:()=>{tool='b';paintTools();}},icon('brush'),'Pen'),h('button',{class:'pc-t'+(tool==='e'?' on':''),onclick:()=>{tool='e';paintTools();}},'Eraser'),guided?null:h('button',{class:'pc-t'+(tool==='f'?' on':''),onclick:()=>{tool='f';paintTools();}},'Fill'),
+      h('button',{class:'pc-t',onclick:()=>pc.undo()},'\u21A9 Undo'),h('button',{class:'pc-t',onclick:()=>pc.redoOp()},'\u21AA Redo'),...(stack._tg?stack._tg():[]));paintTools();
+    root.replaceChildren(h('div',{class:'pc-top'},h('div',{class:'pc-tm'},timer),h('div',{class:'pc-topic2'},h('small',null,guided?'Topic':'Topic'),h('b',null,c.prompt||'Draw anything'))),prog,mid,h('div',{class:'pc-bot'},sw,h('div',{class:'pc-sizerow'},sl),tb,h('div',{class:'pc-act'},give,done)));
+    /* leaving: first back press shows a notice, the second asks Leave or Cancel */
+    let stage=0,dlg=null;const guard_=()=>{try{history.pushState({pcg:1},'');}catch(e){}};guard_();
+    window.onbeforeunload=e=>{if(sent)return;e.preventDefault();e.returnValue='';return '';};
+    const notice=()=>{root.querySelector('.pc-note')&&root.querySelector('.pc-note').remove();const n=h('div',{class:'pc-note'},'I\u2019m still drawing. If you want to stop, please press \u201CGive up\u201D.');root.append(n);setTimeout(()=>n.remove(),3500);};
+    const leave=()=>{cleanup();go('#/challenge');};
+    const ask=()=>{if(dlg)return;root.querySelector('.pc-note')&&root.querySelector('.pc-note').remove();dlg=h('div',{class:'pc-leave'},h('div',null,h('h3',null,'Leave site?'),h('p',null,'Changes that you made may not be saved.'),h('div',{class:'pc-la'},h('button',{onclick:()=>{dlg.remove();dlg=null;stage=0;}},'Cancel'),h('button',{onclick:()=>{dlg.remove();dlg=null;leave();}},'Leave'))));root.append(dlg);};
+    const onPop=()=>{if(!root.isConnected||sent){cleanup();return;}guard_();if(dlg)return;if(stage===0){stage=1;notice();}else{ask();}};
+    window.addEventListener('popstate',onPop);
+    function cleanup(){alive=false;window.removeEventListener('popstate',onPop);window.removeEventListener('resize',fit);window.onbeforeunload=null;}
+    give.onclick=async()=>{if(!await confirmBox('Give up?','Your drawing will not be sent.','Give up',true))return;cleanup();toast('Request dropped');go('#/challenge');};
+    const sendIt=async(auto)=>{if(sent)return;if(!auto&&pc.empty()&&!await confirmBox('Send an empty canvas?','You have not drawn anything yet.','Send',false))return;sent=true;done.disabled=true;done.textContent='Sending\u2026';
+      try{const blob=await new Promise(res=>pc.hires(1.4).toBlob(res,'image/jpeg',.9));if(!blob)throw new Error('Could not save your drawing');const path=await uploadFile('room-images',blob,'jpg','image/jpeg');const r=await rpc('pc_submit',{p_id:id,p_path:path});cleanup();finish(root,r,URL.createObjectURL(blob));}
+      catch(e){sent=false;done.disabled=false;done.textContent='Finished! Sending';toast(friendlyError(e),'err');if(auto)setTimeout(()=>sendIt(true),2500);}};
+    done.onclick=()=>sendIt(false);
+    const tick=()=>{if(!root.isConnected){cleanup();return;}if(!alive&&!sent)return;const left=(end-(Date.now()+off))/1000;timer.textContent=fm(left);timer.classList.toggle('low',left<30);bar.style.width=Math.max(0,Math.min(100,left*1000/total*100))+'%';if(left<=0&&!sent){timer.textContent='0:00';toast('Time is up. Sending your drawing\u2026');sendIt(true);}if(!sent||left>0)setTimeout(tick,250);};tick();
   }
   function finish(root,c,url){
-    root.replaceChildren(h('div',{class:'pc-mine'},h('div',{class:'pc-emoji'},'\uD83C\uDF89'),h('h2',null,'Submitted!'),url?h('img',{class:'pc-res',src:url,alt:'Your painting'}):null,
-      h('p',{class:'pc-sub'},c.sender_name+' will see your painting and can react to it.'),
-      h('button',{class:'btn coral block',onclick:()=>pick()},'Send a challenge back'),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Paint another'),h('button',{class:'btn block',onclick:()=>go('#/')},'Home')));
+    root.replaceChildren(h('div',{class:'pc-mine'},h('div',{class:'pc-emoji'},'\uD83C\uDF89'),h('h2',null,'Sent!'),url?h('img',{class:'pc-res',src:url,alt:'Your drawing'}):null,
+      h('p',{class:'pc-sub'},c.sender_name+' will find it in their inbox.'),
+      h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw another'),h('button',{class:'btn block',onclick:()=>go('#/challenge/send')},'Send a request'),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Paint Challenge')));
   }
 
   function view(sub){
     sub=sub||'';let m;
-    if((m=/^join\/([a-z0-9]+)/i.exec(sub)))return join(m[1]);
+    if((m=/^join\/([a-z0-9]+)/i.exec(sub)))return offer(m[1]);
     if((m=/^my\/([0-9a-f-]{36})/i.exec(sub)))return mine(m[1]);
     if((m=/^play\/([0-9a-f-]{36})/i.exec(sub)))return play(m[1]);
-    if(sub==='pick')return pick();
+    if(sub==='send'||sub==='pick')return send();
+    if(sub==='draw')return offer(null);
+    if(sub==='inbox')return inbox();
+    if(sub==='drawn')return drawn();
     return home();
   }
-  return{view,pick};
+  return{view,pick:send};
 })();
