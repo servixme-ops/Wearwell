@@ -157,8 +157,8 @@ const OWDodge=(()=>{
     const fx=PaintLayer(fxCv);
 
     /* HUD */
-    const lives=h('div',{class:'dg-lives'}),stageEl=h('div',{class:'dg-stage'},'Stage 1'),scoreEl=h('div',{class:'dg-score'},'0');
-    const hud=h('div',{class:'dg-hud'},OWCountry.backBtn(exit),h('div',{class:'dg-mid'},lives,stageEl),scoreEl);root.append(hud);
+    const lives=h('div',{class:'dg-lives'}),stageEl=h('div',{class:'dg-stage'},'Stage 1'),scoreEl=h('div',{class:'dg-score'},'0'),prevEl=h('small',{class:'dg-prev'});
+    const hud=h('div',{class:'dg-hud'},OWCountry.backBtn(exit),h('div',{class:'dg-mid'},lives,stageEl),h('div',{class:'dg-sw'},scoreEl,prevEl));root.append(hud);
     const banner=h('div',{class:'dg-banner'});root.append(banner);
     const note=h('div',{class:'dg-note'});root.append(note);
     const showBanner=(t,sub,ms)=>{banner.replaceChildren(h('b',null,t),sub?h('small',null,sub):null);banner.classList.remove('on');void banner.offsetWidth;banner.classList.add('on');clearTimeout(showBanner.t);showBanner.t=setTimeout(()=>banner.classList.remove('on'),ms||1400);};
@@ -196,9 +196,9 @@ const OWDodge=(()=>{
 
     /* state */
     const G={phase:'intro',stage:1,def:null,lives:3,score:0,dodged:0,throwsLeft:0,cool:1.2,darts:[],pending:[],anger:0,mood:null,moodT:0,clearT:0,facePaints:0,flying:null,shake:0,time:0,respawn:0,over:false,hit:false,best:0};
-    try{G.best=+localStorage.getItem('ow_dg_best')||0;}catch(e){}
+    try{G.best=+localStorage.getItem('ow_dg_best')||0;G.last=+localStorage.getItem('ow_dg_last')||0;}catch(e){}
     const drawLives=()=>{lives.replaceChildren(...[0,1,2].map(i=>h('i',{class:'dg-life'+(i<G.lives?'':' gone'),style:{background:LIFE_CSS[i]}})));};
-    const setScore=()=>{scoreEl.textContent=G.score;};
+    const setScore=()=>{scoreEl.textContent=G.score;prevEl.textContent=(G.last?'Last '+G.last+' · ':'')+'Best '+Math.max(G.best,G.score);};setScore();
 
     /* man animation: idle -> wind -> throw -> recover */
     const A={phase:'idle',t:0,dur:.4,cb:null,fake:false};
@@ -366,7 +366,7 @@ const OWDodge=(()=>{
       let cc=null;try{cc=await OWCountry.myCountry();}catch(e){}
       const pts=Math.min(150,Math.round(G.score/9)+(G.stage-1)*8);let shown=0;
       if(cc&&pts>0&&G.score>0){try{await OWCountry.add('dodge',pts);shown=pts;}catch(e){}}
-      const best=G.score>G.best;try{if(best)localStorage.setItem('ow_dg_best',G.score);}catch(e){}if(best)G.best=G.score;
+      const best=G.score>G.best;try{localStorage.setItem('ow_dg_last',G.score);G.last=G.score;if(best)localStorage.setItem('ow_dg_best',G.score);}catch(e){}if(best)G.best=G.score;
       const text='I reached stage '+G.stage+' in Dodge the Darts on OpenWalls with '+G.score+' points. Can you beat me?';
       const flag=cc?OWCountry.flagOf(cc):'\u{1F3F3}\uFE0F';
       const ov=h('div',{class:'dg-ov'},h('div',{class:'dg-card'},
