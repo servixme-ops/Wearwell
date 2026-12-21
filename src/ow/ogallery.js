@@ -1,7 +1,7 @@
-/* ---------- OWGal: the OpenWalls gallery, where everyone shares their drawings, paintings and paint splashes ---------- */
+/* ---------- OWGal: the OpenWalls gallery, where everyone shares their drawings, paintings and pixel art ---------- */
 const OWGal=(()=>{
   const KEYS=[['heart','\u2764\uFE0F'],['fire','\u{1F525}'],['love','\u{1F60D}'],['clap','\u{1F44F}'],['laugh','\u{1F602}']],EM={};KEYS.forEach(k=>EM[k[0]]=k[1]);
-  const KINDS=[['all','All'],['draw','Draw'],['paint','Paint'],['splash','Splash'],['pixel','Pixel']],KL={draw:'Draw',paint:'Paint',splash:'Splash',pixel:'Pixel art'};
+  const KINDS=[['all','All'],['draw','Draw'],['paint','Paint'],['pixel','Pixel']],KL={draw:'Draw',paint:'Paint',pixel:'Pixel art'};
   const src=p=>publicUrl('room-images',p),cnt=n=>{n=+n||0;return n>=1000?(n/1000).toFixed(n>=10000?0:1)+'k':String(n);};
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const signed=()=>!!(Auth.user&&!Auth.guest);
@@ -62,7 +62,7 @@ const OWGal=(()=>{
       seg.replaceChildren(...[['top','Top'],['new','New']].map(([k,l])=>h('button',{class:k===sort?'on':'',onclick:()=>{sort=k;mkTabs();reset();}},l)));};
     async function load(){if(busy||done)return;busy=true;const g=gen;more.replaceChildren(spinner());
       try{const rows=await rpc('og_list',{p_kind:kind,p_sort:sort,p_limit:24,p_off:off});if(g!==gen)return;off+=rows.length;if(rows.length<24)done=true;grid.append(...rows.map(card));
-        more.replaceChildren(...(done?(grid.children.length?[]:[h('div',{class:'og-empty'},h('b',null,'Nothing here yet'),h('span',null,'Be the first to add your art. Finish a drawing, painting, splash wall or pixel art and tap Add to gallery.'))]):[h('button',{class:'btn',onclick:load},'Show more')]));}
+        more.replaceChildren(...(done?(grid.children.length?[]:[h('div',{class:'og-empty'},h('b',null,'Nothing here yet'),h('span',null,'Be the first to add your art. Finish a drawing, painting or pixel art and tap Add to gallery.'))]):[h('button',{class:'btn',onclick:load},'Show more')]));}
       catch(e){if(g===gen)more.replaceChildren(h('button',{class:'btn',onclick:()=>{busy=false;load();}},'Try again'));}busy=false;}
     function reset(){gen++;off=0;done=false;busy=false;grid.replaceChildren();load();}
     host.append(tabs,seg,grid,more);mkTabs();load();
