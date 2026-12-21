@@ -1046,7 +1046,7 @@ function route(){
     const v=setView(false);drawNav('me');v.append(h('div',{style:{padding:'90px 24px',textAlign:'center'}},logoEl(56),h('h2',{style:{margin:'18px 0 6px'}},'Reconnecting\u2026'),h('p',{class:'tag'},'We are waiting for your connection. Your account will open as soon as it is back.'),h('button',{class:'btn',style:{marginTop:'14px'},onclick:()=>{Auth._retrying=false;Auth._retryLoad();toast('Trying again');}},'Try again')));
     return;
   }
-  if(hs!=='me'){history.replaceState(null,'','#/me');App.route='me';}
+  if(hs!=='me'){history.replaceState(null,'','#/');return route();}
   return meView();
 }
 window.addEventListener('hashchange',route);
@@ -1072,13 +1072,13 @@ window.addEventListener('hashchange',route);
   Auth.on(ev=>{if(ev==='recovery')newPwSheet();});
   if(Auth.recovery)setTimeout(newPwSheet,300);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshUnread();});
-  Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);setTimeout(()=>{try{OWPaint.photoArtReturn();}catch(e){}},700);try{if(Auth.user)OWTv.restore(Auth.user.id);}catch(e){}
+  Auth.init().then(()=>{route();setTimeout(()=>{try{OWPlans.checkReturn();}catch(e){}},400);
     if(Auth.user&&window.OWA&&OWA.prefetch){let g='f';try{g=(JSON.parse(localStorage.getItem('ow_avatar')||'{}').g)||'f';}catch(e){}OWA.prefetch([g]);setTimeout(()=>OWA.prefetch(['m','f']),5000);}
-    refreshUnread();onboard();setTimeout(()=>{try{OWPaint.photoArtCheck();}catch(e){}},1500);[25000,60000].forEach(ms=>setTimeout(()=>{try{if(Auth.user&&!onboarding&&!/^(space\/|edit|chat)/.test(App.route))PWA.nudge();}catch(e){}},ms));ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));}).catch(()=>route());
-  Auth.on(ev=>{if(ev==='signin'){onboard();}if(ev==='signin')ensureRoom().then(()=>setTimeout(()=>OWPrev.ensureMine(),4000));});
+    refreshUnread();onboard();}).catch(()=>route());
+  Auth.on(ev=>{if(ev==='signin'){onboard();}});
   /* when the connection comes back, reload what is on screen by itself (never inside a room, editor, chat or space, where it would interrupt) */
   let wasOff=!navigator.onLine;
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{OWPaint.photoArtCheck();}catch(e){}}});
+  
   window.addEventListener('offline',()=>{wasOff=true;});
   window.addEventListener('online',()=>{if(!wasOff&&!document.querySelector('.empty-state,.spin-wrap'))return;wasOff=false;
     setTimeout(()=>{if(!navigator.onLine)return;toast('Back online','ok');if(/^(edit|@|chat|space\/)/.test(App.route))return;try{route();refreshUnread();}catch(e){}},600);});
