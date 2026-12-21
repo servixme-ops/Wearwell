@@ -43,14 +43,14 @@ const OWDuo=(()=>{
       const rot=setInterval(()=>{if(!alive||!ge.isConnected){clearInterval(rot);return;}ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
       const hint=h('p',{class:'f-hint',style:{display:'none',textAlign:'center',margin:'8px 24px 0'}},'Most people online are in the middle of a drawing. You will be matched as soon as someone finishes.');
-      const soloB=h('button',{class:'btn coral',style:{display:'none',marginTop:'10px'},onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}go('#/solo');}},'No one else online. Paint solo instead');
+      const soloB=h('button',{class:'btn coral',style:{display:'none',marginTop:'10px'},onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}go('#/challenge');}},'Send a painting prompt to someone');
       const loadOn=async()=>{if(!alive||!onl.isConnected)return;try{const n=await rpc('dw_online');onl.lastChild.textContent=Math.max(1,+n||0)+' online';soloB.style.display=(+n||0)<=1?'':'none';hint.style.display=(+n||0)>1?'':'none';}catch(e){}};const onT=setInterval(()=>{if(!alive||!onl.isConnected){clearInterval(onT);return;}loadOn();},6000);
       show(h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,hint,soloB,h('button',{class:'dw-ghost',onclick:()=>{clearInterval(rot);stop();try{rpc('dw_cancel');}catch(e){}leave();}},'Cancel')));loadOn();
       stop();
       const tick=async()=>{if(!alive||document.hidden)return;
         try{const r=await rpc('dw_find',{p_cc:c||''});
           if(r.status==='match'){stop();clearInterval(rot);begin(r.id);return;}
-          if(Date.now()-t0>60000){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'No one is around right now'),h('p',null,'No one is around to draw with right now. Paint on your own while you wait, or try again in a moment.'),h('button',{class:'dw-go',onclick:()=>{go('#/solo');}},'Paint solo instead'),h('button',{class:'dw-ghost',onclick:find},'Try again'),h('button',{class:'dw-ghost',onclick:leave},'Back')));try{rpc('dw_cancel');}catch(e){}}
+          if(Date.now()-t0>60000){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'No one is around right now'),h('p',null,'No one is around to draw with right now. Send a painting prompt to someone while you wait, or try again in a moment.'),h('button',{class:'dw-go',onclick:()=>{go('#/challenge');}},'Send a painting prompt to someone'),h('button',{class:'dw-ghost',onclick:find},'Try again'),h('button',{class:'dw-ghost',onclick:leave},'Back')));try{rpc('dw_cancel');}catch(e){}}
         }catch(e){stop();clearInterval(rot);show(h('div',{class:'dw-wait'},h('h2',null,'Something went wrong'),h('p',null,friendlyError(e)),h('button',{class:'dw-go',onclick:find},'Try again')));}};
       const ph=()=>{try{rpc('dw_cancel');}catch(e){}};window.addEventListener('pagehide',ph);const prevS=stop;
       tick();timer=setInterval(tick,1500);

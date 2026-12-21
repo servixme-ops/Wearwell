@@ -966,9 +966,17 @@ async function dropPhotoArt(ref){
 /* Photo to artwork: pick a photo, confirm the fee, paint it in the background. Also used from the room paint studio. */
 let paBusy2=false;
   async function photoArtFlow(){
-    toast('Photo to artwork is not available currently');return;
         if(paBusy2)return;paBusy2=true;
         try{
+          /* Photo to artwork unlocks by sharing on X first (once per picture) */
+          let ok=false;try{ok=Date.now()-(+localStorage.getItem('ow_pa_x')||0)<3600000;}catch(e){}
+          if(!ok){await new Promise(res=>{sheet('Share on X to unlock',(b,close)=>{let done=false;
+            const share=h('button',{class:'btn coral block'},'Share on X'),go2=h('button',{class:'btn block',style:{marginTop:'8px'},disabled:true},'Continue to Photo to artwork');
+            share.onclick=()=>{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I am turning my photo into Retro-Pop art to paint on OpenWalls. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/?c=5'),'_blank','noopener');try{localStorage.setItem('ow_pa_x',String(Date.now()));}catch(e){}ok=true;go2.disabled=false;share.textContent='Shared. Tap Continue';};
+            go2.onclick=()=>{done=true;close();};
+            b.append(h('p',{class:'f-hint'},'Photo to artwork is unlocked when you share OpenWalls on X. Tap Share on X, post it, then come back and continue.'),share,go2);},{onClose:()=>res()});});
+            if(!ok)return;}
+
           let fc=0;try{const f=await sb.rpc('photo_art_free_count');fc=Number(f.data)||0;}catch(e){}
           if(!fc){toast('You have used today\u2019s free picture. Come back tomorrow for another one.','err');return;}
           const txt='This is your free picture for today. You get one free picture a day.';
@@ -976,7 +984,7 @@ let paBusy2=false;
           const f=await pickPhoto({title:'Use this photo?',text:txt,ok:'Make my artwork'});
           if(!f)return;
           closeDialogs();
-          await uploadPhoto(()=>{},{fn:'photo-art',max:1024,file:f});
+          await uploadPhoto(()=>{},{fn:'photo-art',max:1024,file:f});try{localStorage.removeItem('ow_pa_x');}catch(e){}
         }finally{paBusy2=false;}}
 
 /* ---------------- attach the studio to a running Space stage ---------------- */
@@ -1346,12 +1354,12 @@ function attach(R,ctx){
             h('div',{class:'pt-refs'},rows.map(r=>h('button',{class:'pt-rb'+(sp.ref==='img:'+r.image_path?' on':''),onclick:async()=>{await send_('ref','img:'+r.image_path);}},h('img',{src:publicUrl('room-images',r.image_path),alt:'Photo artwork',loading:'lazy',style:{width:'100%',aspectRatio:'4/5',objectFit:'cover',borderRadius:'10px',display:'block'}})))));
         }).catch(()=>{});
         return box;};
-      const photoBtn=h('button',{class:'btn small',disabled:true,style:{opacity:.55}},'Photo to artwork'),portraitBtn=h('button',{class:'btn small',disabled:true,style:{opacity:.55}},'Photo to portrait');
+      const photoBtn=h('button',{class:'btn small coral',onclick:()=>photoArtFlow()},'Photo to artwork');
       sb.functions.invoke('photo-art-pay?action=price').then(r=>{const k=r&&r.data&&r.data.amount_kobo;if(k>0)paPrice=Math.round(k/100);}).catch(()=>{});
       
       const upBox=h('div',{class:'pt-up'},h('b',null,'Start from a photo'),
-        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into a painting you paint yourself, or into a painted portrait.'),
-        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn,portraitBtn),h('small',{style:{display:'block',marginTop:'6px',opacity:.7}},'Not available currently'),
+        h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Turn your photo into a painting you paint yourself. Share on X first to unlock it.'),
+        h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}},photoBtn),
         photoStatus(),mineArt());
       body.append(...(ctx.solo?[]:[h('p',{class:'f-hint'},'Session: '+(sp.state==='waiting'?'waiting to start':sp.state)),ctl]),h('div',{class:'f-label',style:{margin:'14px 0 6px'}},'Reference picture'),upBox,grid,h('div',{class:'pt-hc',style:{marginTop:'8px'}},clr),
         null);
@@ -1388,5 +1396,5 @@ function attach(R,ctx){
     async finalSave(){ctx.final=true;await saveNow();},
     destroy(){/* save the latest strokes before leaving, so coming back never shows an older or empty canvas */try{if(!dead&&mine.ops.length)saveNow();}catch(e){}dead=true;paWatch.delete(autoPhotoRef);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);window.removeEventListener('focus',wake);clearTimeout(saveT);try{if(mine._ac)mine._ac.abort();}catch(e){}try{if(ov){mine.cv.remove();ov.remove();ov=null;}}catch(e){}try{R.host.removeEventListener('click',onClick);}catch(e){}try{ch&&sb.removeChannel(ch);}catch(e){}badges.forEach(b=>b.remove());hud.remove();}};
 }
-return{attach,photoArtFlow,galleryView,myArtworks,photoArtCheck,photoArtReturn,walletTopup,PC,REFS,guideCanvas,numberCanvas,refCanvas,refPalette};
+return{attach,photoArtFlow,galleryView,myArtworks,photoArtCheck,photoArtReturn,walletTopup,PC,REFS,refGroups,uploadPhoto,CW,CH,guideCanvas,numberCanvas,refCanvas,refPalette};
 })();

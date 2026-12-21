@@ -60,8 +60,8 @@ const OWHome=(()=>{
         drawDemo(),
         h('div',{class:'lp-ctas'},h('button',{class:'lp-big',onclick:()=>go('#/draw')},'DRAW WITH SOMEONE')),
         h('small',null,'No sign-up \u00b7 Instant'),metLink()),
-      sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. No sign-up needed. Create an account only when you want to hang a painting on your wall.'),
-        h('button',{class:'lp-pill dark',onclick:solo},'Paint solo')),
+      sec('lp-alt',h('h2',null,'Paint Challenge'),h('p',{class:'lp-lead'},'Send a picture to a stranger or a friend. They paint it in 5 minutes and you see the result. No sign-up needed.'),
+        h('button',{class:'lp-pill dark',onclick:()=>go('#/challenge')},'Start a challenge')),
       (()=>{const box=h('div',{class:'cp-lp'}),s2=sec('lp-alt',h('h2',null,'Fly your flag'),h('p',{class:'lp-lead'},'Every game you play earns points for your country. See where it stands.'),box,h('button',{class:'lp-pill dark',onclick:()=>go('#/play')},'See all activities'));
         (async()=>{try{const c=await OWCountry.myCountry(),b=await OWCountry.board(null);if(!b.length){box.remove();return;}box.append(...b.slice(0,5).map((r,i)=>h('div',{class:'cp-row'+(r.country===c?' me':'')},h('span',{class:'cp-n'},i+1),h('span',{class:'cp-fl'},OWCountry.flagOf(r.country)),h('b',null,OWCountry.nameOf(r.country)),h('em',null,(+r.score).toLocaleString('en-US')))));}catch(e){}})();return s2;})(),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'))));

@@ -419,8 +419,7 @@ function artworksHub(){
     const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(()=>{try{fn();}catch(e){toast('Not available right now','err');}},200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
     body.append(h('div',{class:'list'},
       row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks()),
-      row('frame','My portraits','Photos turned into portraits',()=>OWPortrait.mine('portraits')),
-      row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
+            row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
   });
 }
 async function meView(){
@@ -434,7 +433,7 @@ async function meView(){
   v.replaceChildren(h('div',{class:'pg-head'},h('div',{class:'brand'},logoEl(30),h('b',null,'OpenWalls')),themeButton('dsc-ic')),
     h('div',{class:'me-card'},avatarEl(p,'lg'),h('h3',null,'@'+(p.username||'you')),p.bio?h('p',null,p.bio):null,h('p',{class:'me-visits'},vis+(vis===1?' wall visit':' wall visits')),h('button',{class:'btn small',onclick:editProfileSheet},'Edit profile')),
     h('div',{class:'me-acts'},
-      h('button',{class:'btn block coral',onclick:()=>OWHome.soloSheet()},icon('brush'),'Paint solo')),
+      h('button',{class:'btn block coral',onclick:()=>go('#/challenge')},icon('brush'),'Paint Challenge')),
     h('div',{class:'me-games'},h('small',null,'Play for your country'),h('div',{class:'me-gr'},...OWCountry.ACTS.map(a=>h('button',{class:'me-g g-'+a.id,onclick:()=>go('#/play/'+a.id)},h('span',{class:'me-gi'},a.ic),h('b',null,({draw:'Draw',colormix:'Colour',pixel:'Pixel',balloon:'Balloons',dodge:'Dodge',wordduel:'Words'})[a.id]||a.name))))),
     h('div',{class:'roomcard'},room?OWPrev.node(Object.assign({},room,{id:room.id}),'pshot','Your wall'):h('div',{class:'pshot ph'},'Your wall is empty. Paint something, then hang it here.'),
       h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>go('#/edit')},'Hang on my wall'),room?h('button',{class:'btn light',onclick:()=>go('#/@'+p.username)},'View'):null,room?h('button',{class:'btn light',onclick:()=>shareRoom(p.username,room.name,room.visibility)},'Share'):null)),
@@ -1022,6 +1021,7 @@ function route(){
   if(hs==='battle'){history.replaceState(null,'','#/dodge');return route();}
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
+  if(hs==='challenge'||hs.startsWith('challenge/')){App.route='play';return OWChallenge.view(hs.slice(10).replace(/^\//,''));}
   if(hs==='dodge'){App.route='play';return OWDodge.view();}
   if(hs==='play'){App.route='play';return OWCountry.home();}
   if(hs==='play/all'){App.route='play';return OWCountry.ranking();}
@@ -1031,7 +1031,7 @@ function route(){
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
   /* painting solo needs no account: only hanging a painting on a wall does */
-  if(hs==='solo'){history.replaceState(null,'',Auth.user&&!Auth.guest?'#/me':'#/');route();setTimeout(()=>OWHome.soloSheet(),400);return;}
+  if(hs==='solo'){history.replaceState(null,'','#/challenge');return route();}
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
   if(hs===''){App.route='home';return OWCountry.home();}
