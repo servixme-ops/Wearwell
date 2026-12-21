@@ -1957,3 +1957,5 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .dg-card h2{margin:6px 0 8px;font:900 28px var(--disp,inherit)}.dg-card p{margin:0 0 16px;opacity:.75}.dg-big{font:900 46px var(--disp,inherit)}
 .dg-row{display:flex;justify-content:space-around;margin:12px 0}.dg-row b{display:block;font:900 26px var(--disp,inherit)}.dg-row small{opacity:.65}
 .dg-pts{font-weight:800;margin:10px 0 14px}.dg-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+.lp-langtop{margin-left:auto}.lp-langtop .dw-lang{max-width:none;font-size:13px;padding:6px 12px}.lp-nav .lp-acts{flex-basis:100%;margin-left:0;justify-content:flex-end}

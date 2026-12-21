@@ -27,9 +27,9 @@ const OWCountry=(()=>{
   async function saveArt(blob,title){if(!Auth.user||Auth.guest){toast('Log in to save to My artworks');return false;}
     try{const path=await uploadFile('room-images',blob,'png','image/png');const x=await sb.rpc('paint_artwork_save',{p_path:path,p_title:title,p_space_title:''});if(x.error)throw x.error;toast('Saved to My artworks','ok');return true;}catch(e){toast('Could not save it','err');return false;}}
   /* the two buttons every finished game can show: save to My artworks (login only) and download */
-  function xBtn(text){return h('button',{class:'btn small ghost x-btn',onclick:()=>{const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent('https://openwalls.app');window.open(u,'_blank','noopener');}},'Share on X');}
+  function xBtn(text){return h('button',{class:'btn small ghost x-btn',onclick:()=>{const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent('https://openwalls.app/?c=5');window.open(u,'_blank','noopener');}},'Share on X');}
   function shareMenu(o){sheet('Share',(body,close)=>{body.append(h('button',{class:'btn block',onclick:()=>{close();o.doShare();}},'Share picture'),
-    h('button',{class:'btn block x-btn',style:{marginTop:'10px'},onclick:()=>{close();window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(o.text)+'&url='+encodeURIComponent('https://openwalls.app'),'_blank','noopener');}},'Share on X'));});}
+    h('button',{class:'btn block x-btn',style:{marginTop:'10px'},onclick:()=>{close();window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(o.text)+'&url='+encodeURIComponent('https://openwalls.app/?c=5'),'_blank','noopener');}},'Share on X'));});}
   function backBtn(fn){return h('button',{class:'bk-btn','aria-label':'Back',onclick:fn},icon('back'));}
   function artBtns(getBlob,title,file){const wrap=h('div',{class:'px-rb'});
     if(Auth.user&&!Auth.guest){const s=h('button',{class:'btn small',onclick:async()=>{s.disabled=true;const b=await getBlob();if(b&&await saveArt(b,title)){s.textContent='Saved';}else s.disabled=false;}},'Save to My artworks');wrap.append(s);}
@@ -59,7 +59,7 @@ const OWCountry=(()=>{
     const cards=h('div',{class:'fy-grid'},...ACTS.map(a=>h('button',{class:'fy-card',onclick:()=>go('#/play/'+a.id)},DEMO[a.id](),h('b',null,a.name),h('small',null,a.short||a.line))));
     const box=h('div',{class:'cp-lp'});
     v.append(h('div',{class:'lp'},
-      h('div',{class:'lp-langrow'},window.OWLang?OWLang.btn():null),h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),h('div',{class:'lp-acts'},h('button',{class:'lp-gal',onclick:()=>go('#/gallery')},icon('frame'),'Gallery'),flag,themeButton('dsc-ic'),me||h('button',{class:'lp-link',onclick:()=>{try{authSheet('signin');}catch(e){}}},'Login'))),
+      h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),h('div',{class:'lp-langtop'},window.OWLang?OWLang.btn():null),h('div',{class:'lp-acts'},h('button',{class:'lp-gal',onclick:()=>go('#/gallery')},icon('frame'),'Gallery'),flag,themeButton('dsc-ic'),me||h('button',{class:'lp-link',onclick:()=>{try{authSheet('signin');}catch(e){}}},'Login'))),
       sec('lp-hero fy-hero',h('a',{class:'fy-coin',href:'https://pump.fun/coin/M87yVFm3Y2Axhu7zyTkveWhKD7Q37oQAYSbPSAVpump',target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),h('h1',null,'Fly your flag'),h('p',{class:'lp-sub'},'Play against other countries. Every game earns points for yours.'),mine,cards),
       (()=>{const s2=sec('lp-alt',h('h2',null,'Country ranking'),h('p',{class:'lp-lead'},'See where your country stands overall.'),box,h('button',{class:'lp-pill dark',onclick:()=>go('#/play/all')},'Full ranking'));return s2;})(),
       sec('lp-alt',h('h2',null,'Prefer to paint alone?'),h('p',{class:'lp-lead'},'Paint solo at your own pace. No sign-up needed. Create an account only when you want to hang a painting on your wall.'),h('button',{class:'lp-pill dark',onclick:()=>OWHome.soloSheet()},'Paint solo')),
