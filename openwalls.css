@@ -1933,7 +1933,7 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .lp-langrow{display:flex;justify-content:flex-end;padding:8px 16px 0}.lp-langrow .dw-lang{max-width:none;font-size:13px;padding:6px 12px}
 .og-name{width:100%;box-sizing:border-box;margin:10px 0 6px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper2);color:var(--ink);font:inherit}
 /* v588 Dodge the Darts */
-.me-gr{grid-template-columns:repeat(6,1fr);gap:6px}.me-g.g-dodge .me-gi{background:#ff5a3c}
+.me-gr{grid-template-columns:repeat(5,1fr);gap:8px}.me-g.g-dodge .me-gi{background:#ff5a3c}
 .fy-dg{background:linear-gradient(#1b1236,#3a1a5c);position:relative;overflow:hidden}
 .fy-dg .mn{position:absolute;left:50%;top:10%;width:34px;height:44px;margin-left:-17px;border-radius:50% 50% 38% 38%;background:#f5c40c;box-shadow:0 -14px 0 -2px #e8b48f}
 .fy-dg .bl{position:absolute;left:62%;bottom:12%;width:30px;height:38px;border-radius:50%;background:#e5322d;box-shadow:inset -5px -6px 0 rgba(0,0,0,.18),inset 5px 6px 0 rgba(255,255,255,.25)}

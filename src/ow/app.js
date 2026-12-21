@@ -1019,12 +1019,13 @@ function route(){
   if(hs==='draw'){App.route='draw';return OWDuo.view();}
   if(hs==='gallery'||/^gallery\//.test(hs)){App.route='gallery';return OWGal.view(hs.split('/')[1]);}
   if(hs==='mix'){App.route='mix';return OWMix.view();}
-  if(hs==='battle'){App.route='mix';try{sessionStorage.setItem('ow_mix_go','wall');}catch(e){}return OWMix.view();}
+  if(hs==='battle'){history.replaceState(null,'','#/dodge');return route();}
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
   if(hs==='dodge'){App.route='play';return OWDodge.view();}
   if(hs==='play'){App.route='play';return OWCountry.home();}
   if(hs==='play/all'){App.route='play';return OWCountry.ranking();}
+  if(hs==='play/balloon'){history.replaceState(null,'','#/dodge');return route();}
   if(/^play\//.test(hs)){const a=OWCountry.ACTS.find(x=>x.id===hs.split('/')[1]);if(a&&a.route&&(!a.gated||OWMix.allowed())){history.replaceState(null,'',a.route);return route();}if(a)toast('Coming soon');history.replaceState(null,'','#/');return route();}/* colour mixing: testing, admin account only */
   /* chat with strangers is gone: the old meet links lead to drawing with someone */
   if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
