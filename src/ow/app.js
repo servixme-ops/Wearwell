@@ -1010,12 +1010,12 @@ function route(){
   document.querySelectorAll('.sheet-ov,.dlg-ov,.sp-tip').forEach(e=>e.remove());const hs=decodeURIComponent(location.hash.replace(/^#\/?/,''));
   if(App.parked&&(!Auth.user||!App.parked.alive()))killParked();
   const K=App.keep;
-  if(K&&App.teardown&&Auth.user&&K.alive()&&hs!=='space/'+K.id){App.parked=K;App.keep=null;App.teardown=null;try{K.pause();}catch(e){}parkPill();}
+  if(false){}
   else{teardown();App.keep=null;}
   if(App.parked&&hs.startsWith('space/')&&hs!=='space/'+App.parked.id)killParked();
   if(App.parked&&hs==='space/'+App.parked.id){const P=App.parked;App.parked=null;document.querySelectorAll('.sp-park').forEach(e=>e.remove());$view().replaceWith(P.view);$nav().classList.add('hide');App.route=hs;App.hadRoute=true;App.teardown=P.teardown;App.keep=P;try{P.resume();}catch(e){}requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));return;}
   App.hadRoute=App.route!=='';App.route=hs||'wall';
-  document.title="OpenWalls · Discover what's on everyone's walls";
+  document.title='OpenWalls: Fly your flag';
   if(hs==='draw'){App.route='draw';return OWDuo.view();}
   if(hs==='gallery'||/^gallery\//.test(hs)){App.route='gallery';return OWGal.view(hs.split('/')[1]);}
   if(hs==='mix'){App.route='mix';return OWMix.view();}
@@ -1056,7 +1056,7 @@ window.addEventListener('hashchange',route);
   /* coming back from Paystack: land on the session that was paid for (or Me for the monthly plan), not the homepage */
   {const sp=new URLSearchParams(location.search),rf=sp.get('reference')||sp.get('trxref');if(rf&&/^OW(P[SM]|WL)-/.test(rf)){let r=null;try{r=JSON.parse(sessionStorage.getItem(/^OWWL-/.test(rf)?'ow_pa_ret':'ow_plan_ret')||'null');}catch(e){}let back=null;try{back=localStorage.getItem('ow_last');}catch(e){}if(!(back&&/^#\/\S+/.test(back)))back=r&&r.space?'#/space/'+r.space:'#/me';history.replaceState(null,'',location.pathname+location.search+back);}}
   /* opened fresh (no page in the address): go back to where the person was */
-  if(!location.hash||/^#\/?$/.test(location.hash)){try{const l=localStorage.getItem('ow_last');if(l&&/^#\/\S+/.test(l)&&!new URLSearchParams(location.search).get('room'))history.replaceState(null,'',location.pathname+location.search+l);}catch(e){}}
+  if(false){try{const l=localStorage.getItem('ow_last');if(l&&/^#\/\S+/.test(l)&&!new URLSearchParams(location.search).get('room'))history.replaceState(null,'',location.pathname+location.search+l);}catch(e){}}
   const q=new URLSearchParams(location.search).get('room');if(q&&!location.hash)history.replaceState(null,'',location.pathname+'#/@'+q);
   Auth.on(ev=>{if((ev==='signin'||ev==='signout')&&!/^(edit|@|chat|meet|draw|space\/)/.test(App.route))route();});
   Auth.on(ev=>{if(ev==='signout')setAppBadge(0);});

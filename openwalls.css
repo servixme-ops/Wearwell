@@ -1959,3 +1959,4 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .dg-pts{font-weight:800;margin:10px 0 14px}.dg-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 
 .lp-langtop{margin-left:auto}.lp-langtop .dw-lang{max-width:none;font-size:13px;padding:6px 12px}.lp-nav .lp-acts{flex-basis:100%;margin-left:0;justify-content:flex-end}
+.dg-sw{display:flex;flex-direction:column;align-items:flex-end;min-width:46px}.dg-prev{color:#fff;opacity:.8;font:700 11px var(--disp,inherit);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5)}.sp-park{display:none!important}
