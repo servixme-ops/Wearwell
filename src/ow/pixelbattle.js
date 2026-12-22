@@ -165,7 +165,7 @@ const OWPix=(()=>{
       g.textAlign='center';g.fillStyle='#fff';g.font='900 64px system-ui,sans-serif';g.fillText('PIXEL ART BATTLE',W/2,100);g.font='700 40px system-ui,sans-serif';g.fillText(pic.name+' \u00b7 '+title,W/2,160);
       const one=(grid,sc,x,y,sz,label)=>{const t=document.createElement('canvas');drawGrid(t,grid,sz,{plain:true});g.fillStyle='#fff';g.fillRect(x-8,y-8,sz+16,sz+16);g.drawImage(t,x,y,sz,sz);g.fillStyle='#fff';g.font='800 44px system-ui,sans-serif';g.fillText(label,x+sz/2,y+sz+60);g.font='900 90px system-ui,sans-serif';g.fillText(sc.total,x+sz/2,y+sz+160);};
       g.imageSmoothingEnabled=false;
-      if(theirs){one(mine,a,60,260,450,fl(st.myCc)+' You');one(theirs,b,570,260,450,fl(st.theirCc)+' '+cn(st.theirCc));}else one(mine,a,(W-700)/2,260,700,'Score');
+      if(theirs){one(mine,a,60,260,450,'You');one(theirs,b,570,260,450,'Them');}else one(mine,a,(W-700)/2,260,700,'Score');
       g.fillStyle='#ffd23f';g.beginPath();g.roundRect?g.roundRect(W/2-260,H-120,520,86,43):g.rect(W/2-260,H-120,520,86);g.fill();g.fillStyle='#1c1f2e';g.font='900 44px ui-monospace,monospace';g.fillText('openwalls.app',W/2,H-63);
       const bl=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([bl],'pixel-art-battle.png',{type:'image/png'});
       try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Pixel Art Battle'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
