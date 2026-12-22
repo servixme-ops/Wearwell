@@ -367,11 +367,11 @@ const OWDodge=(()=>{
       const pts=Math.min(150,Math.round(G.score/9)+(G.stage-1)*8);let shown=0;
       if(cc&&pts>0&&G.score>0){try{await OWCountry.add('dodge',pts);shown=pts;}catch(e){}}
       const best=G.score>G.best;try{localStorage.setItem('ow_dg_last',G.score);G.last=G.score;if(best)localStorage.setItem('ow_dg_best',G.score);}catch(e){}if(best)G.best=G.score;
-      const took=OWCountry.fmtT(Date.now()-(G.t0||Date.now()));const text='I survived '+took+' (stage '+G.stage+', '+G.score+' points) in Dodge the Darts on OpenWalls. Can you beat my time?';
+      const took=OWCountry.fmtT(Date.now()-(G.t0||Date.now()));const text='I survived '+took+' and dodged '+G.dodged+' dart'+(G.dodged===1?'':'s')+' in Dodge the Darts on OpenWalls. Can you beat my time?';
       const flag=cc?OWCountry.flagOf(cc):'\u{1F3F3}\uFE0F';
       const ov=h('div',{class:'dg-ov'},h('div',{class:'dg-card'},
         h('div',{class:'dg-big'},'Stage '+G.stage),h('h2',null,best?'New best!':'Game over'),
-        h('div',{class:'dg-row'},h('div',null,h('b',null,String(G.score)),h('small',null,'Score')),h('div',null,h('b',null,took),h('small',null,'Time')),h('div',null,h('b',null,String(G.best)),h('small',null,'Best'))),
+        h('div',{class:'dg-row'},h('div',null,h('b',null,String(G.score)),h('small',null,'Score')),h('div',null,h('b',null,took),h('small',null,'Time')),h('div',null,h('b',null,String(G.dodged)),h('small',null,'Darts dodged')),h('div',null,h('b',null,String(G.best)),h('small',null,'Best'))),
         shown?h('p',{class:'dg-pts'},'+'+shown+' points'):null,
         h('div',{class:'dg-btns'},h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text,doShare:shareIt})},'Share'),h('button',{class:'btn small coral',onclick:()=>{ov.remove();reset();}},'Play again'),h('button',{class:'btn small',onclick:exit},'Close')),OWCountry.moreBtn()));
       root.append(ov);
