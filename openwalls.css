@@ -2096,14 +2096,14 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 
 .gm-sc-draw svg{width:100%;height:100%}
 .gm-sc-draw path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:7;stroke-dasharray:1;stroke-dashoffset:1}
-.gm-sc-draw .dl path{stroke:#ff5a3c;animation:drwl 5s ease-in-out infinite}
-.gm-sc-draw .dr path{stroke:#2f7de1;animation:drwr 5s ease-in-out infinite}
-.gm-sc-draw .a2,.gm-sc-draw .b2{animation-delay:.5s!important}.gm-sc-draw .a3,.gm-sc-draw .b3{animation-delay:.9s!important}
+.gm-sc-draw .dl path{stroke:#ff4f9a;animation:drwl 5s ease-in-out infinite}
+.gm-sc-draw .dr path{stroke:#1fae7a;animation:drwr 5s ease-in-out infinite}
+.gm-sc-draw .dl path:nth-child(2),.gm-sc-draw .dr path:nth-child(2){animation-delay:.5s!important}.gm-sc-draw .dl path:nth-child(3),.gm-sc-draw .dr path:nth-child(3){animation-delay:.9s!important}.gm-sc-draw .dl path:nth-child(4),.gm-sc-draw .dr path:nth-child(4){animation-delay:1.3s!important}.gm-sc-draw .dr path:nth-child(5),.gm-sc-draw .dr path:nth-child(6){animation-delay:1.6s!important}.gm-sc-draw .sp{stroke-width:5!important;stroke:#ffb020!important}.gm-sc-draw .dr .sp{stroke:#b8e6d3!important;stroke-width:4!important}
 @keyframes drwl{0%{stroke-dashoffset:1}40%,86%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
 @keyframes drwr{0%{stroke-dashoffset:-1}40%,86%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
 .gm-sc-draw .mid{stroke:#98a2c4!important;stroke-width:2!important;stroke-dasharray:5 5!important;stroke-dashoffset:0!important;opacity:.7}
 .gm-sc-draw b{position:absolute;font:800 13px var(--disp,inherit);color:#5b6482}
-.gm-sc-draw .dwl{left:14px;top:12px;color:#ff5a3c}.gm-sc-draw .dwr{right:14px;top:12px;color:#2f7de1}
+.gm-sc-draw .dwl{left:14px;top:12px;color:#ff4f9a}.gm-sc-draw .dwr{right:14px;top:12px;color:#1fae7a}
 .gm-sc-draw .dwm{left:0;right:0;bottom:10px;text-align:center;animation:dgb 2s ease-in-out infinite}
 .gm-time{display:inline-block;margin:10px 0 2px;padding:6px 14px;border-radius:99px;background:rgba(0,0,0,.07);font:800 14px var(--disp,inherit)}
 html[data-theme=dark] .gm-time{background:rgba(255,255,255,.12)}
