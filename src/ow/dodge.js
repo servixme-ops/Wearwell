@@ -376,9 +376,9 @@ const OWDodge=(()=>{
         h('div',{class:'dg-btns'},h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text,doShare:shareIt})},'Share'),h('button',{class:'btn small coral',onclick:()=>{ov.remove();reset();}},'Play again'),h('button',{class:'btn small',onclick:exit},'Close')),OWCountry.moreBtn()));
       root.append(ov);
       async function shareIt(){try{renderer.render(scene,cam);const out=document.createElement('canvas');out.width=cv3.width;out.height=cv3.height;const x=out.getContext('2d');x.drawImage(cv3,0,0);x.drawImage(fxCv,0,0,out.width,out.height);
-          const u=out.width/400;x.fillStyle='rgba(15,10,30,.72)';x.fillRect(0,out.height-170*u,out.width,170*u);x.fillStyle='#fff';x.textAlign='center';x.font='800 '+(30*u)+'px Poppins, sans-serif';x.fillText('Stage '+G.stage+' \u00b7 '+G.score+' points',out.width/2,out.height-110*u);x.font='600 '+(17*u)+'px Poppins, sans-serif';x.fillText('Dodge the Darts \u00b7 openwalls.app',out.width/2,out.height-62*u);
+          const u=out.width/400;x.fillStyle='rgba(15,10,30,.72)';x.fillRect(0,out.height-170*u,out.width,170*u);x.fillStyle='#fff';x.textAlign='center';x.font='800 '+(26*u)+'px Poppins, sans-serif';x.fillText('Survived '+took+' \u00b7 '+G.dodged+' dart'+(G.dodged===1?'':'s')+' dodged',out.width/2,out.height-110*u);x.font='600 '+(17*u)+'px Poppins, sans-serif';x.fillText('Dodge the Darts \u00b7 openwalls.app',out.width/2,out.height-62*u);
           const blob=await new Promise(r=>out.toBlob(r,'image/png'));const file=new File([blob],'dodge-the-darts.png',{type:'image/png'});
-          if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text});else OWCountry.download(blob,'dodge-the-darts.png');}catch(e){}}
+          await OWCountry.sharePic(blob,'dodge-the-darts.png','Dodge the Darts',text);}catch(e){}}
     }
     function reset(){
       fx.clear();MP.faceCv.getContext('2d').clearRect(0,0,1024,512);MP.faceTex.needsUpdate=true;G.facePaints=0;

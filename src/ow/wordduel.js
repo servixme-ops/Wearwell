@@ -102,7 +102,7 @@ const OWWord=(()=>{
       const nobody=!solo&&!(s.their_words&&s.their_words.length)&&s.gone;
       const best=(()=>{let b=0;try{b=+localStorage.getItem('ow_wd_best')||0;if(mt>b){localStorage.setItem('ow_wd_best',mt);}}catch(e){}return b;})();
       const shareT='I scored '+mt+' in Word Duel on OpenWalls'+(solo?'':win>0?' and won for '+cn(s.my_cc)+'!':'!')+' Can you beat my score?';
-      const doShare=async()=>{try{const b=await shareCard(s,win),f=new File([b],'word-duel.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Word Duel',text:shareT});return;}catch(e){if(e&&e.name==='AbortError')return;}}OWCountry.download(b,'word-duel.png');}catch(e){toast('Could not make the picture','err');}};
+      const doShare=async()=>{try{const b=await shareCard(s,win);await OWCountry.sharePic(b,'word-duel.png','Word Duel',shareT);}catch(e){toast('Could not make the picture','err');}};
       const shareB=h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text:shareT,doShare})},'\u{1F4E3} Share');
       root.replaceChildren(bar(),h('div',{class:'wd-res'},ban,
         h('div',{class:'wd-medal'},solo?'\u{1F3AF}':win>0?'\u{1F947}':win<0?'\u{1F948}':'\u{1F91D}'),

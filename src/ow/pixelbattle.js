@@ -160,16 +160,15 @@ const OWPix=(()=>{
         h('div',{class:'px-rb'},share,gal),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close')),OWCountry.moreBtn()));
       Sx(win>0||!b?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1500);}
     async function shareImg(mine,theirs,a,b,pic,title){
-      const W=1080,H=theirs?1380:1200,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+      const W=1080,H=theirs?1380:1360,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
       const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#5b2bd6');bg.addColorStop(1,'#ff5a3c');g.fillStyle=bg;g.fillRect(0,0,W,H);
-      g.textAlign='center';g.fillStyle='#fff';g.font='900 64px system-ui,sans-serif';g.fillText('PIXEL ART BATTLE',W/2,100);g.font='700 40px system-ui,sans-serif';g.fillText(pic.name+' \u00b7 '+title,W/2,160);
+      g.textAlign='center';g.fillStyle='#fff';g.font='900 64px system-ui,sans-serif';g.fillText('PIXEL ART BATTLE',W/2,100);g.font='700 40px system-ui,sans-serif';g.fillText(pic.name+' \u00b7 '+title+' \u00b7 \u23F1 '+OWCountry.fmtT(st.took||PLAY*1000),W/2,160);
       const one=(grid,sc,x,y,sz,label)=>{const t=document.createElement('canvas');drawGrid(t,grid,sz,{plain:true});g.fillStyle='#fff';g.fillRect(x-8,y-8,sz+16,sz+16);g.drawImage(t,x,y,sz,sz);g.fillStyle='#fff';g.font='800 44px system-ui,sans-serif';g.fillText(label,x+sz/2,y+sz+60);g.font='900 90px system-ui,sans-serif';g.fillText(sc.total,x+sz/2,y+sz+160);};
       g.imageSmoothingEnabled=false;
       if(theirs){one(mine,a,60,260,450,'You');one(theirs,b,570,260,450,'Them');}else one(mine,a,(W-700)/2,260,700,'Score');
       g.fillStyle='#ffd23f';g.beginPath();g.roundRect?g.roundRect(W/2-260,H-120,520,86,43):g.rect(W/2-260,H-120,520,86);g.fill();g.fillStyle='#1c1f2e';g.font='900 44px ui-monospace,monospace';g.fillText('openwalls.app',W/2,H-63);
       const bl=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([bl],'pixel-art-battle.png',{type:'image/png'});
-      try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Pixel Art Battle'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
-      const a2=document.createElement('a');a2.href=URL.createObjectURL(bl);a2.download='pixel-art-battle.png';a2.click();}
+      await OWCountry.sharePic(bl,'pixel-art-battle.png','Pixel Art Battle','I scored '+a.total+'/100 in Pixel Art Battle in '+OWCountry.fmtT(st.took||PLAY*1000)+' on OpenWalls! Can you beat my time?');}
     if(!OWMix.allowed()){toast('This is being tested');exit();return;}
     intro();
   }

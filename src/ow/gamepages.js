@@ -28,7 +28,7 @@ window.OWGames=(()=>{
   function view(id){
     const g=G[id],act=OWCountry.ACTS.find(a=>a.id===id);if(!g||!act){go('#/');return;}
     const v=setView(true);v.classList.add('lp-view','gm-view');document.title='OpenWalls: '+act.name;
-    const play=()=>go(act.route),solo=()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(act.route);};
+    const play=()=>{try{sessionStorage.removeItem('ow_solo');}catch(e){}go(act.route);},solo=()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(act.route);};
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
     const art=h('div',{class:'gm-art'},scene(id));
     const steps=h('div',{class:'gm-steps'},...g.steps.map((s,i)=>h('div',{class:'gm-step',style:{'--d':i*.12+'s'}},h('span',{class:'gm-n'},String(i+1)),h('span',{class:'gm-e'},s[0]),h('div',null,h('b',null,s[1]),h('p',null,s[2])))));
