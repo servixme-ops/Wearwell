@@ -23,7 +23,7 @@ window.OWGames=(()=>{
     else if(id==='dodge'){x='<s class="c1"></s><s class="c2"></s><svg class="bal" viewBox="0 0 80 130"><defs><radialGradient id="gb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".6" stop-color="#e5242b"/><stop offset="1" stop-color="#a5121a"/></radialGradient></defs><ellipse cx="40" cy="42" rx="32" ry="38" fill="url(#gb)"/><path d="M36 79l4 7 4-7z" fill="#b3141c"/><path d="M40 86c-8 10 8 18 0 28s6 10 0 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><ellipse cx="28" cy="28" rx="7" ry="11" fill="#fff" opacity=".35" transform="rotate(25 28 28)"/></svg>'
       +'<svg class="dtx d1" viewBox="0 0 90 20"><path d="M0 10h60" stroke="#fff" stroke-width="3" opacity=".5"/><path d="M60 3l30 7-30 7z" fill="#e9eef5"/><path d="M8 10L0 2h12zM8 10L0 18h12z" fill="#ffd23f"/></svg><svg class="dtx d2" viewBox="0 0 90 20"><path d="M60 3l30 7-30 7z" fill="#e9eef5"/><path d="M8 10L0 2h12zM8 10L0 18h12z" fill="#ffd23f"/></svg><b class="dgs">+1 dodged!</b>';}
     else if(id==='colormix'){x='<i class="a"></i><i class="b"></i><i class="m"></i><b class="cmt">Red + Blue = ?</b>';}
-    else if(id==='draw'){x='<svg viewBox="0 0 300 180"><path class="l1" d="M40 130 Q90 30 150 110 T260 70" pathLength="1"/><path class="l2" d="M50 150 Q150 170 250 130" pathLength="1"/><circle class="dot" r="9" cx="0" cy="0"/></svg><i class="pen"></i>';}
+    else if(id==='draw'){x='<svg viewBox="0 0 300 190"><g class="dl"><path class="a1" d="M150 150V90 M150 90L100 55L40 95V150H150" pathLength="1"/><path class="a2" d="M62 150V118H88V150" pathLength="1"/><path class="a3" d="M55 100H75V84H55Z" pathLength="1"/></g><g class="dr"><path class="b1" d="M150 150H260V95L200 55L150 90" pathLength="1"/><path class="b2" d="M212 150V112H238V150" pathLength="1"/><path class="b3" d="M170 100H190V84H170Z" pathLength="1"/></g><path class="mid" d="M150 30V170" /></svg><b class="dwl">You</b><b class="dwr">Them</b><b class="dwm">Meets here</b>';}
     else{x='<span class="w w0">FRUITS</span><span class="w w1">apple</span><span class="w w2">mango</span><span class="w w3">banana</span><span class="w w4">grape</span><span class="w w5">orange</span>';}
     d.innerHTML=x;return d;}
   function view(id){
@@ -38,7 +38,7 @@ window.OWGames=(()=>{
     const btns=h('div',{class:'gm-btns'},h('button',{class:'gm-play',onclick:play},g.play),g.solo?h('button',{class:'gm-solo',onclick:solo},'Play solo'):null);
     v.append(h('div',{class:'lp gm',style:{'--gh':g.hue}},
       h('header',{class:'gm-top'},OWCountry.backBtn(()=>go('#/')),h('b',null,act.name)),
-      sec('lp-hero gm-hero',h('a',{class:'fy-coin',href:COIN,target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),art,h('h1',null,act.name),h('p',{class:'lp-sub'},g.tag),btns),
+      sec('lp-hero gm-hero',h('a',{class:'fy-coin',href:COIN,target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),art,h('h1',null,act.name),h('p',{class:'lp-sub'},g.tag),h('div',{class:'gm-time'},'\u23F1 '+({draw:'Takes 25 seconds',colormix:'Takes 1 minute',pixel:'Takes 2 minutes',dodge:'Lasts as long as you survive',wordduel:'Takes 45 seconds'}[id]||'')),btns),
       sec('lp-alt',h('h2',null,'How it works'),steps),
       sec('lp-alt',h('h2',null,'Play for your country'),h('p',{class:'lp-lead'},'Every game earns points for your flag. See where your country stands.'),h('button',{class:'lp-pill dark',onclick:()=>go('#/play/'+id)},'See the ranking')),
       sec('lp-alt',h('h2',null,'More games'),more),
