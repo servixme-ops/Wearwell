@@ -1014,7 +1014,7 @@ function route(){
   if(App.parked&&hs.startsWith('space/')&&hs!=='space/'+App.parked.id)killParked();
   if(App.parked&&hs==='space/'+App.parked.id){const P=App.parked;App.parked=null;document.querySelectorAll('.sp-park').forEach(e=>e.remove());$view().replaceWith(P.view);$nav().classList.add('hide');App.route=hs;App.hadRoute=true;App.teardown=P.teardown;App.keep=P;try{P.resume();}catch(e){}requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));return;}
   App.hadRoute=App.route!=='';App.route=hs||'wall';
-  document.title='OpenWalls: Fly your flag';
+  document.title='OpenWalls: Can you beat the clock?';
   if(hs==='draw'){App.route='draw';return OWDuo.view();}
   if(hs==='gallery'||/^gallery\//.test(hs)){App.route='gallery';return OWGal.view(hs.split('/')[1]);}
   if(hs==='mix'){App.route='mix';return OWMix.view();}

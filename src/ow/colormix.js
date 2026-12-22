@@ -530,7 +530,7 @@ function view(){
       const now=()=>Date.now()+S.off,end=S.start+60000;let over=false;
       const duel={target,finish:()=>fin(),vs:S.theirCc?flg(S.myCc)+' vs '+flg(S.theirCc):''};st.target=target;mixPage(duel);
       T(()=>{if(!alive)return;const left=Math.max(0,Math.ceil((end-now())/1000));if(duel.setTime)duel.setTime(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));const tm=root.querySelector('.mx-time');if(tm)tm.classList.toggle('low',left<=10);if(left<=0)fin();},250);
-      async function fin(){if(over)return;over=true;stopAll();const hex=(duel.current&&duel.current())||'#ffffff',p=pct(hex,target.hex);try{S.snap=duel.snap&&duel.snap();}catch(e){S.snap=null;}Snd.chime();
+      async function fin(){if(over)return;over=true;S.took=Math.max(1000,Math.min(60000,now()-S.start));stopAll();const hex=(duel.current&&duel.current())||'#ffffff',p=pct(hex,target.hex);try{S.snap=duel.snap&&duel.snap();}catch(e){S.snap=null;}Snd.chime();
         root.replaceChildren(h('div',{class:'px-wait'},h('h2',null,'Colour sent!'),h('p',null,S.room?'Waiting for the other player\u2026':'Scoring\u2026')));
         if(!S.room){results(target,hex,null);return;}
         try{await rpcw('cmx_submit',{p_id:S.room,p_hex:hex});}catch(e){}
@@ -538,13 +538,13 @@ function view(){
     function results(target,mine,theirs){
       const a=pct(mine,target.hex),b=theirs?pct(theirs,target.hex):null,win=b==null?null:a>b?1:a<b?-1:0;
       const pts=a<=0?0:b==null?Math.round(a*.4):Math.round(a*.5)+(win>0?30:win<0?5:15),cc=S.myCc;if(cc&&pts>0)OWCountry.add('colormix',pts);
-      const card=(hex,p,c,label,w)=>h('div',{class:'px-card'+(w?' win':'')},h('div',{class:'px-who'},flg(c),' ',label),h('div',{class:'mx-rsw',style:{background:hex}}),h('div',{class:'px-sc'},p+'%',h('small',null,' match')),h('code',{class:'mx-hex'},hex.toUpperCase()));
+      const card=(hex,p,c,label,w)=>h('div',{class:'px-card'+(w?' win':'')},h('div',{class:'px-who'},label==='You'?'You':'Them'),h('div',{class:'mx-rsw',style:{background:hex}}),h('div',{class:'px-sc'},p+'%',h('small',null,' match')),h('code',{class:'mx-hex'},hex.toUpperCase()));
       const cp2=h('span',{style:{display:'none'}});
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,win==null?'Your mix':win>0?'You win!':win<0?'They win':'It\u2019s a draw!'),
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
-        h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
-        h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+(pts>0?' +'+pts+' points for '+(cc?cnm(cc):'your country'):' No points this time. Try to get closer.')+(win>0?' \u2014 winner bonus!':'')),cp2,
-        h('div',{class:'px-rb'},h('button',{class:'btn',onclick:()=>{const t='I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?';OWCountry.shareMenu({text:t,doShare:async()=>{try{if(navigator.share){await navigator.share({text:t,url:OWCountry.shareUrl()});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(t+' '+OWCountry.shareUrl());toast('Copied');}catch(e){}}});}},'Share'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close')),OWCountry.moreBtn()));
+        h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,'Them',win<0)),
+        h('div',{class:'px-tm'},'\u23F1 Time '+OWCountry.fmtT(S.took||60000)),h('div',{class:'px-cc'},(pts>0?'+'+pts+' points':'No points this time. Try to get closer.')+(win>0?' \u2014 winner bonus!':'')),cp2,
+        h('div',{class:'px-rb'},h('button',{class:'btn',onclick:()=>{const t='I matched a colour '+a+'% in '+OWCountry.fmtT(S.took||60000)+' on OpenWalls Colour Mixing! Can you beat my time?';OWCountry.shareMenu({text:t,doShare:async()=>{try{if(navigator.share){await navigator.share({text:t,url:OWCountry.shareUrl()});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(t+' '+OWCountry.shareUrl());toast('Copied');}catch(e){}}});}},'Share'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close')),OWCountry.moreBtn()));
       Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
     intro();
   }

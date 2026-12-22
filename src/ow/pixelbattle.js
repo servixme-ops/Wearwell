@@ -132,7 +132,7 @@ const OWPix=(()=>{
     }
     async function finish(){
       if(st.submitted)return;st.submitted=true;st.over=true;if(st.finishRound)st.finishRound();stopAll();window.removeEventListener('resize',()=>{});
-      const mine=st.grid.join(''),box=h('div',{class:'px-wait'},h('h2',null,'Artwork sent!'),h('p',null,st.room?'Waiting for the other player\u2026':'Scoring\u2026'),chip);
+      st.took=Math.max(1000,Math.min(PLAY*1000,Date.now()+st.off-st.start));const mine=st.grid.join(''),box=h('div',{class:'px-wait'},h('h2',null,'Artwork sent!'),h('p',null,st.room?'Waiting for the other player\u2026':'Scoring\u2026'),chip);
       root.replaceChildren(box);Sx('chime');
       if(!st.room){results(mine,null);return;}
       try{await pxr('pxa_submit',{p_id:st.room,p_grid:mine});}catch(e){}
@@ -148,15 +148,15 @@ const OWPix=(()=>{
       if(cc&&a.fp>0&&pts>0)OWCountry.add('pixel',pts);
       const title=b?(win>0?'You win!':win<0?'They win':'It\u2019s a draw!'):'Your artwork';
       const mkc=(g,sc,c,label)=>{const cv=h('canvas',{class:'px-rc'});drawGrid(cv,g,Math.min(160,Math.floor((window.innerWidth-60)/2)),{plain:true});
-        return h('div',{class:'px-card'+(label==='You'&&win>0||label!=='You'&&win<0?' win':'')},h('div',{class:'px-who'},fl(c),' ',label==='You'?'You':cn(c)),cv,h('div',{class:'px-sc'},sc.total,h('small',null,' / 100')),
+        return h('div',{class:'px-card'+(label==='You'&&win>0||label!=='You'&&win<0?' win':'')},h('div',{class:'px-who'},label==='You'?'You':'Them'),cv,h('div',{class:'px-sc'},sc.total,h('small',null,' / 100')),
           h('div',{class:'px-bk'},h('span',null,'Likeness '+sc.sim+'/50'),h('span',null,'Creativity '+sc.cre+'/30'),h('span',null,'Completion '+sc.comp+'/20')));};
       const refc=h('canvas',{class:'px-rc'});drawGrid(refc,pic.g.join(''),64,{plain:true});
       try{if(mine){const cv0=document.createElement('canvas');drawGrid(cv0,mine,640,{plain:true});cv0.toBlob(b0=>OWCountry.autoSave('px'+mine+st.pic,b0,'Pixel Art'),'image/png');}}catch(e){}
-      const share=h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text:'I scored '+(mine?score(mine,pic.g).total:0)+'/100 in Pixel Art Battle on OpenWalls! Can your country beat mine?',doShare:()=>shareImg(mine,theirs,a,b,pic,title)})},'Share'),
+      const share=h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text:'I scored '+(mine?score(mine,pic.g).total:0)+'/100 in Pixel Art Battle in '+OWCountry.fmtT(st.took||PLAY*1000)+' on OpenWalls! Can you beat my time?',doShare:()=>shareImg(mine,theirs,a,b,pic,title)})},'Share'),
         gal=h('button',{class:'btn small coral',onclick:async()=>{try{const cv=document.createElement('canvas');drawGrid(cv,mine,640,{plain:true});const bl=await new Promise(r=>cv.toBlob(r,'image/png'));OWGal.post({kind:'pixel',blob:bl});}catch(e){toast('Could not add it','err');}}},'Add to gallery');
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,title),h('div',{class:'px-refrow'},refc,h('span',null,'The picture was ',h('b',null,pic.name))),
         h('div',{class:'px-cards'},mkc(mine,a,cc,'You'),b?mkc(theirs,b,st.theirCc,'Them'):h('div',{class:'px-card none'},h('p',null,st.room?'The other player left before finishing.':'No opponent this time.'))),
-        h('div',{class:'px-cc'},(cc?fl(cc):'\u{1F310}')+(pts>0?' +'+pts+' points for '+ccName:' No points this time. Draw more of the picture.')+(win>0?' \u2014 winner bonus!':b&&win<0?' \u2014 thanks for playing':'')),chip,
+        h('div',{class:'px-tm'},'\u23F1 Time '+OWCountry.fmtT(st.took||PLAY*1000)),h('div',{class:'px-cc'},(pts>0?'+'+pts+' points':'No points this time. Draw more of the picture.')+(win>0?' \u2014 winner bonus!':b&&win<0?' \u2014 thanks for playing':'')),chip,
         h('div',{class:'px-rb'},share,gal),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close')),OWCountry.moreBtn()));
       Sx(win>0||!b?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1500);}
     async function shareImg(mine,theirs,a,b,pic,title){
