@@ -10,13 +10,13 @@ window.OWChallenge=(()=>{
   const ago=t=>{const m=Math.round((Date.now()-new Date(t).getTime())/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});};
   const mins=c=>Math.max(1,Math.round((new Date(c.done_at)-new Date(c.created_at))/60000));
   const shell=cls=>{const v=setView(true);v.classList.add('pc-view');document.title='OpenWalls: Paint Challenge';const w=h('div',{class:'pc-page '+(cls||'')});v.append(w);return w;};
-  const head=(w,title,back)=>{w.append(h('div',{class:'pc-head'},h('button',{class:'bk-btn','aria-label':'Back',onclick:back||(()=>go('#/challenge'))},icon('back')),h('b',null,title)));};
+  const head=(w,title,back)=>{w.append(h('div',{class:'pc-head'},h('button',{class:'bk-btn','aria-label':'Back',onclick:back||(()=>go('#/challenge'))},icon('back')),h('b',{class:'grow'},title),window.OWLang?OWLang.btn():null));};
   const card=(emoji,t,sub,fn,cls)=>h('button',{class:'pc-card '+(cls||''),onclick:fn},h('span',{class:'pc-ce'},emoji),h('b',null,t),h('small',null,sub));
-  const row=(emoji,t,sub,fn,badge)=>h('button',{class:'pc-rowb',onclick:fn},h('span',{class:'pc-re'},emoji),h('span',{class:'grow'},h('b',null,t),h('small',null,sub)),badge?h('i',{class:'pc-badge'},String(badge)):null,icon('next'));
+  const row=(emoji,t,sub,fn,badge)=>h('button',{class:'pc-rowb',onclick:fn},h('span',{class:'pc-re'},emoji),h('span',{class:'grow'},h('b',null,t),h('small',null,sub)),badge?h('i',{class:'pc-badge'},String(badge)):null,h('span',{class:'pc-chev'},'\u203A'));
   const STX={open:['Waiting','wait'],offered:['Someone is looking','wait'],painting:['Drawing now','go'],done:['Completed','ok'],expired:['Ended','bad']};
   async function saveImg(c){try{const r=await fetch(imgOf(c.result_path));const b=await r.blob();OWCountry.download?OWCountry.download(b,'openwalls-'+c.id.slice(0,6)+'.jpg'):download(b,'openwalls-drawing.jpg');}catch(e){toast('Could not save the picture','err');}}
   function toGallery(c,blob){OWGal.post({kind:c.style==='guide'?'paint':'draw',getBlob:()=>blob?Promise.resolve(blob):fetch(imgOf(c.result_path)).then(r=>r.blob())});}
-  function shareX(c){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I asked someone on OpenWalls to draw "'+(c.prompt||'something')+'" and got this back in '+mins(c)+' min. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/?c=5'),'_blank','noopener');}
+  function shareX(c){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I asked someone on OpenWalls to draw "'+(c.prompt||'something')+'" and got this back in '+mins(c)+' min. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/g/challenge?c=1'),'_blank','noopener');}
 
   /* ---------------- home ---------------- */
   function home(){
@@ -59,7 +59,7 @@ window.OWChallenge=(()=>{
       if(c.status==='painting'){go('#/challenge/play/'+c.id);return;}
       let style=c.ref?'guide':'free';
       const opts=h('div',{class:'pc-two'}),pO=()=>opts.replaceChildren(card('\u270F\uFE0F','Free hand','Draw it your way',()=>{style='free';pO();},style==='free'?'on':''),card('\uD83C\uDFA8','Paint with a guide','Numbered lines and colours',()=>{style='guide';pO();},style==='guide'?'on':''));pO();
-      const draw=h('button',{class:'btn coral block pc-draw'},'\uD83D\uDD8D\uFE0F Draw!');draw.onclick=()=>guard(draw,async()=>{await rpc('pc_start',{p_id:c.id,p_style:style});go('#/challenge/play/'+c.id);});
+      const draw=h('button',{class:'btn coral block pc-draw'},'Draw!');draw.onclick=()=>guard(draw,async()=>{await rpc('pc_start',{p_id:c.id,p_style:style});go('#/challenge/play/'+c.id);});
       box.replaceChildren(h('div',{class:'pc-topic'},h('small',null,'Topic from '+c.sender_name),h('h2',null,c.prompt||'Draw anything'),h('p',null,'Pressing \u201CDraw\u201D starts a 5-minute timer. Once you start drawing you cannot skip.')),
         h('div',{class:'pc-lbl'},'How do you want to do it?'),c.ref?opts:h('p',{class:'pc-sub'},'Free hand: draw it your way with pens, colours and fill.'),draw,
         c.mode==='stranger'||!code?h('button',{class:'btn block',onclick:async()=>{try{await rpc('pc_pass',{p_id:c.id});}catch(e){}code=null;next();}},'Pass (change the topic)'):null,

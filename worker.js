@@ -46,6 +46,14 @@ function spaceCard(d){
   desc+=live?' Tap to join.':ended?'':' Tap to join when it starts.';
   return {title:head+clip(d.title,70)+(d.category==='sipandpaint'?' · Gist & Paint':' · OpenWalls Space'),desc,img:live?'/assets/og/live.png':'/assets/og/space.png'};
 }
+const GAMES={
+  draw:['Draw with someone on OpenWalls','Draw half a picture with a stranger from another country. Every picture earns points for your country.','/#/draw'],
+  colormix:['Colour Mixing on OpenWalls','Mix paint to match the colour before a player from another country. Closest match wins points for your country.','/#/mix'],
+  pixel:['Pixel Art Battle on OpenWalls','Copy the same picture in pixels in 2 minutes against another country. Can your country beat mine?','/#/pixel'],
+  dodge:['Dodge the Darts on OpenWalls','Be the balloon and dodge the darts through harder stages. How far can you get for your country?','/#/dodge'],
+  wordduel:['Word Duel on OpenWalls','Find more words in 45 seconds than a player from another country. Play for your flag.','/#/wordduel'],
+  challenge:['Paint Challenge on OpenWalls','Send a drawing request to a stranger or a friend. They paint it in 5 minutes and you see the result.','/#/challenge']};
+function gameCard(id){const g=GAMES[id];return g?{title:g[0],desc:g[1],img:'/assets/og/game-'+id+'.png'}:null;}
 function page(origin,path,card,dest){
   const img=origin+card.img,url=origin+path;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -67,6 +75,7 @@ export async function handle(request,env){
   /* one main address: www and the old workers.dev address go to https://openwalls.app (path, query and #links kept) */
   if(u.hostname==='www.openwalls.app'||/\.workers\.dev$/.test(u.hostname)){return Response.redirect('https://openwalls.app'+u.pathname+u.search,301);}
   if(request.method!=='GET'&&request.method!=='HEAD')return env.ASSETS.fetch(request);
+  if((m=p.match(/^\/g\/([a-z]+)\/?$/))&&GAMES[m[1]])return reply(page(u.origin,p,gameCard(m[1]),GAMES[m[1]][2]));
   if(p==='/gallery'||p==='/gallery/')return reply(page(u.origin,'/gallery',galleryCard(),'/#/@openwalls'));
   if((m=p.match(/^\/r\/([A-Za-z0-9_]{3,24})(?:\/([A-Za-z0-9]{6,64}))?\/?$/))){
     const user=m[1].toLowerCase(),code=m[2]?m[2].toLowerCase():'';
@@ -82,4 +91,4 @@ export async function handle(request,env){
   return env.ASSETS.fetch(request);
 }
 export default {fetch:handle};
-export {roomCard,spaceCard,galleryCard,page};
+export {gameCard,roomCard,spaceCard,galleryCard,page};
