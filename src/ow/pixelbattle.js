@@ -151,6 +151,7 @@ const OWPix=(()=>{
         return h('div',{class:'px-card'+(label==='You'&&win>0||label!=='You'&&win<0?' win':'')},h('div',{class:'px-who'},fl(c),' ',label==='You'?'You':cn(c)),cv,h('div',{class:'px-sc'},sc.total,h('small',null,' / 100')),
           h('div',{class:'px-bk'},h('span',null,'Likeness '+sc.sim+'/50'),h('span',null,'Creativity '+sc.cre+'/30'),h('span',null,'Completion '+sc.comp+'/20')));};
       const refc=h('canvas',{class:'px-rc'});drawGrid(refc,pic.g.join(''),64,{plain:true});
+      try{if(mine){const cv0=document.createElement('canvas');drawGrid(cv0,mine,640,{plain:true});cv0.toBlob(b0=>OWCountry.autoSave('px'+mine+st.pic,b0,'Pixel Art'),'image/png');}}catch(e){}
       const share=h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text:'I scored '+(mine?score(mine,pic.g).total:0)+'/100 in Pixel Art Battle on OpenWalls! Can your country beat mine?',doShare:()=>shareImg(mine,theirs,a,b,pic,title)})},'Share'),
         gal=h('button',{class:'btn small coral',onclick:async()=>{try{const cv=document.createElement('canvas');drawGrid(cv,mine,640,{plain:true});const bl=await new Promise(r=>cv.toBlob(r,'image/png'));OWGal.post({kind:'pixel',blob:bl});}catch(e){toast('Could not add it','err');}}},'Add to gallery');
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,title),h('div',{class:'px-refrow'},refc,h('span',null,'The picture was ',h('b',null,pic.name))),

@@ -26,6 +26,14 @@ const OWCountry=(()=>{
   function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved to your phone');}
   async function saveArt(blob,title){if(!Auth.user||Auth.guest){toast('Log in to save to My artworks');return false;}
     try{const path=await uploadFile('room-images',blob,'png','image/png');const x=await sb.rpc('paint_artwork_save',{p_path:path,p_title:title,p_space_title:''});if(x.error)throw x.error;toast('Saved to My artworks','ok');return true;}catch(e){toast('Could not save it','err');return false;}}
+  /* finished pixel pictures and drawn challenges go into My artworks by themselves (once each, signed-in only) */
+  const autoSeen=new Set();
+  async function autoSave(key,blob,title){if(!Auth.user||Auth.guest||!blob||autoSeen.has(key))return;autoSeen.add(key);
+    try{const path=await uploadFile('room-images',blob,blob.type==='image/jpeg'?'jpg':'png',blob.type||'image/png');await sb.rpc('paint_artwork_save',{p_path:path,p_title:title,p_space_title:''});}catch(e){autoSeen.delete(key);}}
+  /* the X on a painting tile: asks, then removes the row and its file */
+  function delArt(a,onGone){confirmBox('Delete this painting?','It will be removed from your paintings and from any wall it hangs on.','Delete',true).then(async ok=>{if(!ok)return;
+    try{const r=await sb.from('paint_artworks').delete().eq('id',a.id).eq('user_id',Auth.user.id).select('id');if(r.error||!(r.data||[]).length)throw r.error||new Error('x');try{await sb.storage.from('room-images').remove([a.image_path]);}catch(e){}toast('Deleted','ok');onGone&&onGone();}catch(e){toast('Could not delete it','err');}});}
+  function xTile(a,onGone){return h('span',{class:'pt-x',role:'button','aria-label':'Delete painting',onclick:ev=>{ev.stopPropagation();ev.preventDefault();delArt(a,onGone);}},'\u00d7');}
   /* the two buttons every finished game can show: save to My artworks (login only) and download */
   /* every game shares its own link card: /g/<game> is answered by the Worker with that game's picture and words */
   function shareUrl(){const h=location.hash||'';const m=[[/^#\/draw/,'draw'],[/^#\/mix/,'colormix'],[/^#\/pixel/,'pixel'],[/^#\/dodge/,'dodge'],[/^#\/wordduel/,'wordduel'],[/^#\/challenge/,'challenge']].find(x=>x[0].test(h));return m?'https://openwalls.app/g/'+m[1]+'?c=1':'https://openwalls.app/?c=5';}
@@ -101,6 +109,6 @@ const OWCountry=(()=>{
       !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null)),rk);
     (async()=>{const c=await myCountry(),b=await board(a.id);if(b.length)rk.append(rows(b,c,3));
       const i=b.findIndex(x=>x.country===c);if(c&&b.length&&i>2)rk.append(h('p',{class:'cp-none'},nameOf(c)+' is #'+(i+1)));})();}
-  return{moreBtn,DEMO,shareUrl,shareMenu,xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
+  return{autoSave,delArt,xTile,moreBtn,DEMO,shareUrl,shareMenu,xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
 })();
 window.OWCountry=OWCountry;
