@@ -34,8 +34,7 @@ function teardown(){if(App.teardown){try{App.teardown();}catch(e){}App.teardown=
 const NAV=[['wall','Wall','compass'],['discover','Rooms','room'],['create','Create','plus'],['inbox','Inbox','inbox'],['me','Profile','user']];
 let unreadN=0;
 function drawNav(active){
-  $nav().replaceChildren();$nav().classList.add('hide');return;
-  $nav().replaceChildren(...NAV.map(([k,l,ic])=>h('button',{class:'nv'+(k==='create'?' plus':'')+(k===active?' on':''),'aria-label':l+(k==='inbox'&&unreadN?' ('+unreadN+' unread)':''),'aria-current':k===active?'page':null,onclick:()=>k==='create'?create():go('#/'+k)},icon(ic),k==='create'?null:h('span',{class:'l'},l),k==='inbox'&&unreadN?h('i',{class:'badge'},unreadN>9?'9+':String(unreadN)):null)));
+  $nav().replaceChildren();$nav().classList.add('hide');
 }
 let unreadReady=false;
 /* the number on the installed app's icon follows the unread count (works in the installed app on phones that support icon badges) */
@@ -45,24 +44,8 @@ async function refreshUnread(){return;const n=await Store.unread();setAppBadge(n
 let lastAct=Date.now(),urTick=0;['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now();},{passive:true,capture:true}));
 /* every 20s while someone is using the app; once they have been idle for 2 minutes, only every minute */
 setInterval(()=>{if(!Auth.user||document.hidden)return;urTick++;if(Date.now()-lastAct>120000&&urTick%3)return;refreshUnread();},20000);
-async function startActivityPicker(){
-  if(!Auth.user){authSheet('signin','Sign in to host an activity');return;}
-  let me=null;try{me=await Store.mine();}catch(e){}
-  if(me)return OWActivity.addFlow({owner:{id:Auth.user.id}},()=>OWActivity.personalSheet({id:Auth.user.id},true));
-  sheet('You need a room first',(body,close)=>body.append(h('p',{class:'f-hint',style:{marginBottom:'10px'}},'Build your room, then host activities in it.'),h('button',{class:'btn coral block',onclick:()=>{close();go('#/edit');}},'Build my room')));
-}
-async function create(){
-  if(!Auth.user){authSheet('signup','Create an account to build your wall');return;}
-  sheet('Create',(body,close)=>{
-    const row=(ic,t,sub,fn)=>h('button',{class:'cr-row',onclick:()=>{close();fn();}},h('span',{class:'cr-ic'},icon(ic)),h('span',{class:'cr-tx'},h('b',null,t),h('span',null,sub)),h('span',{class:'cr-ar'},'\u203a'));
-    body.append(h('div',{class:'cr-list'},
-      row('house','Personal room','Build or edit your own room',()=>go('#/edit')),
-      row('sparkle','Start an activity','Host something in your room',()=>startActivityPicker()),
-      row('list','Create a list','Top 10s, favourites, collections',()=>OWFeed.listForm()),
-      row('palette','Publish artwork','Share one of your paintings',()=>OWFeed.artForm()),
-      row('topics','Discussion','Start a topic for an interest',()=>OWForum.newTopic(null))));
-  });
-}
+
+
 
 /* ---------- sign in / account ---------- */
 function authSheet(mode,why){
@@ -217,8 +200,7 @@ function artworksHub(){
   sheet('Artworks',(body,close)=>{
     const row=(ic,t,sub,fn)=>h('button',{onclick:()=>{close();setTimeout(()=>{try{fn();}catch(e){toast('Not available right now','err');}},200);}},icon(ic),h('span',{class:'grow'},h('b',null,t),h('span',{style:{display:'block',fontSize:'12.5px',opacity:.7}},sub)));
     body.append(h('div',{class:'list'},
-      row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks()),
-            row('cam','My photo artworks','Your photos painted in Afrocentric Retro-Pop style',()=>OWPortrait.mine('photo'))));
+      row('palette','My artworks','Your paintings, ready to hang on your wall',()=>OWPaint.myArtworks())));
   });
 }
 async function meView(){
