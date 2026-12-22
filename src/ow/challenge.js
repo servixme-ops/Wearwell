@@ -16,7 +16,7 @@ window.OWChallenge=(()=>{
   const STX={open:['Waiting','wait'],offered:['Someone is looking','wait'],painting:['Drawing now','go'],done:['Completed','ok'],expired:['Ended','bad']};
   async function saveImg(c){try{const r=await fetch(imgOf(c.result_path));const b=await r.blob();OWCountry.download?OWCountry.download(b,'openwalls-'+c.id.slice(0,6)+'.jpg'):download(b,'openwalls-drawing.jpg');}catch(e){toast('Could not save the picture','err');}}
   function toGallery(c,blob){OWGal.post({kind:c.style==='guide'?'paint':'draw',getBlob:()=>blob?Promise.resolve(blob):fetch(imgOf(c.result_path)).then(r=>r.blob())});}
-  function shareX(c){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I asked someone on OpenWalls to draw "'+(c.prompt||'something')+'" and got this back in '+mins(c)+' min. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/g/challenge?c=1'),'_blank','noopener');}
+  function shareX(c){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('I asked someone on OpenWalls to draw "'+(c.prompt||'something')+'" and got this back in '+mins(c)+' min. Try it:')+'&url='+encodeURIComponent('https://openwalls.app/g/challenge'),'_blank','noopener');}
 
   /* ---------------- home ---------------- */
   function home(){
