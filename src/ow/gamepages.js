@@ -14,12 +14,24 @@ window.OWGames=(()=>{
       steps:[['\u{1F524}','Same challenge','You both get one word to associate or one group to fill, like FRUITS.'],['\u2328\uFE0F','45 seconds','Type as many real words as you can. Each valid word counts.'],['\u{1F9E0}','Two modes','Word Association and Category Battle. Switch any time before you start.'],['\u{1F3C6}','More words wins','The winner earns more for their country.']]}
   };
   const ORDER=['draw','colormix','pixel','dodge','wordduel'];
+  /* one big animated scene per game for the top of its page (own art, not the small home tiles) */
+  function scene(id){
+    const d=h('div',{class:'gm-sc gm-sc-'+id});let x='';
+    if(id==='pixel'){const heart=[0,1,1,0,0,1,1,0, 1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1, 0,1,1,1,1,1,1,0, 0,0,1,1,1,1,0,0, 0,0,0,1,1,0,0,0],cols=['#ff5a3c','#ffb020','#2bb673','#2f7de1','#8b5cf6'];
+      const grid=(cls,fill)=>'<div class="g '+cls+'">'+heart.map((v,i)=>'<i style="'+(v?'--c:'+cols[(i*7)%5]+';':'')+(fill&&v?'animation-delay:'+(((i*13)%40)*.09).toFixed(2)+'s':'')+'" class="'+(v?'on':'')+'"></i>').join('')+'</div>';
+      x='<div class="pxs">'+grid('ref',false)+'<span class="vs">VS</span>'+grid('me',true)+'</div><b class="pxt">Copy it in 2:00</b>';}
+    else if(id==='dodge'){x='<s class="c1"></s><s class="c2"></s><svg class="bal" viewBox="0 0 80 130"><defs><radialGradient id="gb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".6" stop-color="#e5242b"/><stop offset="1" stop-color="#a5121a"/></radialGradient></defs><ellipse cx="40" cy="42" rx="32" ry="38" fill="url(#gb)"/><path d="M36 79l4 7 4-7z" fill="#b3141c"/><path d="M40 86c-8 10 8 18 0 28s6 10 0 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><ellipse cx="28" cy="28" rx="7" ry="11" fill="#fff" opacity=".35" transform="rotate(25 28 28)"/></svg>'
+      +'<svg class="dtx d1" viewBox="0 0 90 20"><path d="M0 10h60" stroke="#fff" stroke-width="3" opacity=".5"/><path d="M60 3l30 7-30 7z" fill="#e9eef5"/><path d="M8 10L0 2h12zM8 10L0 18h12z" fill="#ffd23f"/></svg><svg class="dtx d2" viewBox="0 0 90 20"><path d="M60 3l30 7-30 7z" fill="#e9eef5"/><path d="M8 10L0 2h12zM8 10L0 18h12z" fill="#ffd23f"/></svg><b class="dgs">+1 dodged!</b>';}
+    else if(id==='colormix'){x='<i class="a"></i><i class="b"></i><i class="m"></i><b class="cmt">Red + Blue = ?</b>';}
+    else if(id==='draw'){x='<svg viewBox="0 0 300 180"><path class="l1" d="M40 130 Q90 30 150 110 T260 70" pathLength="1"/><path class="l2" d="M50 150 Q150 170 250 130" pathLength="1"/><circle class="dot" r="9" cx="0" cy="0"/></svg><i class="pen"></i>';}
+    else{x='<span class="w w0">FRUITS</span><span class="w w1">apple</span><span class="w w2">mango</span><span class="w w3">banana</span><span class="w w4">grape</span><span class="w w5">orange</span>';}
+    d.innerHTML=x;return d;}
   function view(id){
     const g=G[id],act=OWCountry.ACTS.find(a=>a.id===id);if(!g||!act){go('#/');return;}
     const v=setView(true);v.classList.add('lp-view','gm-view');document.title='OpenWalls: '+act.name;
     const play=()=>go(act.route),solo=()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(act.route);};
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
-    const art=h('div',{class:'gm-art'},OWCountry.DEMO[id]());
+    const art=h('div',{class:'gm-art'},scene(id));
     const steps=h('div',{class:'gm-steps'},...g.steps.map((s,i)=>h('div',{class:'gm-step',style:{'--d':i*.12+'s'}},h('span',{class:'gm-n'},String(i+1)),h('span',{class:'gm-e'},s[0]),h('div',null,h('b',null,s[1]),h('p',null,s[2])))));
     const more=h('div',{class:'fy-grid gm-more'},...ORDER.filter(k=>k!==id).map(k=>{const a=OWCountry.ACTS.find(x=>x.id===k);return h('button',{class:'fy-card',onclick:()=>go('#/game/'+k)},OWCountry.DEMO[k](),h('b',null,a.name),h('small',null,a.short||a.line));}),
       h('button',{class:'fy-card',onclick:()=>go('#/challenge')},h('div',{class:'fy-dm gm-pc'},'\u{1F58C}\uFE0F'),h('b',null,'Paint Challenge'),h('small',null,'Send a picture to paint in 5 minutes.')));
