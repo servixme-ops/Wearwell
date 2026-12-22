@@ -130,7 +130,7 @@ const OWDuo=(()=>{
       const dl=async(share)=>{const sc=document.createElement('canvas'),pad=48,hd=150;sc.width=out.width+pad*2;sc.height=out.height+hd+pad+60;const c=sc.getContext('2d');
         c.fillStyle='#fff';c.fillRect(0,0,sc.width,sc.height);
         c.fillStyle='#ff5a3c';c.font='700 30px system-ui,sans-serif';c.fillText('DRAW WITH SOMEONE',pad,70);c.fillStyle='#1d1a2b';c.font='800 54px system-ui,sans-serif';c.fillText(s.prompt,pad,128);
-        c.strokeStyle='rgba(29,26,43,.18)';c.lineWidth=3;c.strokeRect(pad,hd,out.width,out.height);c.drawImage(out,pad,hd);c.fillStyle='#1d1a2b';c.font='700 36px "Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif';c.fillText(fl(fa)+'   +   '+fl(fb),pad,hd+out.height+50);
+        c.strokeStyle='rgba(29,26,43,.18)';c.lineWidth=3;c.strokeRect(pad,hd,out.width,out.height);c.drawImage(out,pad,hd);c.fillStyle='#1d1a2b';c.font='700 36px "Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif';
         c.textAlign='right';c.fillStyle='rgba(29,26,43,.5)';c.font='600 28px system-ui,sans-serif';c.fillText('openwalls.app',sc.width-pad,hd+out.height+50);
         const blob=await new Promise(r=>sc.toBlob(r,'image/png'));if(!blob)return;
         const f=new File([blob],'openwalls-drawing.png',{type:'image/png'});
@@ -166,7 +166,7 @@ const OWDuo=(()=>{
         note.textContent=blank?'Neither of you drew anything this time.':'';};
       let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,tp(s.prompt)),h('div',{class:'dw-frame'},cv),
-        h('div',{class:'dw-flags'},h('span',null,fl(fa)),h('i',null,'+'),h('span',null,fl(fb))),note,
+        note,
         reacts,h('div',{class:'dw-acts'},again,next),OWCountry.moreBtn(),hangB,(Auth.user&&!Auth.guest?wallB:null),
         h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>OWCountry.shareMenu({text:'We drew this together on OpenWalls! Draw with someone from another country:',doShare:()=>dl(true)})},'Share'),h('button',{class:'dw-link',onclick:()=>OWGal.open({kind:'draw'})},'Gallery'),rep),
         log,h('div',{class:'dw-say'},inp,send),
