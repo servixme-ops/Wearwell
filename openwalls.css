@@ -2097,3 +2097,4 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .gm-sc-wordduel .w0{top:16px;background:#ffb020;color:#2a1a00;animation:none;opacity:1;transform:translateX(-50%);letter-spacing:.1em;font-size:18px}
 .gm-sc-wordduel .w1{top:60px;animation-delay:.4s}.gm-sc-wordduel .w2{top:96px;animation-delay:1.2s}.gm-sc-wordduel .w3{top:132px;animation-delay:2s}.gm-sc-wordduel .w4{top:168px;animation-delay:2.8s;font-size:15px}.gm-sc-wordduel .w5{display:none}
 @keyframes wdp{0%{opacity:0;transform:translateX(-50%) scale(.6)}8%,70%{opacity:1;transform:translateX(-50%) scale(1)}85%,100%{opacity:0;transform:translateX(-50%) scale(1)}}
+.px-tm{font:800 18px var(--disp,inherit);text-align:center;margin:10px 0 0;color:var(--ink)}

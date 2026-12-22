@@ -26,6 +26,8 @@ const OWCountry=(()=>{
   function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved to your phone');}
   async function saveArt(blob,title){if(!Auth.user||Auth.guest){toast('Log in to save to My artworks');return false;}
     try{const path=await uploadFile('room-images',blob,'png','image/png');const x=await sb.rpc('paint_artwork_save',{p_path:path,p_title:title,p_space_title:''});if(x.error)throw x.error;toast('Saved to My artworks','ok');return true;}catch(e){toast('Could not save it','err');return false;}}
+  /* time shown on result cards: m:ss */
+  const fmtT=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
   /* finished pixel pictures and drawn challenges go into My artworks by themselves (once each, signed-in only) */
   const autoSeen=new Set();
   async function autoSave(key,blob,title){if(!Auth.user||Auth.guest||!blob||autoSeen.has(key))return;autoSeen.add(key);
@@ -63,7 +65,7 @@ const OWCountry=(()=>{
   const soloOK=a=>a.id!=='draw';
   /* the Fly your flag home: every activity, the ranking, then the same bottom as the OpenWalls homepage */
   function home(){
-    const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls \u00b7 Fly your flag';
+    const v=setView(true);v.classList.add('lp-view');document.title='OpenWalls \u00b7 Can you beat the clock?';
     const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
     const flag=h('span',{class:'lp-flag','aria-label':'Your country'},'\u{1F310}');myCountry().then(c=>{if(c)flag.textContent=flagOf(c);});
     const me=Auth.user&&!Auth.guest?h('button',{class:'lp-me','aria-label':'Your profile',onclick:()=>go('#/me')},avatarEl(Auth.profile||{})):null;
@@ -72,7 +74,7 @@ const OWCountry=(()=>{
     const box=h('div',{class:'cp-lp'});
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),h('div',{class:'lp-langtop'},window.OWLang?OWLang.btn():null),h('div',{class:'lp-acts'},h('button',{class:'lp-gal',onclick:()=>go('#/gallery')},icon('frame'),'Gallery'),flag,themeButton('dsc-ic'),me||h('button',{class:'lp-link',onclick:()=>{try{authSheet('signin');}catch(e){}}},'Login'))),
-      sec('lp-hero fy-hero',h('a',{class:'fy-coin',href:'https://pump.fun/coin/M87yVFm3Y2Axhu7zyTkveWhKD7Q37oQAYSbPSAVpump',target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),h('h1',null,'Fly your flag'),h('p',{class:'lp-sub'},'Play against other countries. Every game earns points for yours.'),mine,cards),
+      sec('lp-hero fy-hero',h('a',{class:'fy-coin',href:'https://pump.fun/coin/M87yVFm3Y2Axhu7zyTkveWhKD7Q37oQAYSbPSAVpump',target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),h('h1',null,'Can you beat the clock?'),h('p',{class:'lp-sub'},'Race the timer, then challenge a friend to beat your time. Every game earns points for your country.'),mine,cards),
       (()=>{const s2=sec('lp-alt',h('h2',null,'Country ranking'),h('p',{class:'lp-lead'},'See where your country stands overall.'),box,h('button',{class:'lp-pill dark',onclick:()=>go('#/play/all')},'Full ranking'));return s2;})(),
       sec('lp-alt',h('h2',null,'Paint Challenge'),h('p',{class:'lp-lead'},'Send a picture to a stranger or a friend. They paint it in 5 minutes and you see the result. No sign-up needed.'),h('button',{class:'lp-pill dark',onclick:()=>go('#/challenge')},'Start a challenge')),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'))));
@@ -92,7 +94,7 @@ const OWCountry=(()=>{
     myCountry().then(c=>{cc=c;load(cur);});load('all');
     return box;}
   function hub(){
-    const box=shell('Fly your flag',window.OWMix&&OWMix.allowed()?'#/':Auth.user&&!Auth.guest?'#/me':'#/');
+    const box=shell('Can you beat the clock?',window.OWMix&&OWMix.allowed()?'#/':Auth.user&&!Auth.guest?'#/me':'#/');
     const mine=h('div',{class:'cp-me'}),list=h('div',{class:'cp-acts'}),rk=h('div',null,h('div',{class:'cp-spin'},'\u2026'));
     box.append(h('p',{class:'cp-sub'},'Play, win and lift your country up the table. Every activity earns points for the country you play from.'),mine,h('h2',null,'Play'),list,h('h2',null,'Overall ranking'),rk);
     list.append(...ACTS.map(a=>h('button',{class:'cp-act',onclick:()=>go('#/play/'+a.id)},h('span',{class:'cp-ai'},a.ic),h('span',{class:'cp-at'},h('b',null,a.name),h('small',null,a.line)),a.soon?h('i',{class:'cp-soon'},'Soon'):icon('chevR'))));
@@ -109,6 +111,6 @@ const OWCountry=(()=>{
       !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null)),rk);
     (async()=>{const c=await myCountry(),b=await board(a.id);if(b.length)rk.append(rows(b,c,3));
       const i=b.findIndex(x=>x.country===c);if(c&&b.length&&i>2)rk.append(h('p',{class:'cp-none'},nameOf(c)+' is #'+(i+1)));})();}
-  return{autoSave,delArt,xTile,moreBtn,DEMO,shareUrl,shareMenu,xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
+  return{fmtT,autoSave,delArt,xTile,moreBtn,DEMO,shareUrl,shareMenu,xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
 })();
 window.OWCountry=OWCountry;
