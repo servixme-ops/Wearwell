@@ -1,0 +1,41 @@
+/* ---------- OWGames: one page per game that says what it is, how it works and how it earns points, then sends people to play ---------- */
+window.OWGames=(()=>{
+  const COIN='https://pump.fun/coin/M87yVFm3Y2Axhu7zyTkveWhKD7Q37oQAYSbPSAVpump';
+  const G={
+    draw:{tag:'Draw half a picture with a stranger from another country, then see the reveal.',hue:'#ff5a3c',solo:false,play:'Draw with someone',
+      steps:[['\u{1F30D}','Get matched','You are paired with a player from another country who is online right now.'],['\u270F\uFE0F','Draw your half','Each of you draws one half of the same canvas. You cannot see the other half.'],['\u2728','See the reveal','The two halves come together as one picture. Save it or share it.'],['\u{1F3C1}','Points for your flag','Every picture you finish earns points for your country.']]},
+    colormix:{tag:'Mix paint to match a colour. The closest match wins.',hue:'#1fae7a',solo:true,play:'Play with another country',
+      steps:[['\u{1F3AF}','Same target colour','You and a player from another country get the same colour to copy.'],['\u{1F9EA}','Mix your paint','Add drops of paint until your mix looks like the target.'],['\u{1F4CF}','Get your match score','You see how close you got in percent. Closer means more points.'],['\u{1F3C6}','Win for your country','The closest mix wins the round. Points go to your flag.']]},
+    pixel:{tag:'Recreate the same picture in pixels in 2 minutes against another country.',hue:'#2f6bff',solo:true,play:'Play with another country',
+      steps:[['\u{1F5BC}\uFE0F','One picture for both','You both get the same picture to recreate on a 16 by 16 canvas.'],['\u23F1\uFE0F','2 minutes','Pick colours and fill in the squares. You only see your own canvas.'],['\u{1F4AF}','Up to 100 points','Likeness 50, creativity 30 and completion 20.'],['\u{1F3C6}','Points for your flag','The better pixel artist wins. Your score goes to your country.']]},
+    dodge:{tag:'You are the balloon. Dodge the darts as the thrower gets angrier.',hue:'#1b8bff',solo:false,play:'Play',
+      steps:[['\u{1F388}','You are the balloon','Drag your finger to move. You start with three balloons.'],['\u{1F3AF}','Darts get harder','Each stage the thrower throws faster, curves and fakes you out.'],['\u{1F4A5}','A hit splashes paint','If a dart hits, a balloon pops and paint splashes across your screen.'],['\u{1F3C1}','Clear the stage','Survive all the darts and your paint balloon hits his face. Then the next stage.']]},
+    wordduel:{tag:'Find more words than a player from another country in 45 seconds.',hue:'#ffb02e',solo:true,play:'Play with another country',
+      steps:[['\u{1F524}','Same challenge','You both get one word to associate or one group to fill, like FRUITS.'],['\u2328\uFE0F','45 seconds','Type as many real words as you can. Each valid word counts.'],['\u{1F9E0}','Two modes','Word Association and Category Battle. Switch any time before you start.'],['\u{1F3C6}','More words wins','The winner earns more for their country.']]}
+  };
+  const ORDER=['draw','colormix','pixel','dodge','wordduel'];
+  function view(id){
+    const g=G[id],act=OWCountry.ACTS.find(a=>a.id===id);if(!g||!act){go('#/');return;}
+    const v=setView(true);v.classList.add('lp-view','gm-view');document.title='OpenWalls: '+act.name;
+    const play=()=>go(act.route),solo=()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(act.route);};
+    const sec=(cls,...k)=>h('section',{class:'lp-sec '+cls},...k);
+    const art=h('div',{class:'gm-art'},OWCountry.DEMO[id]());
+    const steps=h('div',{class:'gm-steps'},...g.steps.map((s,i)=>h('div',{class:'gm-step',style:{'--d':i*.12+'s'}},h('span',{class:'gm-n'},String(i+1)),h('span',{class:'gm-e'},s[0]),h('div',null,h('b',null,s[1]),h('p',null,s[2])))));
+    const more=h('div',{class:'fy-grid gm-more'},...ORDER.filter(k=>k!==id).map(k=>{const a=OWCountry.ACTS.find(x=>x.id===k);return h('button',{class:'fy-card',onclick:()=>go('#/game/'+k)},OWCountry.DEMO[k](),h('b',null,a.name),h('small',null,a.short||a.line));}),
+      h('button',{class:'fy-card',onclick:()=>go('#/challenge')},h('div',{class:'fy-dm gm-pc'},'\u{1F58C}\uFE0F'),h('b',null,'Paint Challenge'),h('small',null,'Send a picture to paint in 5 minutes.')));
+    const btns=h('div',{class:'gm-btns'},h('button',{class:'gm-play',onclick:play},g.play),g.solo?h('button',{class:'gm-solo',onclick:solo},'Play solo'):null);
+    v.append(h('div',{class:'lp gm',style:{'--gh':g.hue}},
+      h('header',{class:'gm-top'},OWCountry.backBtn(()=>go('#/')),h('b',null,act.name)),
+      sec('lp-hero gm-hero',h('a',{class:'fy-coin',href:COIN,target:'_blank',rel:'noopener noreferrer'},'\u{1FA99} Our coin on pump.fun'),art,h('h1',null,act.name),h('p',{class:'lp-sub'},g.tag),btns),
+      sec('lp-alt',h('h2',null,'How it works'),steps),
+      sec('lp-alt',h('h2',null,'Play for your country'),h('p',{class:'lp-lead'},'Every game earns points for your flag. See where your country stands.'),h('button',{class:'lp-pill dark',onclick:()=>go('#/play/'+id)},'See the ranking')),
+      sec('lp-alt',h('h2',null,'More games'),more),
+      h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'))));
+    /* steps slide in as they scroll into view */
+    try{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.2});v.querySelectorAll('.gm-step').forEach(x=>io.observe(x));}catch(e){v.querySelectorAll('.gm-step').forEach(x=>x.classList.add('in'));}
+  }
+  /* the coin and the bottom of the page for pages that are not games (Paint Challenge) */
+  function chrome(w){const coin=h('a',{class:'fy-coin',href:COIN,target:'_blank',rel:'noopener noreferrer',style:{display:'flex',width:'fit-content'}},'\u{1FA99} Our coin on pump.fun');
+    const foot=h('footer',{class:'lp-foot',style:{marginTop:'28px'}},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'));return{coin,foot};}
+  return{view,chrome};
+})();

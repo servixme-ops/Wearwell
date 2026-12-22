@@ -9,7 +9,7 @@ const OWWord=(()=>{
     const v=setView(true);v.classList.add('wd-view');document.title='OpenWalls \u00b7 Word Duel';
     const exit=()=>go('#/');let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;};const stopAll=()=>{timers.forEach(clearInterval);timers=[];};
     const root=h('div',{class:'wdl'});v.append(root);
-    function bar(){return h('div',{class:'wd-topb'},OWCountry.backBtn(()=>{stopAll();try{wr('wd_cancel');}catch(e){}exit();}),h('b',null,'Word Duel'),window.OWLang?OWLang.btn():null);}const chip=h('span',{style:{display:'none'}});
+    function bar(noLang){return h('div',{class:'wd-topb'},OWCountry.backBtn(()=>{stopAll();try{wr('wd_cancel');}catch(e){}exit();}),h('b',null,'Word Duel'),noLang||!window.OWLang?null:OWLang.btn());}const chip=h('span',{style:{display:'none'}});
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stopAll();clearInterval(watch);try{wr('wd_cancel');}catch(e){}}},800);
     if(!OWMix.allowed()){toast('This is being tested');exit();return;}
     let mode='assoc',myCc=null;
@@ -28,8 +28,8 @@ const OWWord=(()=>{
       const end=()=>{done=true;try{wr('wd_cancel');}catch(e){}};
       const alone=async()=>{if(done)return;end();stopAll();try{const r=await wr('wd_solo',{p_cc:myCc||'',p_mode:mode});begin(r.id);}catch(e){toast('Could not start','err');search();}};
       const msgEl=h('h2',null,'Finding a player from another country\u2026');const aloneB=h('button',{class:'btn coral block',style:{display:'none'},onclick:alone},'Play solo instead');
-      root.replaceChildren(bar(),h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),msgEl,onl,
-        h('small',{class:'wd-pick'},'Choose a mode'),h('div',{class:'wd-seg'},...[['assoc','Word Association'],['cat','Category Battle']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{if(mode===k)return;end();stopAll();mode=k;search();}},l,h('span',{class:'wd-mc','data-m':k},'0')))),h('p',{class:'wd-sub'},mode==='cat'?'Name real things in a group, like FRUITS.':'Type words related to one word, like FOOD.'),aloneB,h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();exit();}},'Cancel')));
+      root.replaceChildren(bar(true),h('div',{class:'wd-find'},h('div',{class:'dw-pair'},fe,h('i'),ge),msgEl,onl,
+        h('small',{class:'wd-pick'},'Choose a mode'),h('div',{class:'wd-seg'},...[['assoc','Word Association'],['cat','Category Battle']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{if(mode===k)return;end();stopAll();mode=k;search();}},l,h('span',{class:'wd-mc','data-m':k},'0')))),aloneB,h('button',{class:'btn ghost',style:{marginTop:'8px'},onclick:()=>{end();stopAll();exit();}},'Cancel')));
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{myCc=c;alone();});return;}
       (async()=>{try{myCc=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(myCc);
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){toast('Could not sign in','err');exit();return;}}
@@ -112,7 +112,7 @@ const OWWord=(()=>{
         h('div',{class:'wd-cc'},mp>0?fl(s.my_cc)+' +'+mp+' points for '+cn(s.my_cc):'No country points this time'),
         best&&mt>best?h('div',{class:'tpb-new'},'\u2B50 New personal best!'):null,chip,
         h('div',{class:'wd-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();search();}},solo?'Play again':'Rematch'),shareB),
-        h('div',{class:'wd-rb'},h('button',{class:'btn ghost',onclick:exit},'Back to games'))));
+        h('div',{class:'wd-rb'},h('button',{class:'btn ghost',onclick:exit},'Back to games')),OWCountry.moreBtn()));
       setTimeout(()=>countUp(num,mt),300);
       Sx(win>0?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1200);}
     /* ---- resume after a reload ---- */

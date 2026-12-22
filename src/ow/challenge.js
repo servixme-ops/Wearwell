@@ -20,12 +20,12 @@ window.OWChallenge=(()=>{
 
   /* ---------------- home ---------------- */
   function home(){
-    const w=shell();head(w,'Paint Challenge',()=>go('#/'));
+    const w=shell();head(w,'Paint Challenge',()=>go('#/'));w.append(OWGames.chrome().coin);
     const waitEl=h('small',null,'Draw someone\u2019s request in 5 minutes'),inB=h('div'),sentBox=h('div',{class:'pc-list'});
     w.append(h('p',{class:'pc-sub'},'Send in a request and someone will draw it and send it back to you in 5 minutes.'),
       h('div',{class:'pc-two'},card('\u2709\uFE0F','Send a request','Write what you want drawn',()=>go('#/challenge/send'),'red'),card('\uD83D\uDD8D\uFE0F','Draw','',()=>go('#/challenge/draw'),'blue')),
       inB,row('\uD83C\uDFA8','The pictures I drew','Look back at what you made',()=>go('#/challenge/drawn')),
-      h('h3',{class:'pc-h3'},'Requests sent'),sentBox);
+      h('h3',{class:'pc-h3'},'Requests sent'),sentBox,OWGames.chrome().foot);
     w.querySelector('.pc-card.blue small').replaceWith(waitEl);
     (async()=>{try{await ensureSession();const [n,l]=await Promise.all([rpc('pc_counts'),rpc('pc_list',{p_kind:'sent'})]);
       if(!w.isConnected)return;waitEl.textContent=n.waiting?n.waiting+(n.waiting===1?' request is':' requests are')+' waiting for you':'Draw someone\u2019s request in 5 minutes';

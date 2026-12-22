@@ -504,13 +504,13 @@ function view(){
     const prev=App.teardown;App.teardown=()=>{stopAll();try{rpcw('cmx_cancel');}catch(e){}if(prev)try{prev();}catch(e){}};
     const S={room:null,myCc:null,theirCc:null,off:0,start:0,seed:0,sent:false};
     function intro(){
-      let done=false;const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
+      let done=false;const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('p',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
       const flags=typeof OWStranger!=='undefined'&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];T(()=>{ge.textContent=flg(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{rpcw('cmx_cancel');}catch(e){}};
       const alone=()=>{if(S.room)return;end();stopAll();o.remove();solo();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel');
-      const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'bk-row'},OWCountry.backBtn(()=>{end();stopAll();exit();})),h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        onl,cancelB,window.OWLang?OWLang.btn():null));
-      const box=o.firstChild;root.replaceChildren(o);
+      const box=h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,cancelB);
+      const o=h('div',{class:'px-ov dw-ov'},h('div',{class:'dw'},h('div',{class:'dw-top'},h('button',{class:'dw-x','aria-label':'Back',onclick:()=>{end();stopAll();exit();}},icon('back')),h('b',null,'Colour Mixing')),box));
+      root.replaceChildren(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{S.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=flg(c);S.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
@@ -544,7 +544,7 @@ function view(){
         h('div',{class:'px-refrow'},h('div',{class:'mx-rsw s',style:{background:target.hex}}),h('span',null,'The colour was ',h('b',null,target.hex.toUpperCase()))),
         h('div',{class:'px-cards'},card(mine,a,cc,'You',win>0),b==null?h('div',{class:'px-card none'},h('p',null,S.room?'The other player left before finishing.':'No opponent this time.')):card(theirs,b,S.theirCc,cnm(S.theirCc),win<0)),
         h('div',{class:'px-cc'},(cc?flg(cc):'\u{1F310}')+(pts>0?' +'+pts+' points for '+(cc?cnm(cc):'your country'):' No points this time. Try to get closer.')+(win>0?' \u2014 winner bonus!':'')),cp2,
-        h('div',{class:'px-rb'},h('button',{class:'btn',onclick:()=>{const t='I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?';OWCountry.shareMenu({text:t,doShare:async()=>{try{if(navigator.share){await navigator.share({text:t,url:OWCountry.shareUrl()});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(t+' '+OWCountry.shareUrl());toast('Copied');}catch(e){}}});}},'Share'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+        h('div',{class:'px-rb'},h('button',{class:'btn',onclick:()=>{const t='I matched a colour '+a+'% on OpenWalls Colour Mixing! Can your country beat me?';OWCountry.shareMenu({text:t,doShare:async()=>{try{if(navigator.share){await navigator.share({text:t,url:OWCountry.shareUrl()});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(t+' '+OWCountry.shareUrl());toast('Copied');}catch(e){}}});}},'Share'),h('button',{class:'btn coral',onclick:()=>{S.room=null;S.sent=false;intro();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close')),OWCountry.moreBtn()));
       Snd[win>0||win==null?'fanfare':'click']&&Snd[win>0||win==null?'fanfare':'click']();setTimeout(()=>{try{cp2.refresh&&cp2.refresh();}catch(e){}},1500);}
     intro();
   }
