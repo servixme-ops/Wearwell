@@ -53,7 +53,7 @@ const GAMES={
   dodge:['Dodge the Darts on OpenWalls','Be the balloon and dodge the darts through harder stages. How far can you get for your country?','/#/dodge'],
   wordduel:['Word Duel on OpenWalls','Find more words in 45 seconds than a player from another country. Play for your flag.','/#/wordduel'],
   challenge:['Paint Challenge on OpenWalls','Send a drawing request to a stranger or a friend. They paint it in 5 minutes and you see the result.','/#/challenge']};
-function gameCard(id){const g=GAMES[id];return g?{title:g[0],desc:g[1],img:'/assets/og/game-'+id+'.png?v=2'}:null;}
+function gameCard(id){const g=GAMES[id];return g?{title:g[0],desc:g[1],img:'/assets/og/game-'+id+'.png?v=4'}:null;}
 function page(origin,path,card,dest){
   const img=origin+card.img,url=origin+path;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
