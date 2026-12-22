@@ -1022,6 +1022,7 @@ function route(){
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
   if(hs==='challenge'||hs.startsWith('challenge/')){App.route='play';return OWChallenge.view(hs.slice(10).replace(/^\//,''));}
+  if(/^game\/[a-z]+$/.test(hs)){App.route='play';return OWGames.view(hs.slice(5));}
   if(hs==='dodge'){App.route='play';return OWDodge.view();}
   if(hs==='play'){App.route='play';return OWCountry.home();}
   if(hs==='play/all'){App.route='play';return OWCountry.ranking();}

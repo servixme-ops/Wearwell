@@ -373,7 +373,7 @@ const OWDodge=(()=>{
         h('div',{class:'dg-big'},'Stage '+G.stage),h('h2',null,best?'New best!':'Game over'),
         h('div',{class:'dg-row'},h('div',null,h('b',null,String(G.score)),h('small',null,'Score')),h('div',null,h('b',null,String(G.dodged)),h('small',null,'Darts dodged')),h('div',null,h('b',null,String(G.best)),h('small',null,'Best'))),
         shown?h('p',{class:'dg-pts'},flag+' +'+shown+' points for '+OWCountry.nameOf(cc)):null,
-        h('div',{class:'dg-btns'},h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text,doShare:shareIt})},'Share'),h('button',{class:'btn small coral',onclick:()=>{ov.remove();reset();}},'Play again'),h('button',{class:'btn small',onclick:exit},'Close'))));
+        h('div',{class:'dg-btns'},h('button',{class:'btn small',onclick:()=>OWCountry.shareMenu({text,doShare:shareIt})},'Share'),h('button',{class:'btn small coral',onclick:()=>{ov.remove();reset();}},'Play again'),h('button',{class:'btn small',onclick:exit},'Close')),OWCountry.moreBtn()));
       root.append(ov);
       async function shareIt(){try{renderer.render(scene,cam);const out=document.createElement('canvas');out.width=cv3.width;out.height=cv3.height;const x=out.getContext('2d');x.drawImage(cv3,0,0);x.drawImage(fxCv,0,0,out.width,out.height);
           const u=out.width/400;x.fillStyle='rgba(15,10,30,.72)';x.fillRect(0,out.height-170*u,out.width,170*u);x.fillStyle='#fff';x.textAlign='center';x.font='800 '+(30*u)+'px Poppins, sans-serif';x.fillText('Stage '+G.stage+' \u00b7 '+G.score+' points',out.width/2,out.height-110*u);x.font='600 '+(17*u)+'px Poppins, sans-serif';x.fillText('Dodge the Darts \u00b7 openwalls.app',out.width/2,out.height-62*u);

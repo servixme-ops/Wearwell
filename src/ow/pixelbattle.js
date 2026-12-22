@@ -72,15 +72,14 @@ const OWPix=(()=>{
     const watch=()=>{const iv=setInterval(()=>{if(!v.isConnected){alive=false;stopAll();try{pxr('pxa_cancel');}catch(e){}clearInterval(iv);}},800);};watch();
     /* ---- find someone ---- */
     function intro(){
-      let done=false,searching=false;const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('h2',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
+      let done=false,searching=false;const fe=h('span',{class:'dw-fl'},'\u{1F310}'),ge=h('span',{class:'dw-fl q'},'?'),msg=h('p',null,'Finding someone to battle\u2026'),onl=h('p',{class:'dw-online'},h('i'),h('span',null,'\u2026 online'));
       const flags=(window.OWStranger||typeof OWStranger!=='undefined')&&OWStranger.CODES?OWStranger.CODES:['NG','BR','US','JP'];
       const rot=T(()=>{ge.textContent=fl(flags[(Math.random()*flags.length)|0]);},350);
       const end=()=>{done=true;try{pxr('pxa_cancel');}catch(e){}};
       const alone=()=>{if(st.room||st.started)return;end();o.remove();solo();};const aloneB=h('button',{class:'btn coral block',onclick:alone});const cancelB=h('button',{class:'dw-ghost',style:{marginTop:'8px'},onclick:()=>{end();exit();}},'Cancel');
-      const o=h('div',{class:'px-ov'},h('div',{class:'tpb-box'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,
-        h('ul',{class:'tpb-rules'},h('li',null,h('b',null,'2 minutes.'),' Recreate the picture on your 16\u00d716 canvas.'),h('li',null,'Same picture for both of you. You only see your own canvas.'),h('li',null,'Up to 100 points: likeness 50, creativity 30, completion 20.')),
-        onl,cancelB,window.OWLang?OWLang.btn():null));
-      const box=o.firstChild;root.append(o);
+      const box=h('div',{class:'dw-wait'},h('div',{class:'dw-pair'},fe,h('i'),ge),msg,onl,cancelB);
+      const o=h('div',{class:'px-ov dw-ov'},h('div',{class:'dw'},h('div',{class:'dw-top'},h('button',{class:'dw-x','aria-label':'Back',onclick:()=>{end();exit();}},icon('back')),h('b',null,'Pixel Art Battle')),box));
+      root.append(o);
       let sf=false;try{sf=sessionStorage.getItem('ow_solo')==='1';sessionStorage.removeItem('ow_solo');}catch(e){}if(sf){OWCountry.myCountry().then(c=>{st.myCc=c;});alone();return;}
       (async()=>{let c=null;try{c=await OWCountry.myCountry();}catch(e){}if(done)return;fe.textContent=fl(c);st.myCc=c;
         if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){msg.textContent='Playing alone';setTimeout(alone,900);return;}}
@@ -157,7 +156,7 @@ const OWPix=(()=>{
       root.replaceChildren(h('div',{class:'px-res'},h('h1',null,title),h('div',{class:'px-refrow'},refc,h('span',null,'The picture was ',h('b',null,pic.name))),
         h('div',{class:'px-cards'},mkc(mine,a,cc,'You'),b?mkc(theirs,b,st.theirCc,'Them'):h('div',{class:'px-card none'},h('p',null,st.room?'The other player left before finishing.':'No opponent this time.'))),
         h('div',{class:'px-cc'},(cc?fl(cc):'\u{1F310}')+(pts>0?' +'+pts+' points for '+ccName:' No points this time. Draw more of the picture.')+(win>0?' \u2014 winner bonus!':b&&win<0?' \u2014 thanks for playing':'')),chip,
-        h('div',{class:'px-rb'},share,gal),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close'))));
+        h('div',{class:'px-rb'},share,gal),h('div',{class:'px-rb'},h('button',{class:'btn coral',onclick:()=>{stopAll();view();}},'Play again'),h('button',{class:'btn ghost',onclick:exit},'Close')),OWCountry.moreBtn()));
       Sx(win>0||!b?'fanfare':'click');setTimeout(()=>{try{chip.refresh&&chip.refresh();}catch(e){}},1500);}
     async function shareImg(mine,theirs,a,b,pic,title){
       const W=1080,H=theirs?1380:1200,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');

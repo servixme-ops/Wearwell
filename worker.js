@@ -47,11 +47,11 @@ function spaceCard(d){
   return {title:head+clip(d.title,70)+(d.category==='sipandpaint'?' · Gist & Paint':' · OpenWalls Space'),desc,img:live?'/assets/og/live.png':'/assets/og/space.png'};
 }
 const GAMES={
-  draw:['Draw with someone on OpenWalls','Draw half a picture with a stranger from another country. Every picture earns points for your country.','/#/draw'],
-  colormix:['Colour Mixing on OpenWalls','Mix paint to match the colour before a player from another country. Closest match wins points for your country.','/#/mix'],
-  pixel:['Pixel Art Battle on OpenWalls','Copy the same picture in pixels in 2 minutes against another country. Can your country beat mine?','/#/pixel'],
-  dodge:['Dodge the Darts on OpenWalls','Be the balloon and dodge the darts through harder stages. How far can you get for your country?','/#/dodge'],
-  wordduel:['Word Duel on OpenWalls','Find more words in 45 seconds than a player from another country. Play for your flag.','/#/wordduel'],
+  draw:['Draw with someone on OpenWalls','Draw half a picture with a stranger from another country. Every picture earns points for your country.','/#/game/draw'],
+  colormix:['Colour Mixing on OpenWalls','Mix paint to match the colour before a player from another country. Closest match wins points for your country.','/#/game/colormix'],
+  pixel:['Pixel Art Battle on OpenWalls','Copy the same picture in pixels in 2 minutes against another country. Can your country beat mine?','/#/game/pixel'],
+  dodge:['Dodge the Darts on OpenWalls','Be the balloon and dodge the darts through harder stages. How far can you get for your country?','/#/game/dodge'],
+  wordduel:['Word Duel on OpenWalls','Find more words in 45 seconds than a player from another country. Play for your flag.','/#/game/wordduel'],
   challenge:['Paint Challenge on OpenWalls','Send a drawing request to a stranger or a friend. They paint it in 5 minutes and you see the result.','/#/challenge']};
 function gameCard(id){const g=GAMES[id];return g?{title:g[0],desc:g[1],img:'/assets/og/game-'+id+'.png?v=6'}:null;}
 function page(origin,path,card,dest){
