@@ -38,7 +38,7 @@ const OWCountry=(()=>{
   function xTile(a,onGone){return h('span',{class:'pt-x',role:'button','aria-label':'Delete painting',onclick:ev=>{ev.stopPropagation();ev.preventDefault();delArt(a,onGone);}},'\u00d7');}
   /* the two buttons every finished game can show: save to My artworks (login only) and download */
   /* every game shares its own link card: /g/<game> is answered by the Worker with that game's picture and words */
-  function shareUrl(){const h=location.hash||'';const m=[[/^#\/draw/,'draw'],[/^#\/mix/,'colormix'],[/^#\/pixel/,'pixel'],[/^#\/dodge/,'dodge'],[/^#\/wordduel/,'wordduel'],[/^#\/challenge/,'challenge']].find(x=>x[0].test(h));return m?'https://openwalls.app/g/'+m[1]+'?c=1':'https://openwalls.app/?c=5';}
+  function shareUrl(){const h=location.hash||'';const m=[[/^#\/draw/,'draw'],[/^#\/mix/,'colormix'],[/^#\/pixel/,'pixel'],[/^#\/dodge/,'dodge'],[/^#\/wordduel/,'wordduel'],[/^#\/challenge/,'challenge']].find(x=>x[0].test(h));return m?'https://openwalls.app/g/'+m[1]:'https://openwalls.app/?c=5';}
   function xBtn(text){return h('button',{class:'btn small ghost x-btn',onclick:()=>{const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(shareUrl());window.open(u,'_blank','noopener');}},'Share on X');}
   function shareMenu(o){sheet('Share',(body,close)=>{body.append(h('button',{class:'btn block',onclick:()=>{close();o.doShare();}},'Share picture'),
     h('button',{class:'btn block x-btn',style:{marginTop:'10px'},onclick:()=>{close();window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(o.text)+'&url='+encodeURIComponent(shareUrl()),'_blank','noopener');}},'Share on X'));});}
