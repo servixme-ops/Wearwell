@@ -2026,3 +2026,5 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .pc-leave{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);display:grid;align-items:center;padding:18px}.pc-leave>div{background:var(--paper,#fff);color:var(--ink,#1c1f2e);border-radius:24px;padding:22px 22px 14px}.pc-leave h3{margin:0 0 14px;font:500 24px system-ui}.pc-leave p{margin:0 0 26px;opacity:.8}.pc-la{display:flex;justify-content:flex-end;gap:26px}.pc-la button{background:none;border:0;color:#0b6b8a;font:600 16px system-ui;padding:8px}
 .pc-paint{overflow:hidden}.pc-bot .pc-sw{align-items:center}
 .pc-clip{overflow:hidden;border-radius:10px;touch-action:none}.pc-clip .pc-stack{box-shadow:none;transform-origin:center center}.pc-zl{flex:none;align-self:center;font:800 13px system-ui;padding:0 4px}
+.pc-head .grow{flex:1}.pc-head .dw-lang{flex:none}
+.pc-chev{font:400 26px system-ui;opacity:.5;line-height:1}
