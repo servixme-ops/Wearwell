@@ -676,7 +676,7 @@ async function editorView(cslug){
       const hang=a=>{const im=new Image();im.onload=()=>{const asp=(im.naturalWidth||4)/(im.naturalHeight||5),hh=+Math.sqrt(.63/asp).toFixed(3),w=+(hh*asp).toFixed(3);close();
           if(swapId)R.update(swapId,{image_path:a.image_path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined})});else R.addDecor('artwork',{image_path:a.image_path,width:w,height:hh,props:{art:true}});};
         im.onerror=()=>toast('Could not load that painting','err');im.src=publicUrl('room-images',a.image_path);};
-      body.replaceChildren(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Tap a painting to hang it on the wall you are facing.'),h('div',{class:'pt-gg'},r.data.map(a=>h('button',{class:'pt-gc',style:{padding:0},'aria-label':a.title||'Painting',onclick:()=>hang(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:a.title||'Painting',loading:'lazy'})))));
+      body.replaceChildren(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Tap a painting to hang it on the wall you are facing.'),h('div',{class:'pt-gg pt-scroll'},r.data.map(a=>h('button',{class:'pt-gc',style:{padding:0,position:'relative'},'aria-label':a.title||'Painting',onclick:()=>hang(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:a.title||'Painting',loading:'lazy'}),OWCountry.xTile(a,()=>{close();paintingPicker(swapId);})))));
     });
   }
   function catalogue(start,only){

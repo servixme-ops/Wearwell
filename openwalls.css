@@ -2050,3 +2050,6 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 @media (prefers-reduced-motion:reduce){.gm-hero::before,.gm-hero::after,.gm-play,.gm-e{animation:none}.gm-step{opacity:1;transform:none}}
 .px-ov.dw-ov{display:block;overflow:auto;padding:0;place-items:unset}.px-ov.dw-ov .dw{min-height:100%}
 .gm-play,.lp-view .gm-play{color:#fff!important}.gm-solo,.lp-view .gm-solo{color:var(--ink,#1c1f2e)!important}
+
+.pt-scroll{max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}
+.pt-x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:18px;line-height:25px;text-align:center;font-weight:700;cursor:pointer;z-index:2}
