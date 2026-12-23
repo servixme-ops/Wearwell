@@ -91,7 +91,7 @@ window.OWChallenge=(()=>{
     const reveal=c=>{rpc('pc_mark',{p_id:id,p_action:'seen'}).catch(()=>{});
       const cur=h('div',{class:'pc-curtain'},h('b',null,'Reveal'));
       box.replaceChildren(h('h2',null,(c.painter_name||'Someone')+' drew it'),h('p',{class:'pc-ptxt'},'\u201C'+(c.prompt||'')+'\u201D'),h('div',{class:'pc-stage'},h('img',{class:'pc-res',alt:'The drawing',src:imgOf(c.result_path)}),cur),rxBar,
-        h('div',{class:'pc-row'},h('button',{class:'btn coral',onclick:()=>shareX(c)},'Share on X'),h('button',{class:'btn',onclick:()=>saveImg(c)},'Save image')),again,inb);
+        h('div',{class:'pc-row'},h('button',{class:'btn coral',onclick:()=>shareX(c)},'Share on X'),h('button',{class:'btn',onclick:()=>saveImg(c)},'Save image')),again,inb,OWCountry.signupCard());
       paintRx(c);setTimeout(()=>cur.classList.add('open'),500);setTimeout(()=>cur.remove(),1700);};
     const tick=async()=>{if(!alive||!w.isConnected){stop();return;}
       try{const c=await rpc('pc_status',{p_id:id});off=c.now-Date.now();last=c;draw(c);if(c.status==='done')return;}catch(e){if(!last){box.replaceChildren(h('p',{class:'pc-sub'},friendlyError(e)),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Back'));stop();return;}}
@@ -187,7 +187,7 @@ window.OWChallenge=(()=>{
     root.replaceChildren(h('div',{class:'pc-mine'},h('div',{class:'pc-emoji'},'\uD83C\uDF89'),h('h2',null,'Sent!'),url?h('img',{class:'pc-res',src:url,alt:'Your drawing'}):null,
       h('p',{class:'pc-sub'},c.sender_name+' will find it in their inbox.'),
       blob?h('button',{class:'btn block',onclick:()=>toGallery(c,blob)},'Add to OpenWalls gallery'):null,
-      h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw another'),h('button',{class:'btn block',onclick:()=>go('#/challenge/send')},'Send a request'),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Paint Challenge')));
+      h('button',{class:'btn coral block',onclick:()=>go('#/challenge/draw')},'Draw another'),h('button',{class:'btn block',onclick:()=>go('#/challenge/send')},'Send a request'),h('button',{class:'btn block',onclick:()=>go('#/challenge')},'Paint Challenge'),OWCountry.signupCard()));
   }
 
   function view(sub){
