@@ -4,6 +4,9 @@ const OWDuo=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const COLORS=['#1d1a2b','#ff5a3c','#ffb02e','#1fae7a','#2f6bff','#8a4bff'],MORE=['#ffffff','#8c8c96','#7a4a2b','#f6c9a0','#ff8fb1','#d6246e','#ff8a1f','#ffe14a','#9be15d','#0b7a4b','#3fd0e0','#1a3a8f','#c9a7ff','#4b2a7a'],REACTS=['\u{1F602}','\u{1F480}','\u{1F525}','\u2764\uFE0F'];
   const READY=3500,DRAW=25000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
+  /* split prompts look like Title::Draw the head::Draw the body; the dice gives each player one role (random, but opposite for the two players) */
+  const sp=p=>{const a=String(p||'').split('::');return a.length===3?{t:a[0],r:[a[1],a[2]]}:{t:a[0],r:null};};
+  const roleIx=(id,side)=>((parseInt(String(id).charAt(0),16)||0)%2)^(side==='a'?0:1);
   const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
   const O=OWStranger;
   /* prompt language: only the prompt text is translated */
@@ -70,7 +73,7 @@ const OWDuo=(()=>{
       let color=COLORS[0],size=.022,erase=false,fillM=false;const redo=[];
       const redraw=()=>{ctx.clearRect(0,0,W,H);paintStrokes(ctx,strokes.concat(cur?[cur]:[]),0,W,H);};
       const pos=e=>{const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];};
-      cv.addEventListener('pointerdown',e=>{if(done||srv()<ds)return;e.preventDefault();if(fillM){strokes.push({f:color});redo.length=0;redraw();return;}try{cv.setPointerCapture(e.pointerId);}catch(x){}cur={c:erase?'#ffffff':color,w:erase?size*2.2:size,p:[pos(e)]};redraw();});
+      cv.addEventListener('pointerdown',e=>{if(done||srv()<ds||!rolled)return;e.preventDefault();if(fillM){strokes.push({f:color});redo.length=0;redraw();return;}try{cv.setPointerCapture(e.pointerId);}catch(x){}cur={c:erase?'#ffffff':color,w:erase?size*2.2:size,p:[pos(e)]};redraw();});
       cv.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const p=pos(e),l=cur.p[cur.p.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])<.004)return;cur.p.push(p);redraw();});
       const up=()=>{if(!cur)return;strokes.push(cur);redo.length=0;cur=null;redraw();};
       cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -89,20 +92,26 @@ const OWDuo=(()=>{
       const tr=h('button',{class:'dw-s','aria-label':'Clear everything',onclick:()=>{if(done||!strokes.length)return;if(!confirm('Delete everything you drew?'))return;fillM=false;strokes.length=0;redo.length=0;cur=null;redraw();}},'\u{1F5D1}');
       const sync=()=>{sw.forEach(b=>b.classList.toggle('on',!erase&&b._c===color));sizes.forEach((b,i)=>b.classList.toggle('on',[.012,.022,.04][i]===size));er.classList.toggle('on',erase);fb.classList.toggle('on',fillM);plus.classList.toggle('on',!COLORS.concat(MORE).includes(color)&&!erase);};build();
       const doneBtn=h('button',{class:'dw-done'},'Done');
-      const prompt=h('h2',{class:'dw-pr'},tp(s.prompt));const lb=langBtn(()=>{prompt.textContent=tp(s.prompt);lb.textContent='\u{1F310} '+OWPromptLang.names[LANG];});
+      const P=sp(s.prompt),myIx=roleIx(id,s.side),myRole=P.r&&P.r[myIx];const rolePill=h('div',{class:'dw-role'},'');
+      const prompt=h('h2',{class:'dw-pr'},tp(P.t));const lb=langBtn(()=>{prompt.textContent=tp(P.t);lb.textContent='\u{1F310} '+OWPromptLang.names[LANG];});
       const lcc=left?s.my_cc:s.their_cc,rcc=left?s.their_cc:s.my_cc;
       const mate=h('div',{class:'dw-lr'},h('span',{class:left?'me':''},fl(lcc),h('b',null,'Left'),left?h('i',null,'you'):null),h('em',null,'\u00B7'),h('span',{class:left?'':'me'},fl(rcc),h('b',null,'Right'),left?null:h('i',null,'you')));
       const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv,h('div',{class:'dw-join '+(left?'r':'l')},h('span',null,left?'Meets here \u2192':'\u2190 Meets here'))));
-      const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'));
+      let rolled=!P.r,rolling=false;const diceB=P.r?h('button',{class:'dw-dice','aria-label':'Roll the dice'},'\u{1F3B2}'):null,roleTx=P.r?h('div',{class:'dw-rtx'},'Tap the dice to get your side'):null;
+      const roll=()=>{if(rolled||rolling)return;rolling=true;diceB.classList.add('roll');let i=0;const iv=setInterval(()=>{roleTx.textContent=P.r[i++%2];},120);try{navigator.vibrate&&navigator.vibrate(20);}catch(e){}
+        setTimeout(()=>{clearInterval(iv);rolled=true;rolling=false;diceB.classList.remove('roll');roleTx.textContent=myRole;roleTx.classList.add('got');rolePill.textContent='You draw: '+myRole.replace(/^Draw /i,'');rolePill.classList.add('on');},950);};
+      if(diceB)diceB.onclick=roll;
+      const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'),diceB,roleTx);
       const tools=h('div',{class:'dw-tools'},swRow,h('div',{class:'dw-row'},sizes,fb,er,un,rd,tr),h('div',{class:'dw-row'},doneBtn));
-      show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt),lb),mate,h('div',{class:'dw-sw'},stage,cover),tools));
+      show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt,rolePill),lb),mate,h('div',{class:'dw-sw'},stage,cover),tools));
       let sent=false;
       const send=async()=>{if(sent)return;sent=true;done=true;cur=null;doneBtn.disabled=true;doneBtn.textContent='Done \u2713';doneBtn.classList.add('sent');tools.classList.add('dw-locked');stage.append(h('div',{class:'dw-wt'},h('i'),h('span',null,'Done. Waiting for them to finish\u2026')));try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}
         try{await rpc('dw_submit',{p_id:id,p_strokes:strokes});}catch(e){console.warn(e);}waitReveal(true);};
-      doneBtn.onclick=()=>{if(srv()>=ds)send();};
+      doneBtn.onclick=()=>{if(srv()>=ds&&rolled)send();};
       stop();
       timer=setInterval(()=>{if(!alive||!cv.isConnected){stop();return;}const n=srv();
-        if(n<ds){cover.querySelector('b').textContent=String(Math.max(1,Math.ceil((ds-n)/1000)));timeEl.textContent='25';return;}
+        if(P.r&&!rolled&&!rolling&&n>=ds-1000)roll();
+        if(n<ds||!rolled){cover.querySelector('b').textContent=String(Math.max(1,Math.ceil((ds-n)/1000)));if(n>=ds)cover.querySelector('b').style.visibility='hidden';timeEl.textContent='25';return;}
         if(cover.isConnected){cover.remove();}
         const rem=Math.max(0,de-n);timeEl.textContent=String(Math.ceil(rem/1000));ring.style.setProperty('--p',String(1-rem/DRAW));ring.classList.toggle('low',rem<5000);
         if(rem<=0)send();},100);
@@ -129,7 +138,7 @@ const OWDuo=(()=>{
       const fa=s.side==='a'?s.my_cc:s.their_cc,fb=s.side==='a'?s.their_cc:s.my_cc;
       const dl=async(share)=>{const sc=document.createElement('canvas'),pad=48,hd=150;sc.width=out.width+pad*2;sc.height=out.height+hd+pad+60;const c=sc.getContext('2d');
         c.fillStyle='#fff';c.fillRect(0,0,sc.width,sc.height);
-        c.fillStyle='#ff5a3c';c.font='700 30px system-ui,sans-serif';c.fillText('DRAW WITH SOMEONE',pad,70);c.fillStyle='#1d1a2b';c.font='800 54px system-ui,sans-serif';c.fillText(s.prompt,pad,128);
+        c.fillStyle='#ff5a3c';c.font='700 30px system-ui,sans-serif';c.fillText('DRAW WITH SOMEONE',pad,70);c.fillStyle='#1d1a2b';c.font='800 54px system-ui,sans-serif';c.fillText(sp(s.prompt).t,pad,128);
         c.strokeStyle='rgba(29,26,43,.18)';c.lineWidth=3;c.strokeRect(pad,hd,out.width,out.height);c.drawImage(out,pad,hd);c.fillStyle='#1d1a2b';c.font='700 36px "Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif';
         c.textAlign='right';c.fillStyle='rgba(29,26,43,.5)';c.font='600 28px system-ui,sans-serif';c.fillText('openwalls.app',sc.width-pad,hd+out.height+50);
         const blob=await new Promise(r=>sc.toBlob(r,'image/png'));if(!blob)return;
@@ -165,7 +174,7 @@ const OWDuo=(()=>{
         inp.placeholder=gone?'Partner left':left<=0?'No messages left':'Say something about the drawing… ('+left+' left)';
         note.textContent=blank?'Neither of you drew anything this time.':'';};
       let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
-      show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,tp(s.prompt)),h('div',{class:'dw-frame'},cv),
+      show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,tp(sp(s.prompt).t)),(sp(s.prompt).r?h('p',{class:'dw-rr'},'You: '+sp(s.prompt).r[roleIx(room,s.side)].replace(/^Draw /i,'')+'  \u00B7  Them: '+sp(s.prompt).r[1-roleIx(room,s.side)].replace(/^Draw /i,'')):null),h('div',{class:'dw-frame'},cv),
         note,
         reacts,h('div',{class:'dw-acts'},again,next),OWCountry.moreBtn(),hangB,(Auth.user&&!Auth.guest?wallB:null),
         h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>OWCountry.shareMenu({text:'We drew this together on OpenWalls! Draw with someone from another country:',doShare:()=>dl(true)})},'Share'),h('button',{class:'dw-link',onclick:()=>OWGal.open({kind:'draw'})},'Gallery'),rep),

@@ -2106,3 +2106,9 @@ body:has(.pt-ov) .sheet-ov,body:has(.pt-ov) .dlg-ov{z-index:400}
 .gm-sc-draw .dwm{left:0;right:0;bottom:10px;text-align:center;animation:gmbeat 2s ease-in-out infinite}
 .gm-time{display:inline-block;margin:10px 0 2px;padding:6px 14px;border-radius:99px;background:rgba(0,0,0,.07);font:800 14px var(--disp,inherit)}
 html[data-theme=dark] .gm-time{background:rgba(255,255,255,.12)}
+
+.dw-role{display:none;margin-top:4px;font:800 12px var(--disp);color:var(--coral)}.dw-role.on{display:block}
+.dw-dice{font-size:64px;background:none;border:0;cursor:pointer;margin:6px 0;line-height:1;display:block}.dw-dice.roll{animation:dwroll .35s linear infinite}
+@keyframes dwroll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
+.dw-rtx{font:800 20px var(--disp);text-align:center;padding:0 14px;min-height:26px}.dw-rtx.got{color:var(--coral)}
+.dw-rr{margin:2px 0 8px;font:700 13px var(--disp);color:var(--ink2);text-align:center}
