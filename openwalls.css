@@ -2114,3 +2114,4 @@ html[data-theme=dark] .gm-time{background:rgba(255,255,255,.12)}
 .dw-rr{margin:2px 0 8px;font:700 13px var(--disp);color:var(--ink2);text-align:center}
 
 .avatar.av-logo{background:#fff url(icons/logo.png) center/72% no-repeat!important;color:transparent}
+.gm-top .dw-lang{margin-left:auto}
