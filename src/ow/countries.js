@@ -47,7 +47,7 @@ const OWCountry=(()=>{
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title,text:msg});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     download(blob,file);try{await navigator.clipboard.writeText(msg);toast('Picture saved. The words and link are copied.');}catch(e){}}
   /* the same last button on every game's result card */
-  function signupCard(){return Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your drawings on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null;}
+  function signupCard(what){return Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your '+(what||'drawings')+' on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null;}
   function moreBtn(){return h('button',{class:'btn block pc-more',style:{marginTop:'10px'},onclick:()=>go('#/')},'Play other games');}
   function backBtn(fn){return h('button',{class:'bk-btn','aria-label':'Back',onclick:fn},icon('back'));}
   function artBtns(getBlob,title,file){const wrap=h('div',{class:'px-rb'});
