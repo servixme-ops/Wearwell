@@ -535,7 +535,7 @@ function view(){
         if(!S.room){results(target,hex,null);return;}
         try{await rpcw('cmx_submit',{p_id:S.room,p_hex:hex});}catch(e){}
         const t0=Date.now();let fd=false;const poll=async()=>{if(fd||!alive)return;try{const s=await rpcw('cmx_state',{p_id:S.room});if(!s)return;if(s.their_hex){fd=true;stopAll();results(target,hex,s.their_hex);}else if(s.over||s.gone||Date.now()-t0>70000){fd=true;stopAll();results(target,hex,null);}}catch(e){}};poll();T(poll,1500);}}
-    function results(target,mine,theirs){
+    function results(target,mine,theirs){try{sb.rpc('ow_hit',{p_page:'play-colormix'});}catch(e){}
       const a=pct(mine,target.hex),b=theirs?pct(theirs,target.hex):null,win=b==null?null:a>b?1:a<b?-1:0;
       const pts=a<=0?0:b==null?Math.round(a*.4):Math.round(a*.5)+(win>0?30:win<0?5:15),cc=S.myCc;if(cc&&pts>0)OWCountry.add('colormix',pts);
       const card=(hex,p,c,label,w)=>h('div',{class:'px-card'+(w?' win':'')},h('div',{class:'px-who'},label==='You'?'You':'Them'),h('div',{class:'mx-rsw',style:{background:hex}}),h('div',{class:'px-sc'},p+'%',h('small',null,' match')),h('code',{class:'mx-hex'},hex.toUpperCase()));

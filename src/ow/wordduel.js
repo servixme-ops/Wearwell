@@ -90,7 +90,7 @@ const OWWord=(()=>{
       if(s.solo){g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.roundRect(W/2-300,400,600,720,36);g.fill();g.fillStyle='#fff';g.fillStyle='#ffd23f';g.font='900 220px system-ui,sans-serif';g.fillText(s.my_total||0,W/2,760);g.fillStyle='#fff';g.font='800 44px system-ui,sans-serif';g.fillText('POINTS',W/2,820);g.font='700 34px system-ui,sans-serif';(s.my_words||[]).slice(0,7).forEach((w,i)=>g.fillText(w.word,W/2,890+i*38));}
       else{side(W/2-270,s.my_cc,s.my_total||0,s.my_words,'You');side(W/2+270,s.their_cc,s.their_total||0,s.their_words,'Them');}
       g.fillStyle='#ff5a3c';g.font='900 46px system-ui,sans-serif';g.fillText('Can you beat the clock? openwalls.app',W/2,1240);return new Promise(r=>c.toBlob(r,'image/png'));}
-    function results(s){
+    function results(s){try{sb.rpc('ow_hit',{p_page:'play-wordduel'});}catch(e){}
       try{sessionStorage.removeItem(KEY);}catch(e){}
       const solo=!!s.solo,mt=s.my_total||0,tt=s.their_total||0,win=solo?1:mt>tt?1:mt<tt?-1:0,mp=s.my_pts||0;
       const meN=(Auth.profile&&Auth.profile.username)?'@'+Auth.profile.username:'You',thN=s.their_user?'@'+s.their_user:'Opponent';
