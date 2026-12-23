@@ -1,6 +1,6 @@
 /* ---------- OpenWalls Admin: standalone dashboard. Every action is enforced by Supabase RLS / admin-only functions. ---------- */
 const app=document.getElementById('app');
-const ADM_TABS=[['overview','Overview'],['members','Members'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['arena','Art Arena'],['house','OpenWalls Gallery'],['plans','Chat and paint plans']];
+const ADM_TABS=[['overview','Overview'],['members','Members'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['house','OpenWalls Gallery']];
 let tab='overview',counts={};try{const t0=localStorage.getItem('ow_adm_tab');if(t0&&ADM_TABS.some(x=>x[0]===t0))tab=t0;}catch(e){}
 function loginView(msg){
   const em=h('input',{type:'email',placeholder:'Email',autocomplete:'email'}),pw=h('input',{type:'password',placeholder:'Password',autocomplete:'current-password'}),err=h('p',{class:'err-t'},msg||'');
@@ -22,7 +22,7 @@ function shell(){
   const main=h('main');app.replaceChildren(h('div',{class:'adm'},nav,h('div',{class:'adm-wrap'},bar,main)));
   const on=nav.querySelector('button.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}
   window.scrollTo(0,0);
-  ({overview,members,owads,owctl,arena,house,plans})[tab](main);
+  ({overview,members,owads,owctl,house})[tab](main);
 }
 const sect=(main,title)=>{main.replaceChildren(h('h1',null,title));const box=h('div',{class:'tbl'});main.append(box);return box;};
 
@@ -31,8 +31,8 @@ async function overview(main){
   const box=sect(main,'Overview');box.append(spinner());
   const n=(t,f)=>f(sb.from(t).select('id',{count:'exact',head:true})).then(r=>r.count||0,()=>0);
   const iso=new Date().toISOString();
-  const [u,rooms,live,paint,ads,arena]=await Promise.all([n('profiles',x=>x),n('rooms',x=>x),n('spaces',x=>x.eq('status','live')),n('paint_artworks',x=>x),n('ad_campaigns',x=>x.eq('status','pending')),n('arena_tournaments',x=>x.neq('status','draft'))]);
-  box.replaceChildren(h('div',{class:'stat-grid'},[['Members',u,'members'],['Rooms',rooms],['Live spaces now',live,'owctl'],['Paint artworks',paint,'owctl'],['Ads waiting for review',ads,'owads'],['Arena tournaments',arena,'arena']].map(s=>h(s[2]?'button':'div',{class:'stat'+(s[2]?' go':''),onclick:s[2]?()=>{tab=s[2];shell();}:null},h('b',null,String(s[1])),h('span',null,s[0]),s[2]?h('i',{class:'stat-go'},'View \u2192'):null))));
+  const [u,live,paint,ads]=await Promise.all([n('profiles',x=>x),n('spaces',x=>x.eq('status','live')),n('paint_artworks',x=>x),n('ad_campaigns',x=>x.eq('status','pending'))]);
+  box.replaceChildren(h('div',{class:'stat-grid'},[['Members',u,'members'],['Live spaces now',live,'owctl'],['Paint artworks',paint,'owctl'],['Ads waiting for review',ads,'owads']].map(s=>h(s[2]?'button':'div',{class:'stat'+(s[2]?' go':''),onclick:s[2]?()=>{tab=s[2];shell();}:null},h('b',null,String(s[1])),h('span',null,s[0]),s[2]?h('i',{class:'stat-go'},'View \u2192'):null))));
 }
 
 /* ---- members: everyone who has an account, with email and the day they registered ---- */
@@ -72,33 +72,6 @@ async function members(main){
 /* ---- OpenWalls advertising ---- */
 function owads(main){return OWAds.adminPanel(main,dialog);}
 
-/* ---- OpenWalls control: feature switches, live spaces, reports, hosting bans, Chat and paint artworks ---- */
-async function plans(main){
-  const box=sect(main,'Chat and paint plans');box.append(spinner());
-  const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
-  let o;try{o=await rpc('sp_admin_overview');}catch(e){box.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
-  const again=()=>plans(main),dt=x=>x?new Date(x).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-  const stat=(k,v)=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,k)),h('b',null,v));
-  const out=[];
-  out.push(h('h3',null,'At a glance'),stat('All users',o.counts.all_users),stat('Premium users right now',o.counts.premium_users),stat('Free users',Math.max(0,o.counts.all_users-o.counts.premium_users)),
-    stat('Premium Session passes sold',o.counts.session_passes),stat('Monthly subscribers (active)',o.counts.monthly_active),stat('Monthly subscribers (expired)',o.counts.monthly_expired),
-    stat('Revenue from Premium Session',fmtKobo(o.revenue.session_kobo)),stat('Revenue from Premium Monthly',fmtKobo(o.revenue.monthly_kobo)));
-  const ps=h('input',{type:'number',min:'1',step:'1',value:Math.round(o.prices.session_kobo/100)}),pm=h('input',{type:'number',min:'1',step:'1',value:Math.round(o.prices.monthly_kobo/100)}),pc=h('input',{type:'text',placeholder:'Paystack plan code, for example PLN_xxxx',value:o.prices.plan_code||''});
-  out.push(h('h3',{style:{marginTop:'22px'}},'Prices'),h('p',{class:'muted small-t',style:{margin:'0 0 8px'}},'In naira. Changing a price only affects new purchases. For automatic monthly renewal, create a monthly plan on Paystack with the same amount and paste its code below. Leave it empty to sell a month at a time with no automatic renewal.'),
-    field('Premium Session (\u20a6)',ps),field('Premium Monthly (\u20a6)',pm),field('Paystack monthly plan code',pc),
-    h('button',{class:'btn primary',onclick:e=>guard(e.currentTarget,async()=>{
-      const a=Math.round(+ps.value*100),b=Math.round(+pm.value*100);if(!(a>=100&&b>=100)){toast('Enter a price of at least \u20a61','err');return;}
-      await rpc('sp_admin_set_price',{p_key:'session',p_kobo:a});await rpc('sp_admin_set_price',{p_key:'monthly',p_kobo:b,p_plan_code:pc.value});toast('Prices saved','ok');again();})},'Save prices'));
-  out.push(h('h3',{style:{marginTop:'22px'}},'Monthly subscribers'));
-  if(!o.subscribers.length)out.push(empty('No subscribers yet'));
-  o.subscribers.forEach(s=>out.push(h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,'@'+(s.username||'user')),h('div',{class:'muted small-t'},(s.status==='expired'?'Expired ':'Until ')+dt(s.current_period_end)+(s.auto_renew?' \u00b7 renews automatically':' \u00b7 no automatic renewal'))),h('span',{class:'chipS s-'+(s.status==='active'?'approved':s.status==='cancelled'?'pending':'rejected')},s.status))));
-  out.push(h('h3',{style:{marginTop:'22px'}},'Payments'),h('p',{class:'muted small-t',style:{margin:'0 0 8px'}},'Most recent 100.'));
-  if(!o.payments.length)out.push(empty('No payments yet'));
-  o.payments.forEach(p=>out.push(h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,(p.kind==='session'?'Premium Session':'Premium Monthly')+' \u00b7 '+fmtKobo(p.amount_kobo)),h('div',{class:'muted small-t'},'@'+(p.username||'user')+(p.space_title?' \u00b7 '+p.space_title:'')+' \u00b7 '+dt(p.paid_at||p.created_at)+' \u00b7 '+p.reference)),h('span',{class:'chipS s-'+(p.status==='paid'?'approved':p.status==='pending'?'pending':'rejected')},p.status))));
-  box.replaceChildren(...out);
-}
-
-/* the official OpenWalls gallery room: verified, pinned first on the Wall, owned by the @openwalls account */
 async function house(main){
   const box=sect(main,'OpenWalls Gallery');box.append(spinner());
   let st;try{const r=await sb.rpc('ow_house_status');if(r.error)throw r.error;st=r.data;}catch(e){box.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
