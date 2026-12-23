@@ -642,6 +642,9 @@ function route(){
   /* remember the last page, so reopening the app returns to it */
   try{if(location.hash&&!/^#\/?(login|signin|reset|auth)/.test(location.hash))localStorage.setItem('ow_last',location.hash);}catch(e){}
   document.querySelectorAll('.sheet-ov,.dlg-ov,.sp-tip').forEach(e=>e.remove());const hs=decodeURIComponent(location.hash.replace(/^#\/?/,''));
+  /* anonymous visit counter: page names only, no user ids */
+  try{const seg=hs.split('?')[0].split('/').filter(Boolean),pg=(seg[0]==='game'&&seg[1]?'game/'+seg[1]:seg[0]||'home').toLowerCase().replace(/[^a-z0-9_\/-]/g,'').slice(0,40);
+    if(pg){if(!sessionStorage.getItem('ow_vs')){sessionStorage.setItem('ow_vs','1');sb.rpc('ow_hit',{p_page:'_visit'});}sb.rpc('ow_hit',{p_page:pg});}}catch(e){}
   if(App.parked&&(!Auth.user||!App.parked.alive()))killParked();
   const K=App.keep;
   if(false){}
