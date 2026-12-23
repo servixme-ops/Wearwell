@@ -2115,3 +2115,4 @@ html[data-theme=dark] .gm-time{background:rgba(255,255,255,.12)}
 
 .avatar.av-logo{background:#fff url(icons/logo.png) center/72% no-repeat!important;color:transparent}
 .gm-top .dw-lang{margin-left:auto}
+.dw-pair{display:flex;gap:8px;justify-content:center;margin-top:8px;font:700 13px var(--disp);color:var(--ink2)}.dw-pair span{padding:5px 11px;border-radius:99px;background:var(--paper2);border:1px solid var(--line)}.dw-pair .me{background:var(--coral);border-color:var(--coral);color:#fff}
