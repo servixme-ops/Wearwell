@@ -83,15 +83,22 @@ async function visits(main){
   const PN={'play-draw':'Draw with someone','play-colormix':'Colour Mixing','play-pixel':'Pixel Art Battle','play-dodge':'Dodge the Darts','play-wordduel':'Word Duel'};
   const pl={};rows.filter(r=>play(r.page)&&r.day>=ago(29)).forEach(r=>{pl[r.page]=(pl[r.page]||0)+r.n;});const plays=Object.entries(pl).sort((a,b)=>b[1]-a[1]);
   const days=[...Array(14)].map((_,i)=>ago(13-i));
+  const dayIn=h('input',{type:'date',value:today,max:today,min:ago(89),style:{maxWidth:'200px'}}),dayOut=h('div',{class:'tbl'});
+  const showDay=()=>{const dy=dayIn.value;if(!dy){dayOut.replaceChildren();return;}const rs=rows.filter(r=>r.day===dy),v=rs.filter(r=>vis(r.page)).reduce((a,r)=>a+r.n,0);
+    const lines=rs.filter(r=>!vis(r.page)).sort((a,b)=>b.n-a.n).map(r=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,play(r.page)?(PN[r.page]||r.page)+' (rounds finished)':(NAMES[r.page]||r.page))),h('b',null,String(r.n))));
+    dayOut.replaceChildren(h('div',{class:'stat-grid'},stat('Visits on '+dy,v)),...(lines.length?lines:[h('p',{class:'muted'},'Nothing counted on this day.')]));};
+  dayIn.onchange=showDay;
   box.replaceChildren(
     h('div',{class:'stat-grid'},stat('Visits today',sum(vis,today)),stat('Visits, 7 days',sum(vis,ago(6))),stat('Visits, 30 days',sum(vis,ago(29))),stat('Visits, 90 days',sum(vis,'0000')),stat('Rounds finished, 30 days',sum(play,ago(29)))),
     h('p',{class:'muted',style:{margin:'10px 0'}},'A visit is one browser session (guests included). Counting started '+(d.since||'today')+'.'),
     h('h3',null,'Pages and games opened, last 30 days'),
     ...(top.length?top.map(([p,n])=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,NAMES[p]||p),h('div',{class:'muted small-t'},p)),h('b',null,String(n)))):[h('p',{class:'muted'},'No data yet.')]),
+    h('h3',{style:{marginTop:'18px'}},'Pick a day'),dayIn,dayOut,
     h('h3',{style:{marginTop:'18px'}},'Rounds finished, last 30 days'),
     ...(plays.length?plays.map(([p,n])=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,PN[p]||p)),h('b',null,String(n)))):[h('p',{class:'muted'},'No finished rounds counted yet.')]),
     h('h3',{style:{marginTop:'18px'}},'Visits per day'),
     ...days.map(dy=>h('div',{class:'rowc'},h('div',{class:'grow'},dy),h('b',null,String(rows.filter(r=>vis(r.page)&&r.day===dy).reduce((a,r)=>a+r.n,0))))));
+  showDay();
 }
 
 /* ---- OpenWalls advertising ---- */
