@@ -1,9 +1,9 @@
-/* ---------- OWDuo: "Draw with someone". Two people each draw one half of a picture, blind, in 25 seconds.
+/* ---------- OWDuo: "Draw with someone". Two people each draw one half of a picture, blind, in 30 seconds.
    Matching and the reveal are server-side (dw_* functions). Strokes are stored normalised (0..1) inside each person's own half. ---------- */
 const OWDuo=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const COLORS=['#1d1a2b','#ff5a3c','#ffb02e','#1fae7a','#2f6bff','#8a4bff'],MORE=['#ffffff','#8c8c96','#7a4a2b','#f6c9a0','#ff8fb1','#d6246e','#ff8a1f','#ffe14a','#9be15d','#0b7a4b','#3fd0e0','#1a3a8f','#c9a7ff','#4b2a7a'],REACTS=['\u{1F602}','\u{1F480}','\u{1F525}','\u2764\uFE0F'];
-  const READY=3500,DRAW=25000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
+  const READY=3500,DRAW=30000,AR=1.15; /* each half is wider than tall: 1 : 1.15 */ /* each half is 3 wide : 4 tall */
   /* split prompts look like Title::Draw the head::Draw the body; the dice gives each player one role (random, but opposite for the two players) */
   const sp=p=>{const a=String(p||'').split('::');return a.length===3?{t:a[0],r:[a[1],a[2]]}:{t:a[0],r:null};};
   const roleIx=(id,side)=>((parseInt(String(id).charAt(0),16)||0)%2)^(side==='a'?0:1);
@@ -77,7 +77,7 @@ const OWDuo=(()=>{
       cv.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();const p=pos(e),l=cur.p[cur.p.length-1];if(Math.abs(p[0]-l[0])+Math.abs(p[1]-l[1])<.004)return;cur.p.push(p);redraw();});
       const up=()=>{if(!cur)return;strokes.push(cur);redo.length=0;cur=null;redraw();};
       cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-      const timeEl=h('b',{class:'dw-t'},'25'),ring=h('div',{class:'dw-ring'},timeEl);
+      const timeEl=h('b',{class:'dw-t'},'30'),ring=h('div',{class:'dw-ring'},timeEl);
       const sw=[];
       const pick=c=>{color=c;erase=false;sync();};
       const swRow=h('div',{class:'dw-row dw-sws'});
@@ -111,7 +111,7 @@ const OWDuo=(()=>{
       stop();
       timer=setInterval(()=>{if(!alive||!cv.isConnected){stop();return;}const n=srv();
         if(P.r&&!rolled&&!rolling&&n>=ds-1000)roll();
-        if(n<ds||!rolled){cover.querySelector('b').textContent=String(Math.max(1,Math.ceil((ds-n)/1000)));if(n>=ds)cover.querySelector('b').style.visibility='hidden';timeEl.textContent='25';return;}
+        if(n<ds||!rolled){cover.querySelector('b').textContent=String(Math.max(1,Math.ceil((ds-n)/1000)));if(n>=ds)cover.querySelector('b').style.visibility='hidden';timeEl.textContent='30';return;}
         if(cover.isConnected){cover.remove();}
         const rem=Math.max(0,de-n);timeEl.textContent=String(Math.ceil(rem/1000));ring.style.setProperty('--p',String(1-rem/DRAW));ring.classList.toggle('low',rem<5000);
         if(rem<=0)send();},100);
