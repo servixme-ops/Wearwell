@@ -37,7 +37,7 @@ window.OWGames=(()=>{
     const btns=h('div',{class:'gm-btns'},h('button',{class:'gm-play',onclick:play},g.play),g.solo?h('button',{class:'gm-solo',onclick:solo},'Play solo'):null);
     v.append(h('div',{class:'lp gm',style:{'--gh':g.hue}},
       h('header',{class:'gm-top'},OWCountry.backBtn(()=>go('#/')),h('b',null,act.name)),
-      sec('lp-hero gm-hero',art,h('h1',null,act.name),h('p',{class:'lp-sub'},g.tag),h('div',{class:'gm-time'},'\u23F1 '+({draw:'Takes 25 seconds',colormix:'Takes 1 minute',pixel:'Takes 2 minutes',dodge:'Lasts as long as you survive',wordduel:'Takes 45 seconds'}[id]||'')),btns),
+      sec('lp-hero gm-hero',art,h('h1',null,act.name),h('p',{class:'lp-sub'},g.tag),h('div',{class:'gm-time'},'\u23F1 '+({draw:'Takes 30 seconds',colormix:'Takes 1 minute',pixel:'Takes 2 minutes',dodge:'Lasts as long as you survive',wordduel:'Takes 45 seconds'}[id]||'')),btns),
       sec('lp-alt',h('h2',null,'How it works'),steps),
       sec('lp-alt',h('h2',null,'Play for your country'),h('p',{class:'lp-lead'},'Every game earns points for your flag. See where your country stands.'),h('button',{class:'lp-pill dark',onclick:()=>go('#/play/'+id)},'See the ranking')),
       sec('lp-alt',h('h2',null,'More games'),more),
