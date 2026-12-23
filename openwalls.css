@@ -2112,3 +2112,5 @@ html[data-theme=dark] .gm-time{background:rgba(255,255,255,.12)}
 @keyframes dwroll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
 .dw-rtx{font:800 20px var(--disp);text-align:center;padding:0 14px;min-height:26px}.dw-rtx.got{color:var(--coral)}
 .dw-rr{margin:2px 0 8px;font:700 13px var(--disp);color:var(--ink2);text-align:center}
+
+.avatar.av-logo{background:#fff url(icons/logo.png) center/72% no-repeat!important;color:transparent}
