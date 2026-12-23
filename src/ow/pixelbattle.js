@@ -140,7 +140,7 @@ const OWPix=(()=>{
       const poll=async()=>{if(fin||!alive)return;try{const s=await pxr('pxa_state',{p_id:st.room});if(!s)return;if(s.their_grid){fin=true;stopAll();results(mine,s.their_grid,s);}else if(s.over||s.gone||Date.now()-t0>70000){fin=true;stopAll();results(mine,null,s);}}catch(e){}};
       poll();T(poll,1500);}
     /* ---- results ---- */
-    function results(mine,theirs,s){
+    function results(mine,theirs,s){try{sb.rpc('ow_hit',{p_page:'play-pixel'});}catch(e){}
       const pic=PICS[st.pic],a=score(mine,pic.g),b=theirs?score(theirs,pic.g):null,cc=st.myCc;
       const win=b?(a.total>b.total?1:a.total<b.total?-1:0):null;
       const pts=a.total<=0?0:b?Math.round(a.total*.5)+(win>0?30:win<0?5:15):Math.round(a.total*.4);

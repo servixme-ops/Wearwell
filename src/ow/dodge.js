@@ -361,7 +361,7 @@ const OWDodge=(()=>{
 
     /* results */
     let sharePic=null;
-    async function finish(){
+    async function finish(){try{sb.rpc('ow_hit',{p_page:'play-dodge'});}catch(e){}
       G.phase='over';S('over');
       let cc=null;try{cc=await OWCountry.myCountry();}catch(e){}
       const pts=Math.min(150,Math.round(G.score/9)+(G.stage-1)*8);let shown=0;

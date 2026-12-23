@@ -129,7 +129,7 @@ const OWDuo=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,w*2,hh);paintStrokes(c,s.a,0,w,hh);paintStrokes(c,s.b,w,w,hh);
       return cv;
     }
-    function reveal(s0){
+    function reveal(s0){try{sb.rpc('ow_hit',{p_page:'play-draw'});}catch(e){}
       let s=s0,seen=new Set(),texts=[];
       const cv=compose(s,1);cv.className='dw-final';
       const out=compose(s,2);

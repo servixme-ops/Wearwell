@@ -75,17 +75,21 @@ async function visits(main){
   let d;try{const r=await sb.rpc('admin_visits');if(r.error)throw r.error;d=r.data;}catch(e){box.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
   const rows=d.rows||[],today=new Date().toISOString().slice(0,10),ago=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
   const sum=(f,from)=>rows.filter(r=>f(r.page)&&r.day>=from).reduce((a,r)=>a+r.n,0);
-  const vis=p=>p==='_visit',all=p=>p!=='_visit';
+  const vis=p=>p==='_visit',play=p=>p.startsWith('play-'),all=p=>p!=='_visit'&&!play(p);
   const stat=(l,v)=>h('div',{class:'stat'},h('b',null,String(v)),h('span',null,l));
   const NAMES={'game/draw':'Draw with someone','game/colormix':'Colour Mixing','game/pixel':'Pixel Art Battle','game/dodge':'Dodge the Darts','game/wordduel':'Word Duel',duo:'Draw with someone (play)',mix:'Colour Mixing (play)',pix:'Pixel Art Battle (play)',word:'Word Duel (play)',dodge:'Dodge the Darts (play)',challenge:'Challenge pages',home:'Home'};
   const by={};rows.filter(r=>all(r.page)&&r.day>=ago(29)).forEach(r=>{by[r.page]=(by[r.page]||0)+r.n;});
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const PN={'play-draw':'Draw with someone','play-colormix':'Colour Mixing','play-pixel':'Pixel Art Battle','play-dodge':'Dodge the Darts','play-wordduel':'Word Duel'};
+  const pl={};rows.filter(r=>play(r.page)&&r.day>=ago(29)).forEach(r=>{pl[r.page]=(pl[r.page]||0)+r.n;});const plays=Object.entries(pl).sort((a,b)=>b[1]-a[1]);
   const days=[...Array(14)].map((_,i)=>ago(13-i));
   box.replaceChildren(
-    h('div',{class:'stat-grid'},stat('Visits today',sum(vis,today)),stat('Visits, 7 days',sum(vis,ago(6))),stat('Visits, 30 days',sum(vis,ago(29))),stat('Visits, 90 days',sum(vis,'0000')),stat('Page views, 30 days',sum(all,ago(29)))),
+    h('div',{class:'stat-grid'},stat('Visits today',sum(vis,today)),stat('Visits, 7 days',sum(vis,ago(6))),stat('Visits, 30 days',sum(vis,ago(29))),stat('Visits, 90 days',sum(vis,'0000')),stat('Rounds finished, 30 days',sum(play,ago(29)))),
     h('p',{class:'muted',style:{margin:'10px 0'}},'A visit is one browser session (guests included). Counting started '+(d.since||'today')+'.'),
-    h('h3',null,'Pages and games, last 30 days'),
+    h('h3',null,'Pages and games opened, last 30 days'),
     ...(top.length?top.map(([p,n])=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,NAMES[p]||p),h('div',{class:'muted small-t'},p)),h('b',null,String(n)))):[h('p',{class:'muted'},'No data yet.')]),
+    h('h3',{style:{marginTop:'18px'}},'Rounds finished, last 30 days'),
+    ...(plays.length?plays.map(([p,n])=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,PN[p]||p)),h('b',null,String(n)))):[h('p',{class:'muted'},'No finished rounds counted yet.')]),
     h('h3',{style:{marginTop:'18px'}},'Visits per day'),
     ...days.map(dy=>h('div',{class:'rowc'},h('div',{class:'grow'},dy),h('b',null,String(rows.filter(r=>vis(r.page)&&r.day===dy).reduce((a,r)=>a+r.n,0))))));
 }
