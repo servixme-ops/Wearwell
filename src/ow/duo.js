@@ -176,7 +176,7 @@ const OWDuo=(()=>{
       let busy=false;const poll=async()=>{if(!alive||busy||!root.contains(cv))return;busy=true;try{lite=true;const n=await sstate(true);if(n){s=Object.assign({},n,{a:s0.a,b:s0.b});if(n.next&&n.next!==room){busy=false;begin(n.next);return;}paint();}}catch(e){}busy=false;};
       show(h('div',{class:'dw-rev'},h('small',null,'The reveal'),h('h2',null,tp(sp(s.prompt).t)),(sp(s.prompt).r?h('p',{class:'dw-rr'},'You: '+sp(s.prompt).r[roleIx(room,s.side)].replace(/^Draw /i,'')+'  \u00B7  Them: '+sp(s.prompt).r[1-roleIx(room,s.side)].replace(/^Draw /i,'')):null),h('div',{class:'dw-frame'},cv),
         note,
-        reacts,h('div',{class:'dw-acts'},again,next),OWCountry.moreBtn(),hangB,(Auth.user&&!Auth.guest?wallB:null),
+        reacts,h('div',{class:'dw-acts'},again,next),hangB,(Auth.user&&!Auth.guest?wallB:null),OWCountry.moreBtn(),
         h('div',{class:'dw-sv'},h('button',{class:'dw-link',onclick:()=>dl(false)},'Download PNG'),h('button',{class:'dw-link',onclick:()=>OWCountry.shareMenu({text:'We drew this together on OpenWalls! Draw with someone from another country:',doShare:()=>dl(true)})},'Share'),h('button',{class:'dw-link',onclick:()=>OWGal.open({kind:'draw'})},'Gallery'),rep),
         log,h('div',{class:'dw-say'},inp,send),
         Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your drawings on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null));

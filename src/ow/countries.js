@@ -47,6 +47,7 @@ const OWCountry=(()=>{
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title,text:msg});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     download(blob,file);try{await navigator.clipboard.writeText(msg);toast('Picture saved. The words and link are copied.');}catch(e){}}
   /* the same last button on every game's result card */
+  function signupCard(){return Auth.guest?h('div',{class:'dw-signup'},h('b',null,'Liked that?'),h('span',null,'Create a free account to hang your drawings on a wall of your own.'),h('button',{class:'dw-go',onclick:()=>authSheet('signup','Create your free account')},'Sign up')):null;}
   function moreBtn(){return h('button',{class:'btn block pc-more',style:{marginTop:'10px'},onclick:()=>go('#/')},'Play other games');}
   function backBtn(fn){return h('button',{class:'bk-btn','aria-label':'Back',onclick:fn},icon('back'));}
   function artBtns(getBlob,title,file){const wrap=h('div',{class:'px-rb'});
@@ -115,6 +116,6 @@ const OWCountry=(()=>{
       !can?h('button',{class:'btn block',disabled:true},'Coming soon'):h('div',{class:'cp-play'},h('button',{class:'btn coral block',onclick:()=>go(a.route)},soloOK(a)?'Play another country':'Play'),soloOK(a)?h('button',{class:'btn block ghost',onclick:()=>{try{sessionStorage.setItem('ow_solo','1');}catch(e){}go(a.route);}},'Play solo'):null)),rk);
     (async()=>{const c=await myCountry(),b=await board(a.id);if(b.length)rk.append(rows(b,c,3));
       const i=b.findIndex(x=>x.country===c);if(c&&b.length&&i>2)rk.append(h('p',{class:'cp-none'},nameOf(c)+' is #'+(i+1)));})();}
-  return{sharePic,fmtT,autoSave,delArt,xTile,moreBtn,DEMO,shareUrl,shareMenu,xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
+  return{signupCard,sharePic,fmtT,autoSave,delArt,xTile,moreBtn,DEMO,shareUrl,shareMenu,xBtn,backBtn,ranking,download,saveArt,artBtns,ACTS,add,board,chip,hub,page,home,myCountry,flagOf,nameOf};
 })();
 window.OWCountry=OWCountry;
