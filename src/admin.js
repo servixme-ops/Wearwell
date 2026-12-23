@@ -1,6 +1,6 @@
 /* ---------- OpenWalls Admin: standalone dashboard. Every action is enforced by Supabase RLS / admin-only functions. ---------- */
 const app=document.getElementById('app');
-const ADM_TABS=[['overview','Overview'],['members','Members'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['house','OpenWalls Gallery']];
+const ADM_TABS=[['overview','Overview'],['members','Members'],['visits','Visits & games'],['owads','Ads'],['owctl','Spaces, Paint & Topics'],['house','OpenWalls Gallery']];
 let tab='overview',counts={};try{const t0=localStorage.getItem('ow_adm_tab');if(t0&&ADM_TABS.some(x=>x[0]===t0))tab=t0;}catch(e){}
 function loginView(msg){
   const em=h('input',{type:'email',placeholder:'Email',autocomplete:'email'}),pw=h('input',{type:'password',placeholder:'Password',autocomplete:'current-password'}),err=h('p',{class:'err-t'},msg||'');
@@ -22,7 +22,7 @@ function shell(){
   const main=h('main');app.replaceChildren(h('div',{class:'adm'},nav,h('div',{class:'adm-wrap'},bar,main)));
   const on=nav.querySelector('button.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}
   window.scrollTo(0,0);
-  ({overview,members,owads,owctl,house})[tab](main);
+  ({overview,members,visits,owads,owctl,house})[tab](main);
 }
 const sect=(main,title)=>{main.replaceChildren(h('h1',null,title));const box=h('div',{class:'tbl'});main.append(box);return box;};
 
@@ -69,6 +69,27 @@ async function members(main){
   q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{term=q.value.trim();load(true);},350);});
   load(true);
 }
+/* ---- visits: anonymous counters per day and page (guests included) ---- */
+async function visits(main){
+  const box=sect(main,'Visits & games');box.append(spinner());
+  let d;try{const r=await sb.rpc('admin_visits');if(r.error)throw r.error;d=r.data;}catch(e){box.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
+  const rows=d.rows||[],today=new Date().toISOString().slice(0,10),ago=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+  const sum=(f,from)=>rows.filter(r=>f(r.page)&&r.day>=from).reduce((a,r)=>a+r.n,0);
+  const vis=p=>p==='_visit',all=p=>p!=='_visit';
+  const stat=(l,v)=>h('div',{class:'stat'},h('b',null,String(v)),h('span',null,l));
+  const NAMES={'game/draw':'Draw with someone','game/colormix':'Colour Mixing','game/pixel':'Pixel Art Battle','game/dodge':'Dodge the Darts','game/wordduel':'Word Duel',duo:'Draw with someone (play)',mix:'Colour Mixing (play)',pix:'Pixel Art Battle (play)',word:'Word Duel (play)',dodge:'Dodge the Darts (play)',challenge:'Challenge pages',home:'Home'};
+  const by={};rows.filter(r=>all(r.page)&&r.day>=ago(29)).forEach(r=>{by[r.page]=(by[r.page]||0)+r.n;});
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const days=[...Array(14)].map((_,i)=>ago(13-i));
+  box.replaceChildren(
+    h('div',{class:'stat-grid'},stat('Visits today',sum(vis,today)),stat('Visits, 7 days',sum(vis,ago(6))),stat('Visits, 30 days',sum(vis,ago(29))),stat('Visits, 90 days',sum(vis,'0000')),stat('Page views, 30 days',sum(all,ago(29)))),
+    h('p',{class:'muted',style:{margin:'10px 0'}},'A visit is one browser session (guests included). Counting started '+(d.since||'today')+'.'),
+    h('h3',null,'Pages and games, last 30 days'),
+    ...(top.length?top.map(([p,n])=>h('div',{class:'rowc'},h('div',{class:'grow'},h('b',null,NAMES[p]||p),h('div',{class:'muted small-t'},p)),h('b',null,String(n)))):[h('p',{class:'muted'},'No data yet.')]),
+    h('h3',{style:{marginTop:'18px'}},'Visits per day'),
+    ...days.map(dy=>h('div',{class:'rowc'},h('div',{class:'grow'},dy),h('b',null,String(rows.filter(r=>vis(r.page)&&r.day===dy).reduce((a,r)=>a+r.n,0))))));
+}
+
 /* ---- OpenWalls advertising ---- */
 function owads(main){return OWAds.adminPanel(main,dialog);}
 
