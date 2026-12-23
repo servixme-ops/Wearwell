@@ -97,11 +97,11 @@ const OWDuo=(()=>{
       const lcc=left?s.my_cc:s.their_cc,rcc=left?s.their_cc:s.my_cc;
       const mate=h('div',{class:'dw-lr'},h('span',{class:left?'me':''},fl(lcc),h('b',null,'Left'),left?h('i',null,'you'):null),h('em',null,'\u00B7'),h('span',{class:left?'':'me'},fl(rcc),h('b',null,'Right'),left?null:h('i',null,'you')));
       const stage=h('div',{class:'dw-stage'},h('div',{class:'dw-cvw'},cv,h('div',{class:'dw-join '+(left?'r':'l')},h('span',null,left?'Meets here \u2192':'\u2190 Meets here'))));
-      let rolled=!P.r,rolling=false;const diceB=P.r?h('button',{class:'dw-dice','aria-label':'Roll the dice'},'\u{1F3B2}'):null,roleTx=P.r?h('div',{class:'dw-rtx'},'Tap the dice to get your side'):null;
+      let rolled=!P.r,rolling=false;const diceB=P.r?h('button',{class:'dw-dice','aria-label':'Roll the dice'},'\u{1F3B2}'):null,roleTx=P.r?h('div',{class:'dw-rtx'},'Tap the dice to get your side'):null,pairTx=P.r?h('div',{class:'dw-pair'}):null;
       const roll=()=>{if(rolled||rolling)return;rolling=true;diceB.classList.add('roll');let i=0;const iv=setInterval(()=>{roleTx.textContent=P.r[i++%2];},120);try{navigator.vibrate&&navigator.vibrate(20);}catch(e){}
-        setTimeout(()=>{clearInterval(iv);rolled=true;rolling=false;diceB.classList.remove('roll');roleTx.textContent=myRole;roleTx.classList.add('got');rolePill.textContent='You draw: '+myRole.replace(/^Draw /i,'');rolePill.classList.add('on');},950);};
+        setTimeout(()=>{clearInterval(iv);rolled=true;rolling=false;diceB.classList.remove('roll');roleTx.textContent=myRole;roleTx.classList.add('got');const nm=x=>x.replace(/^Draw /i,''),th=P.r[1-myIx];pairTx.replaceChildren(h('span',{class:'me'},'You: '+nm(myRole)),h('span',null,'Them: '+nm(th)));rolePill.textContent='You: '+nm(myRole)+'  \u00B7  Them: '+nm(th);rolePill.classList.add('on');},950);};
       if(diceB)diceB.onclick=roll;
-      const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'),diceB,roleTx);
+      const cover=h('div',{class:'dw-cover'},h('small',null,'Get ready'),h('b',null,'3'),diceB,roleTx,pairTx);
       const tools=h('div',{class:'dw-tools'},swRow,h('div',{class:'dw-row'},sizes,fb,er,un,rd,tr),h('div',{class:'dw-row'},doneBtn));
       show(h('div',{class:'dw-play'},h('div',{class:'dw-bar'},ring,h('div',{class:'dw-pt'},h('small',null,'Draw'),prompt,rolePill),lb),mate,h('div',{class:'dw-sw'},stage,cover),tools));
       let sent=false;
