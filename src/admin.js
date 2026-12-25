@@ -77,10 +77,10 @@ async function visits(main){
   const sum=(f,from)=>rows.filter(r=>f(r.page)&&r.day>=from).reduce((a,r)=>a+r.n,0);
   const vis=p=>p==='_visit',play=p=>p.startsWith('play-'),all=p=>p!=='_visit'&&!play(p);
   const stat=(l,v)=>h('div',{class:'stat'},h('b',null,String(v)),h('span',null,l));
-  const NAMES={'game/draw':'Draw with someone','game/colormix':'Colour Mixing','game/pixel':'Pixel Art Battle','game/dodge':'Dodge the Darts','game/wordduel':'Word Duel',duo:'Draw with someone (play)',mix:'Colour Mixing (play)',pix:'Pixel Art Battle (play)',word:'Word Duel (play)',dodge:'Dodge the Darts (play)',challenge:'Challenge pages',home:'Home'};
+  const NAMES={'game/draw':'Draw with someone','game/colormix':'Colour Mixing','game/pixel':'Pixel Art Battle','game/dodge':'Dodge the Darts','game/wordduel':'Word Duel','game/slice':'Slice & Guess',duo:'Draw with someone (play)',mix:'Colour Mixing (play)',pix:'Pixel Art Battle (play)',word:'Word Duel (play)',dodge:'Dodge the Darts (play)',challenge:'Challenge pages',home:'Home'};
   const by={};rows.filter(r=>all(r.page)&&r.day>=ago(29)).forEach(r=>{by[r.page]=(by[r.page]||0)+r.n;});
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
-  const PN={'play-draw':'Draw with someone','play-colormix':'Colour Mixing','play-pixel':'Pixel Art Battle','play-dodge':'Dodge the Darts','play-wordduel':'Word Duel'};
+  const PN={'play-draw':'Draw with someone','play-colormix':'Colour Mixing','play-pixel':'Pixel Art Battle','play-dodge':'Dodge the Darts','play-wordduel':'Word Duel','play-slice':'Slice & Guess'};
   const pl={};rows.filter(r=>play(r.page)&&r.day>=ago(29)).forEach(r=>{pl[r.page]=(pl[r.page]||0)+r.n;});const plays=Object.entries(pl).sort((a,b)=>b[1]-a[1]);
   const days=[...Array(14)].map((_,i)=>ago(13-i));
   const dayIn=h('input',{type:'date',value:today,max:today,min:ago(89),style:{maxWidth:'200px'}}),dayOut=h('div',{class:'tbl'});

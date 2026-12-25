@@ -658,6 +658,7 @@ function route(){
   if(hs==='mix'){App.route='mix';return OWMix.view();}
   if(hs==='battle'){history.replaceState(null,'','#/dodge');return route();}
   if(hs==='wordduel'){App.route='play';return OWWord.view();}
+  if(hs==='slice'){App.route='play';return OWSlice.view();}
   if(hs==='pixel'){App.route='play';return OWPix.view();}
   if(hs==='challenge'||hs.startsWith('challenge/')){App.route='play';return OWChallenge.view(hs.slice(10).replace(/^\//,''));}
   if(/^game\/[a-z]+$/.test(hs)){App.route='play';return OWGames.view(hs.slice(5));}
