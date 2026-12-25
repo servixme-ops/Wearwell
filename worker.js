@@ -51,6 +51,7 @@ const GAMES={
   colormix:['Colour Mixing on OpenWalls','Mix paint to match the colour against the clock. Can you beat my time?','/#/game/colormix'],
   pixel:['Pixel Art Battle on OpenWalls','Copy the picture in pixels against the clock. Can you beat my time?','/#/game/pixel'],
   dodge:['Dodge the Darts on OpenWalls','Be the balloon and dodge the darts. How long can you survive? Can you beat my time?','/#/game/dodge'],
+  slice:['Slice & Guess on OpenWalls','Watch the block get sliced and guess the picture before the other player. 3 pictures, 30 seconds. Can you beat me?','/#/game/slice'],
   wordduel:['Word Duel on OpenWalls','Find more words in 45 seconds. Can you beat my score?','/#/game/wordduel'],
   challenge:['Paint Challenge on OpenWalls','Send a drawing request to a stranger or a friend. They paint it in 5 minutes and you see the result.','/#/challenge']};
 function gameCard(id){const g=GAMES[id];return g?{title:g[0],desc:g[1],img:'/assets/og/game-'+id+'.png?v=9'}:null;}
