@@ -69,9 +69,9 @@ const OWAuction=(()=>{
       if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
     /* ---- the first-time name ---- */
     function gate(fn){let ok=false;try{ok=localStorage.getItem('ow_da_named')==='1';}catch(e){}
-      /* people with an account already have a username: that is their name here */
-      const un=Auth.user&&!Auth.guest&&Auth.profile&&Auth.profile.username&&!/^lukks_/.test(Auth.profile.username)?Auth.profile.username.slice(0,10):'';
-      if(un){(async()=>{if(me.nick!==un){try{me.nick=await rpc('da_set_nick',{p_nick:un});}catch(e){}}try{localStorage.setItem('ow_da_named','1');}catch(e){}fn();})();return;}
+      /* an account's username is not the auction name: if the name is still just the username, ask for a real nickname */
+      const un=Auth.user&&!Auth.guest&&Auth.profile&&Auth.profile.username?Auth.profile.username.slice(0,10):'';
+      if(ok&&un&&me.nick===un)ok=false;
       if(ok){fn();return;}
       const inp=E_('input',{class:'da-in',maxlength:'10',placeholder:'e.g. CatKing'}),d=h('div',{class:'da-sheet center'},h('div',{class:'da-modal'},h('h3',null,'First, pick a name! (up to 10 characters)'),h('p',null,'Everyone can see it, so please do not use your real name.'),inp,h('div',{class:'da-2'},
         h('button',{class:'da-btn light',onclick:()=>{done(false);}},'Keep \u201c'+me.nick+'\u201d'),h('button',{class:'da-btn gold',onclick:()=>{done(true);}},'Play with this name'))));
@@ -125,7 +125,7 @@ const OWAuction=(()=>{
           if(!r.ok)throw new Error('status '+r.status);const blob=await r.blob();if(blob.size<2000)throw new Error('empty');
           const title=decodeURIComponent(r.headers.get('X-Title')||'New doodle'),cid=r.headers.get('X-Concept')||String(Date.now());
           const url=URL.createObjectURL(blob),img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
-          const S=Math.min(1024,img.naturalWidth||1024),c=document.createElement('canvas');c.width=c.height=S;c.getContext('2d').drawImage(img,0,0,S,S);URL.revokeObjectURL(url);
+          const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
           return{canvas:c,title:title.slice(0,40),key:'ai-'+cid+'-'+Math.random().toString(36).slice(2,8)};}finally{clearTimeout(to);}};
       const show=d=>{cur_=d;d.canvas.style.cssText='display:block;width:100%';prev.replaceChildren(d.canvas);nm.textContent=d.title;};
       const next=async()=>{if(busyA)return;busyA=true;const my=++tok;[use,more,over].forEach(b=>b.disabled=true);
