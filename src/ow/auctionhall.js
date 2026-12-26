@@ -83,8 +83,32 @@ const OWHall=(()=>{
   };
   if(window.speechSynthesis){V.load();try{speechSynthesis.addEventListener('voiceschanged',()=>V.load());}catch(e){}}
   /* ---- the owl ---- */
+  const LSG=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+  const animal=()=>LSG('ow_da_animal')||'fox';
+  const FOX='<svg viewBox="0 0 220 240" aria-hidden="true"><g class="o-all">'+
+    '<path d="M146 176 Q218 168 206 96 Q192 132 144 142 Z" fill="#e0702f"/><path d="M206 96 Q199 118 186 128 Q200 124 207 108 Z" fill="#fbf1e0"/>'+
+    '<g class="o-body">'+
+      '<ellipse class="o-wl" cx="52" cy="140" rx="17" ry="46" fill="#d9622b"/><ellipse class="o-wr" cx="148" cy="140" rx="17" ry="46" fill="#d9622b"/>'+
+      '<ellipse cx="52" cy="176" rx="11" ry="9" fill="#3a1f14"/><ellipse cx="148" cy="176" rx="11" ry="9" fill="#3a1f14"/>'+
+      '<ellipse cx="100" cy="168" rx="46" ry="52" fill="#e0702f"/><ellipse cx="100" cy="172" rx="25" ry="36" fill="#fbf1e0"/>'+
+      '<g class="o-head"><path d="M50 84 L44 22 L92 56 Z M150 84 L156 22 L108 56 Z" fill="#e0702f"/><path d="M57 70 L54 40 L80 57 Z M143 70 L146 40 L120 57 Z" fill="#3a1f14"/>'+
+      '<path d="M44 100 Q44 52 100 50 Q156 52 156 100 Q152 142 100 158 Q48 142 44 100Z" fill="#e8742c"/>'+
+      '<path d="M44 104 Q72 100 100 126 Q128 100 156 104 Q152 142 100 158 Q48 142 44 104Z" fill="#fbf1e0"/>'+
+      '<ellipse cx="74" cy="90" rx="13" ry="12" fill="#fff"/><ellipse cx="126" cy="90" rx="13" ry="12" fill="#fff"/>'+
+      '<g class="o-pup"><circle cx="76" cy="92" r="6.5" fill="#1b1b1b"/><circle cx="124" cy="92" r="6.5" fill="#1b1b1b"/><circle cx="78" cy="89.5" r="2" fill="#fff"/><circle cx="126" cy="89.5" r="2" fill="#fff"/></g>'+
+      '<g class="o-lids"><rect x="60" y="76" width="28" height="14" fill="#e8742c"/><rect x="112" y="76" width="28" height="14" fill="#e8742c"/></g>'+
+      '<path d="M62 74 Q74 68 86 76M114 76 Q126 68 138 74" stroke="#3a1f14" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+      '<circle cx="126" cy="90" r="16" fill="none" stroke="#e3b23c" stroke-width="3"/><path d="M140 100 Q152 130 144 164" stroke="#e3b23c" stroke-width="1.6" fill="none"/>'+
+      '<path d="M88 130 Q100 148 112 130Z" fill="#5a1f1f"/>'+
+      '<path class="o-beaklo" d="M86 131 Q100 154 114 131 Q100 137 86 131Z" fill="#fbf1e0" stroke="#3a1f14" stroke-width="1.6" stroke-linejoin="round"/>'+
+      '<ellipse cx="100" cy="121" rx="17" ry="11" fill="#fbf1e0"/><path d="M86 128 Q100 138 114 128" stroke="#3a1f14" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+      '<path d="M92 113 Q100 108 108 113 Q106 121 100 122 Q94 121 92 113Z" fill="#2a1710"/>'+
+      '<path d="M40 108 L20 102M40 116 L18 118M160 108 L180 102M160 116 L182 118" stroke="#3a1f14" stroke-width="1.6" stroke-linecap="round"/></g>'+
+      '<path d="M82 160 L100 170 L82 182 Z M118 160 L100 170 L118 182 Z" fill="#b3202f"/><circle cx="100" cy="171" r="6.5" fill="#8c1824"/></g>'+
+    '<g class="o-gavel"><rect x="142" y="186" width="8" height="26" rx="3" fill="#8a5a2a" transform="rotate(35 146 199)"/><rect x="146" y="180" width="26" height="12" rx="4" fill="#a8703a" transform="rotate(35 159 186)"/></g>'+
+    '</g><path d="M38 196h144l-12 44H50z" fill="#6b3f1d"/><rect x="26" y="184" width="168" height="16" rx="5" fill="#e3b23c"/><rect x="26" y="184" width="168" height="6" rx="3" fill="#f6d36c"/></svg>';
   function owl(){const d=document.createElement('div');d.className='da-owl';
-    d.innerHTML='<svg viewBox="0 0 220 240" aria-hidden="true"><g class="o-all"><g class="o-body">'+
+    if(animal()==='fox')d.innerHTML=FOX;else d.innerHTML='<svg viewBox="0 0 220 240" aria-hidden="true"><g class="o-all"><g class="o-body">'+
       '<ellipse class="o-wl" cx="52" cy="140" rx="17" ry="46" fill="#6a4228"/><ellipse class="o-wr" cx="148" cy="140" rx="17" ry="46" fill="#6a4228"/>'+
       '<g class="o-head"><path d="M62 70 L56 34 L88 56 Z M138 70 L144 34 L112 56 Z" fill="#7a4d30"/>'+
       '<ellipse cx="100" cy="112" rx="55" ry="68" fill="#8a5a3c"/><ellipse cx="100" cy="138" rx="34" ry="44" fill="#f0dcb4"/>'+
@@ -124,6 +148,6 @@ const OWHall=(()=>{
       stop(){cancelAnimationFrame(raf);}};
     return api;}
   function shade(hex,k){const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);if(!m)return hex;return'#'+[1,2,3].map(i=>Math.round(parseInt(m[i],16)*k).toString(16).padStart(2,'0')).join('');}
-  return{A,V,mix,words,owl,crowd,on};
+  return{A,V,mix,words,owl,crowd,on,animal};
 })();
 window.OWHall=OWHall;
