@@ -75,7 +75,7 @@ const OWHall=(()=>{
       const finish=()=>{if(tok!==this.tok)return;this.active=false;this.prio=0;this.src=null;this.speaking(false);done&&done();};
       const tts=()=>{if(tok!==this.tok)return;if(valid&&!valid()){finish();return;}if(!window.speechSynthesis){finish();return;}try{const S=STYLE[style]||STYLE.open,u=new SpeechSynthesisUtterance(text);if(this.voice){u.voice=this.voice;u.lang=this.voice.lang;}else u.lang='en-GB';u.rate=S.rate;u.pitch=S.pitch;u.volume=Math.min(1,S.vol*mix.voice);u.onstart=()=>{if(tok===this.tok)this.speaking(true,false);};u.onend=u.onerror=finish;speechSynthesis.speak(u);}catch(e){finish();}};
       if(this.remoteOK===false||!A.ctx){tts();return true;}
-      let late=false;const to=setTimeout(()=>{late=true;tts();},3500);
+      let late=false;const to=setTimeout(()=>{late=true;tts();},7000);
       this.fetchRemote(text,style).then(buf=>{if(late||tok!==this.tok)return;clearTimeout(to);if(valid&&!valid()){finish();return;}if(!buf){tts();return;}
         try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);}catch(e){tts();}});
       return true;}
