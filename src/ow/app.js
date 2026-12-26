@@ -652,30 +652,17 @@ function route(){
   if(App.parked&&hs.startsWith('space/')&&hs!=='space/'+App.parked.id)killParked();
   if(App.parked&&hs==='space/'+App.parked.id){const P=App.parked;App.parked=null;document.querySelectorAll('.sp-park').forEach(e=>e.remove());$view().replaceWith(P.view);$nav().classList.add('hide');App.route=hs;App.hadRoute=true;App.teardown=P.teardown;App.keep=P;try{P.resume();}catch(e){}requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));return;}
   App.hadRoute=App.route!=='';App.route=hs||'wall';
-  document.title='OpenWalls: Can you beat the clock?';
-  if(hs==='draw'){App.route='draw';return OWDuo.view();}
+  document.title='Doodle Auction: put a price on your art';
   if(hs==='gallery'||/^gallery\//.test(hs)){App.route='gallery';return OWGal.view(hs.split('/')[1]);}
-  if(hs==='mix'){App.route='mix';return OWMix.view();}
-  if(hs==='battle'){history.replaceState(null,'','#/dodge');return route();}
-  if(hs==='wordduel'){App.route='play';return OWWord.view();}
-  if(hs==='slice'){App.route='play';return OWSlice.view();}
-  if(hs==='pixel'){App.route='play';return OWPix.view();}
-  if(hs==='challenge'||hs.startsWith('challenge/')){App.route='play';return OWChallenge.view(hs.slice(10).replace(/^\//,''));}
-  if(/^game\/[a-z]+$/.test(hs)){App.route='play';return OWGames.view(hs.slice(5));}
-  if(hs==='dodge'){App.route='play';return OWDodge.view();}
-  if(hs==='play'){App.route='play';return OWCountry.home();}
-  if(hs==='play/all'){App.route='play';return OWCountry.ranking();}
-  if(hs==='play/balloon'){history.replaceState(null,'','#/dodge');return route();}
-  if(/^play\//.test(hs)){const a=OWCountry.ACTS.find(x=>x.id===hs.split('/')[1]);if(a&&a.route&&(!a.gated||OWMix.allowed())){history.replaceState(null,'',a.route);return route();}if(a)toast('Coming soon');history.replaceState(null,'','#/');return route();}/* colour mixing: testing, admin account only */
-  /* chat with strangers is gone: the old meet links lead to drawing with someone */
-  if(hs==='meet'||hs.startsWith('meet/')){history.replaceState(null,'','#/draw');App.route='draw';return OWDuo.view();}
+  if(hs==='auction'||hs.startsWith('auction/')){App.route='play';return OWAuction.view(hs);}
+  /* the other games are gone: their old links lead to the auction */
+  if(/^(draw|mix|battle|wordduel|slice|pixel|challenge|game|dodge|play|meet|solo)(\/|$)/.test(hs)){history.replaceState(null,'','#/');return route();}
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
   /* painting solo needs no account: only hanging a painting on a wall does */
-  if(hs==='solo'){history.replaceState(null,'','#/challenge');return route();}
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
-  if(hs===''){App.route='home';return OWCountry.home();}
-  if(!Auth.user||Auth.guest){history.replaceState(null,'','#/');App.route='home';return OWCountry.home();}
+  if(hs===''){App.route='play';return OWAuction.view('auction');}
+  if(!Auth.user||Auth.guest){history.replaceState(null,'','#/');App.route='play';return OWAuction.view('auction');}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
   if(hs==='edit')return editorView();

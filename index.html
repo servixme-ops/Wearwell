@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <script>/* the main address is https://openwalls.app: the old GitHub Pages and workers.dev addresses forward there */if(/github\.io$|workers\.dev$|^www\.openwalls\.app$/.test(location.hostname)){location.replace('https://openwalls.app/'+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>OpenWalls: Can you beat the clock?</title>
-<meta name="description" content="Can you beat the clock? Play Pixel Art Battle, Colour Mixing, Word Duel and Dodge the Darts, draw with someone, or send a Paint Challenge. Free, no sign-up needed.">
+<title>Doodle Auction: put a price on your art</title>
+<meta name="description" content="Doodle Auction is a free art auction game. Draw a doodle or let the app make one, watch an owl sell it, bid with free coins and hang the art you win on your wall. No sign-up needed.">
 <link rel="canonical" href="https://openwalls.app/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="OpenWalls"><meta property="og:title" content="OpenWalls: Can you beat the clock?"><meta property="og:description" content="Can you beat the clock? Race the timer in Pixel Art Battle, Colour Mixing, Dodge the Darts and Word Duel, then challenge someone to beat your time. No sign-up needed."><meta property="og:url" content="https://openwalls.app/"><meta property="og:image" content="https://openwalls.app/icons/og-beat-the-clock.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://openwalls.app/icons/og-beat-the-clock.png?v=2">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="OpenWalls: Can you beat the clock?"><meta name="twitter:description" content="Can you beat the clock? Race the timer in Pixel Art Battle, Colour Mixing, Dodge the Darts and Word Duel, then challenge someone to beat your time. No sign-up needed.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="OpenWalls"><meta property="og:title" content="Doodle Auction: put a price on your art"><meta property="og:description" content="Doodle Auction is a free art auction game. Draw a doodle or let the app make one, watch an owl sell it, bid with free coins and hang the art you win on your wall. No sign-up needed."><meta property="og:url" content="https://openwalls.app/"><meta property="og:image" content="https://openwalls.app/icons/og-beat-the-clock.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://openwalls.app/icons/og-beat-the-clock.png?v=2">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Doodle Auction: put a price on your art"><meta name="twitter:description" content="Doodle Auction is a free art auction game. Draw a doodle or let the app make one, watch an owl sell it, bid with free coins and hang the art you win on your wall. No sign-up needed.">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"OpenWalls","url":"https://openwalls.app/"},{"@type":"Organization","name":"OpenWalls","url":"https://openwalls.app/","logo":"https://openwalls.app/icons/icon-512.png"},{"@type":"WebApplication","name":"OpenWalls","url":"https://openwalls.app/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","description":"Can you beat the clock? Play Pixel Art Battle, Colour Mixing, Word Duel and Dodge the Darts, draw with someone, or send a Paint Challenge. Free, no sign-up needed."}]}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#6c4bff">
@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="openwalls.css">
 </head>
 <body>
-<nav style="position:absolute;left:-9999px" aria-label="About OpenWalls"><h1>OpenWalls</h1><p>Race the clock in quick games, draw with someone, send a Paint Challenge and hang your paintings on your own wall.</p><a href="/pixel-art-battle/">Pixel Art Battle</a> <a href="/colour-mixing-game/">Colour Mixing</a> <a href="/word-duel/">Word Duel</a><a href="/slice-and-guess/">Slice &amp; Guess</a> <a href="/dodge-the-darts/">Dodge the Darts</a> <a href="/draw-with-someone/">Draw with someone</a> <a href="/paint-challenge/">Paint Challenge</a> <a href="/photo-to-artwork/">Photo to artwork</a> <a href="/3d-rooms/">Your wall</a> </nav>
+<nav style="position:absolute;left:-9999px" aria-label="About Doodle Auction"><h1>Doodle Auction</h1><p>Put a price on your art. Draw a doodle, let an owl auction it, bid with free coins and hang the art you win on your wall.</p><a href="/doodle-auction/">Doodle Auction</a> <a href="/3d-rooms/">Your wall</a></nav>
 <div id="app"><main id="view"></main><nav id="nav" class="hide" aria-label="Main"></nav><div id="toasts"></div></div>
 <div id="loading"><div><span id="ldlogo"></span><br>OPENWALLS</div></div>
 <script>
@@ -74,6 +74,9 @@ setTimeout(function(){if(window.__ready)return;try{if(sessionStorage.getItem('ow
 <script src="src/ow/wordduel.js"></script>
 <script src="src/ow/slicepics.js"></script>
 <script src="src/ow/slice.js"></script>
+<script src="src/ow/doodle.js"></script>
+<script src="src/ow/doodlegen.js"></script>
+<script src="src/ow/auction.js"></script>
 <script src="src/ow/paintbattle.js"></script>
 <script src="src/ow/home.js"></script>
 <script src="src/ow/app.js"></script>

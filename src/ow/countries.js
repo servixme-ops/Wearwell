@@ -79,9 +79,10 @@ const OWCountry=(()=>{
     const mine=h('div',{class:'cp-me fy-mine'});
     const cards=h('div',{class:'fy-grid'},...ACTS.map(a=>h('button',{class:'fy-card',onclick:()=>go('#/game/'+a.id)},DEMO[a.id](),h('b',null,a.name),h('small',null,a.short||a.line))));
     const box=h('div',{class:'cp-lp'});
+    setTimeout(()=>{try{const x=v.querySelector('.xm-host');window.OWAuction&&x&&OWAuction.xmas(x);}catch(e){}},0);
     v.append(h('div',{class:'lp'},
       h('header',{class:'lp-nav'},h('div',{class:'lp-logo'},logoEl(30),h('b',null,'OpenWalls')),h('div',{class:'lp-langtop'},window.OWLang?OWLang.btn():null),h('div',{class:'lp-acts'},h('button',{class:'lp-gal',onclick:()=>go('#/gallery')},icon('frame'),'Gallery'),flag,themeButton('dsc-ic'),me||h('button',{class:'lp-link',onclick:()=>{try{authSheet('signin');}catch(e){}}},'Login'))),
-      sec('lp-hero fy-hero',h('h1',null,'Can you beat the clock?'),h('p',{class:'lp-sub'},'Race the timer, then challenge someone to beat your time. Every game earns points for your country.'),mine,cards),
+      sec('lp-hero fy-hero xm-host',h('h1',null,'Can you beat the clock?'),h('p',{class:'lp-sub'},'Race the timer, then challenge someone to beat your time. Every game earns points for your country.'),mine,h('button',{class:'da-homecard',onclick:()=>go('#/auction')},h('span',{class:'da-hc-t'},h('small',null,'Christmas special'),h('b',null,'Doodle Auction'),h('em',null,'Draw it. The owl sells it. Win art for your wall.')),h('span',{class:'da-hc-p'},'300B coins free')),cards),
       (()=>{const s2=sec('lp-alt',h('h2',null,'Country ranking'),h('p',{class:'lp-lead'},'See where your country stands overall.'),box,h('button',{class:'lp-pill dark',onclick:()=>go('#/play/all')},'Full ranking'));return s2;})(),
       sec('lp-alt',h('h2',null,'Paint Challenge'),h('p',{class:'lp-lead'},'Send a picture to a stranger or a friend. They paint it in 5 minutes and you see the result. No sign-up needed.'),h('button',{class:'lp-pill dark',onclick:()=>go('#/challenge')},'Start a challenge')),
       h('footer',{class:'lp-foot'},h('div',null,h('a',{href:'privacy.html'},'Privacy Policy'),h('a',{href:'terms.html'},'Terms'),h('a',{href:'mailto:hello@openwalls.app'},'Contact')),h('small',null,'\u00a9 OpenWalls'))));
