@@ -48,7 +48,11 @@ const OWAuction=(()=>{
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
     let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];DS.stop();DS.calmStop();};
-    const watch=setInterval(()=>{if(!v.isConnected){alive=false;stop();clearInterval(watch);}},700);
+    const onVis=()=>{if(!alive)return;const c=(()=>{try{return S().c();}catch(e){return null;}})();
+      if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();}catch(e){}}
+      else{try{c&&c.resume();}catch(e){}if(cur==='hall'&&snOn())DS.start();else if(cur==='home'&&snOn())DS.calm();}};
+    document.addEventListener('visibilitychange',onVis);addEventListener('pagehide',()=>{DS.stop();DS.calmStop();});
+    const watch=setInterval(()=>{if(!v.isConnected){alive=false;stop();clearInterval(watch);document.removeEventListener('visibilitychange',onVis);}},700);
     const root=h('div',{class:'da'});v.append(root);let me=null;
     const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem('ow_da_snd',snOn()?'0':'1');}catch(e){}if(!snOn())DS.stop();else if(cur==='hall')DS.start();else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
       const nick=h('button',{class:'da-nick',onclick:async()=>{const n=prompt('Your auction name',me&&me.nick||'');if(n==null)return;try{const r=await rpc('da_set_nick',{p_nick:n});me.nick=r;nick.textContent=r;}catch(e){toast(friendlyError(e),'err');}}},me?me.nick:'\u2026');
