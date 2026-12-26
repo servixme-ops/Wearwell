@@ -47,14 +47,14 @@ const OWAuction=(()=>{
   /* ---------- the view ---------- */
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
-    let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];DS.stop();DS.calmStop();};
+    let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];DS.stop();DS.calmStop();try{OWHall.A.stopAll();OWHall.V.cancel();}catch(e){}root.classList.remove('hallmode');};
     const onVis=()=>{if(!alive)return;const c=(()=>{try{return S().c();}catch(e){return null;}})();
-      if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();}catch(e){}}
-      else{try{c&&c.resume();}catch(e){}if(cur==='hall'&&snOn())DS.start();else if(cur==='home'&&snOn())DS.calm();}};
-    document.addEventListener('visibilitychange',onVis);addEventListener('pagehide',()=>{DS.stop();DS.calmStop();});
+      if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}
+      else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
+    document.addEventListener('visibilitychange',onVis);addEventListener('pagehide',()=>{DS.stop();DS.calmStop();try{OWHall.A.stopAll();OWHall.V.cancel();}catch(e){}});
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stop();clearInterval(watch);document.removeEventListener('visibilitychange',onVis);}},700);
     const root=h('div',{class:'da'});v.append(root);let me=null;
-    const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem('ow_da_snd',snOn()?'0':'1');}catch(e){}if(!snOn())DS.stop();else if(cur==='hall')DS.start();else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
+    const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem('ow_da_snd',snOn()?'0':'1');}catch(e){}if(!snOn()){DS.stop();try{OWHall.V.cancel();}catch(e){}}else if(cur==='hall')OWHall.A.ambience();try{OWHall.A.applyMix();}catch(e){}if(snOn()&&0)0;else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
       const nick=h('button',{class:'da-nick',onclick:async()=>{const n=prompt('Your auction name',me&&me.nick||'');if(n==null)return;try{const r=await rpc('da_set_nick',{p_nick:n});me.nick=r;nick.textContent=r;}catch(e){toast(friendlyError(e),'err');}}},me?me.nick:'\u2026');
       const co=h('b',{class:'da-co'},me?fmt(me.coins)+' coins':'');bar.co=co;
       return h('div',{class:'da-bar'},h('button',{class:'da-back','aria-label':'Back',onclick:()=>{stop();go(back||'#/');}},'\u2039'),nick,h('span',{class:'da-sp'}),window.OWLang?OWLang.btn():null,snd,co);};
@@ -148,52 +148,81 @@ const OWAuction=(()=>{
       tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'));load();}
     function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},'Art: '+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
     /* ---- the hall ---- */
-    function hall(id){cur='hall';stop();DS.start();
-      const bubble=h('div',{class:'da-bub'},'\u2026'),pic=h('div',{class:'da-pic'}),heart=h('button',{class:'da-heart'},'\u2661',h('b',null,'0')),owlEl=owl(),tree=h('div',{class:'da-tree'}),stage=h('div',{class:'da-stage'},h('div',{class:'da-lights'}),owlEl,bubble,pic,heart,tree);
+    function hall(id){cur='hall';stop();const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});
+      const og=HW.owl(),owlEl=og.el;
+      const bubble=h('div',{class:'da-bub'},'\u2026'),pic=h('div',{class:'da-pic'}),heart=h('button',{class:'da-heart'},'\u2661',h('b',null,'0')),dim=h('div',{class:'da-dim'}),spot=h('div',{class:'da-spot'}),
+        stage=h('div',{class:'da-stage'},h('div',{class:'da-wall'}),h('div',{class:'da-cur l'}),h('div',{class:'da-cur r'}),h('div',{class:'da-val'}),h('div',{class:'da-floor'}),owlEl,bubble,dim,spot,pic,heart);
       const title=h('b',{class:'da-t'},'\u00a0'),artist=h('span',null,'\u00a0'),rep=h('button',{class:'da-rep'},'Report'),bidder=h('button',{class:'da-bn'},'\u00a0'),price=h('div',{class:'da-pr'},'\u2014'),cd=h('b',{class:'da-cd'},''),prog=h('i'),hl=h('small',null,'\u2026'),oh=h('button',{class:'da-oh',onclick:()=>go('#/auction/live')},'Other halls');
-      const cv=h('canvas',{class:'da-crowd',height:'120'}),padd=h('div',{class:'da-pad-no'},h('small',null,'Paddle'),h('b',null,'--')),bid=h('button',{class:'da-bid',disabled:true},'Raise paddle'),jump=h('button',{class:'da-jump'},'Jump'),pick=h('button',{class:'da-pick'},'Pick a price'),hint=h('div',{class:'da-hint'},'\u00a0');
-      root.replaceChildren(bar('#/auction'),stage,h('div',{class:'da-info'},h('div',null,title,h('br'),artist),rep),h('div',{class:'da-pbox'},bidder,h('div',{class:'da-prow'},price,cd),h('div',{class:'da-prog'},prog),h('div',{class:'da-hl'},hl,oh)),cv,h('div',{class:'da-ctl'},padd,h('div',{class:'da-bids'},bid,h('div',{class:'da-2'},jump,pick),hint)));
-      let st=null,off=0,lastBids=-1,lastPhase='',artId=null,spoke={},bumps=[],crowdN=28,won=false,seed=Math.random();
-      const draw=()=>{if(!alive||cur!=='hall')return;const w=cv.clientWidth||340;if(cv.width!==w)cv.width=w;const g=cv.getContext('2d'),W=cv.width,H=cv.height,n=Math.min(70,crowdN+10);g.clearRect(0,0,W,H);const rows=3,per=Math.ceil(n/rows);const t=performance.now()/1000;
-        for(let i=0;i<n;i++){const r=Math.floor(i/per),k=i%per,x=(k+.5+(r%2?.5:0))*W/(per+.5),y=34+r*30,s=1.05-r*.12,rnd=Math.sin(i*12.9898+seed*78.2)*43758.5453,f=rnd-Math.floor(rnd),b=(bumps[i]&&t-bumps[i]<.8)?Math.abs(Math.sin((t-bumps[i])*9))*14*(1-(t-bumps[i])):0;
-          const cols=['#f4a07a','#e6c653','#6fd1b5','#f08ca0','#9fb8f0'],c=cols[Math.floor(f*5)];g.globalAlpha=r===2?1:.55+r*.2;g.fillStyle=r===0?'#2a1018':c;g.beginPath();g.ellipse(x,y+22*s-b,10*s,14*s,0,0,7);g.fill();g.fillStyle=r===0?'#3a1822':'#f7d6b8';g.beginPath();g.arc(x,y+6*s-b,7*s,0,7);g.fill();
-          if(b>0){g.globalAlpha=1;g.fillStyle='#ffd23f';g.fillRect(x-9,y-26-b,18,14);g.fillStyle='#3a0a12';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(String(1+Math.floor(f*98)),x,y-15-b);}}
-        g.globalAlpha=1;requestAnimationFrame(draw);};requestAnimationFrame(draw);
-      const say=(t,speak)=>{if(bubble.textContent===t)return;bubble.textContent=t;owlEl.classList.add('talk');setTimeout(()=>owlEl.classList.remove('talk'),900);if(speak)DS.say(t);};
+      const cv=h('canvas',{class:'da-crowd',height:'168'}),padd=h('div',{class:'da-pad-no'},h('small',null,'Paddle'),h('b',null,'--')),bid=h('button',{class:'da-bid',disabled:true},'Raise paddle'),jump=h('button',{class:'da-jump'},'Jump'),pick=h('button',{class:'da-pick'},'Pick a price'),hint=h('div',{class:'da-hint'},'\u00a0');
+      const topbar=bar('#/auction');
+      const mixBtn=h('button',{class:'da-snd','aria-label':'Volume mixer',onclick:()=>mixer()},'\u2699');const sb_=topbar.querySelector('.da-snd');if(sb_)sb_.insertAdjacentElement('beforebegin',mixBtn);
+      root.replaceChildren(topbar,stage,h('div',{class:'da-info'},h('div',null,title,artist),rep),h('div',{class:'da-pbox'},bidder,h('div',{class:'da-prow'},price,cd),h('div',{class:'da-prog'},prog),h('div',{class:'da-hl'},hl,oh)),cv,h('div',{class:'da-ctl'},padd,h('div',{class:'da-bids'},bid,h('div',{class:'da-2'},jump,pick),hint)));
+      const cr=HW.crowd(cv);cr.start(()=>alive&&cur==='hall'&&cv.isConnected);
+      let st=null,off=0,artId=null,won=false,L=null,lastPhase=null,first=true,welcomed=false;
+      const mixer=()=>{const row=(k,lab)=>{const r=h('input',{type:'range',min:'0',max:'1',step:'0.05',value:String(HW.mix[k])});r.oninput=()=>A.setMix(k,+r.value);return h('label',{class:'da-mx'},h('span',null,lab),r);};
+        const sh=modal(h('div',{class:'da-sh'},h('b',null,'Hall sound'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt left'},row('voice','Owl voice'),row('amb','Background ambience'),row('sfx','Sound effects'),row('mus','Music'),h('p',{class:'da-fine'},'The speaker icon turns everything on or off.')));};
       const modal=(el)=>{const sh=h('div',{class:'da-sheet'},el);root.append(sh);return sh;};
+      /* what the owl says: the words he speaks, and the text shown in the bubble */
+      const say=(spoken,shown,style,prio,key)=>{if(!L)return;if(key){if(L.said[key])return;L.said[key]=1;}bubble.textContent=shown||spoken;og.say(Math.max(1600,spoken.length*68));V.say(spoken,style,prio);};
+      const pair=fn=>[fn(words,'w'),fn(fmt,'f')];
+      const nextWho=()=>pick_(['the gentleman in the front row','the lady in the middle row','the distinguished bidder at the back']);
+      const pick_=a=>a[Math.floor(Math.random()*a.length)];
+      const ack=first=>{const p=st.price,n=st.next;if(first){return[['We have an opening bid of '+words(p)+'. Thank you!','We have an opening bid of '+fmt(p)+'. Thank you!'],'open'];}
+        const hot=st.bids>=4,T=hot?[(w,x)=>w(p)+'! Do we have '+w(n)+'?',(w)=>w(p)+'! Very good!',(w)=>'We are seeing some excellent interest in this piece. '+w(p)+'!',(w)=>w(p)+'. A splendid offer!']:[(w)=>w(p)+'. Do I hear '+w(n)+'?',(w)=>w(p)+'! Excellent!',(w)=>w(p)+'. Thank you!',(w)=>w(p)+'. Do we have '+w(n)+'?'],i=Math.floor(Math.random()*T.length);
+        return[[T[i](words),T[i](fmt)],hot?'hot':'bid'];};
       const pickPrice=()=>{const inp=h('input',{class:'da-in',type:'number',inputmode:'decimal',min:'0',step:'any',value:String(+(st.next/1e9).toFixed(3))}),un=h('select',{class:'da-in'},h('option',{value:1e6},'M'),h('option',{value:1e9,selected:true},'B'),h('option',{value:1e12},'T'));const sh=modal(h('div',{class:'da-sh'},h('b',null,'Pick a price'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt'},h('p',null,'Next price is '+fmt(st.next)+' coins. You have '+fmt(st.me.avail)+' available.'),h('div',{class:'da-2'},inp,un),h('button',{class:'da-big gold',onclick:()=>{const a=Math.round(+inp.value*+un.value);sh.remove();send(a,false);}},'Bid')));};
-      const send=async(amt,jp)=>{try{await rpc('da_bid',{p_hall:id,p_amt:amt,p_jump:jp});DS.clap(26);await poll();}catch(e){toast(friendlyError(e),'err');poll();}};
+      const send=async(amt,jp)=>{try{await rpc('da_bid',{p_hall:id,p_amt:amt,p_jump:jp});await poll();}catch(e){toast(friendlyError(e),'err');poll();}};
       const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/p)*p;};
       const wall=async()=>{if(!st||!st.bids)return;try{const r=await rpc('da_bidder_room',{p_hall:id});if(r&&r.room)go('#/space/'+r.room);else toast('That is one of the hall\u2019s house guests. They have no wall.');}catch(e){toast(friendlyError(e),'err');}};
       bidder.onclick=wall;cv.onclick=wall;
       bid.onclick=()=>send(st.next,false);jump.onclick=()=>send(Math.max(st.next,nice(st.price*3)),true);pick.onclick=pickPrice;
       heart.onclick=async()=>{if(!artId)return;try{const n=await rpc('da_like',{p_art:artId});heart.lastChild.textContent=n;heart.firstChild.textContent='\u2665';}catch(e){}};
       rep.onclick=async()=>{if(!artId||!confirm('Report this doodle?'))return;try{await rpc('da_report',{p_art:artId});toast('Thanks. We will take a look.','ok');}catch(e){toast(friendlyError(e),'err');}};
-      function paint(){if(!st)return;const now=Date.now()+off,a=st.art,left=st.ends?Math.max(0,(st.ends-now)/1000):0;crowdN=st.crowd;hl.textContent=st.crowd+' in the hall';padd.lastChild.textContent=st.me.no;bar.co&&(bar.co.textContent=fmt(st.me.coins)+' coins');
+      /* the lot, event by event */
+      function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
+        if(a&&(!L||L.id!==a.id)){L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
+        if(!a&&ph==='idle'){bubble.textContent='Waiting for guests';}
+        if(!welcomed){welcomed=true;if(ph!=='intro'&&ph!=='sold'&&ph!=='unsold'){bubble.textContent='Ladies and gentlemen, welcome.';og.say(3000);V.say('Ladies and gentlemen, welcome. We are delighted to have you with us today.','welcome',3);}}
+        if(!L)return;
+        if(ph==='intro'&&a&&!L.said.intro){L.said.intro=1;A.stopMusic();dim.classList.add('on');spot.classList.add('on');pic.classList.remove('rv');void pic.offsetWidth;pic.classList.add('rv');A.chime();
+          const next=lastPhase&&lastPhase!=='intro';const line2='Our next lot is now ready for your consideration. And here we have a rather remarkable piece.';
+          const s2=()=>{bubble.textContent='A rather remarkable piece\u2026';og.say(4200);V.say(line2,'intro',3);};
+          if(next){bubble.textContent='Let us move on to our next lot.';og.say(2200);if(!V.say('Let us move on to our next lot.','intro',3,()=>setTimeout(s2,350)))setTimeout(s2,1500);}else setTimeout(s2,900);}
+        if(ph==='open'){if(!L.openAt)L.openAt=now;dim.classList.remove('on');spot.classList.remove('on');
+          if(!L.said.open){L.said.open=1;A.music();say('Let us begin the bidding. Who will start us off?','Let us begin the bidding!','open',2);}
+          A.music();A.tension=Math.min(1,st.bids/14+(st.bids>0&&left<6?.25:0));
+          if(st.bids>L.bids){const first_=L.bids===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.applause(.9);if(st.bids>=3)og.mood('excited',3000);
+            V.cancel();const[[sp,sh],style]=ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));setTimeout(()=>V.say(sp,style,1),120);}
+          else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;bubble.textContent='Surely someone would like to start us off?';og.say(3500);V.say('I have yet to see an opening offer. Surely someone would like to start us off?','none',2);}
+          if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
+            else if(left<=1.7&&!L.said.g3){L.said.g3=L.said.g2=L.said.g1=1;bubble.textContent='Last chance, ladies and gentlemen!';og.say(2400);V.say('Last chance, ladies and gentlemen!','final',4);A.countdown(3);}
+            else if(left<=3.6&&left>1.7&&!L.said.g2){L.said.g2=L.said.g1=1;bubble.textContent='Going twice\u2026';og.say(1400);V.say('Going twice.','final',4);A.countdown(2);}
+            else if(left<=6&&left>3.6&&!L.said.g1){L.said.g1=1;const w=words(st.price);bubble.textContent=fmt(st.price)+'! Going once\u2026';og.say(2200);V.say(w+'! Going once.','final',4);A.countdown(1);}}}
+        if(ph==='sold'&&!L.said.sold){L.said.sold=1;A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
+          if(!L.gav){L.gav=true;A.gavel();og.mood('cheer',3200);cr.applaud(4);setTimeout(()=>{A.applause(4);A.accent();},180);
+            const who=st.mine_high?'paddle number '+st.bidder_no+', and that is you':'paddle number '+st.bidder_no+', '+pick_(['the gentleman in the front row','the lady in the middle row','the distinguished bidder at the back']);
+            bubble.textContent='SOLD! No. '+st.bidder_no+', '+fmt(st.price)+'!';og.say(3500);setTimeout(()=>V.say('SOLD! To '+who+', for '+words(st.price)+' coins!','sold',5),140);
+            const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(st.price>=5e11){A.chime();party(stage,true);}
+            if(a&&st.mine_high&&!won){won=true;setTimeout(()=>result(a,'won'),2600);}else if(a&&a.mine){setTimeout(()=>result(a,'sold'),2600);}}}
+        if(ph==='unsold'&&!L.said.unsold){L.said.unsold=1;A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');og.mood('sad',4200);bubble.textContent='No bids at this time. We shall move on to our next lot.';og.say(4500);V.say('No bids at this time. We shall move on to our next lot. Thank you, ladies and gentlemen.','none',3);}
+        if(ph==='idle'&&lastPhase&&lastPhase!=='idle'){A.stopMusic();}
+        lastPhase=ph;}
+      function paint(){if(!st)return;const now=Date.now()+off,a=st.art,left=st.ends?Math.max(0,(st.ends-now)/1000):0;cr.setCount(st.crowd);hl.textContent=st.crowd+' in the hall';padd.lastChild.textContent=st.me.no;bar.co&&(bar.co.textContent=fmt(st.me.coins)+' coins');
         const ph=st.phase;
-        if(a&&a.id!==artId){artId=a.id;pic.replaceChildren(h('img',{src:pub(a.path),alt:a.title}));spoke={};heart.firstChild.textContent=a.liked?'\u2665':'\u2661';}
+        if(a&&a.id!==artId){artId=a.id;pic.replaceChildren(h('img',{src:pub(a.path),alt:a.title}));heart.firstChild.textContent=a.liked?'\u2665':'\u2661';}
         if(!a){artId=null;pic.replaceChildren();}
-        if(a){title.textContent=a.title;artist.textContent='Art: '+a.artist;heart.lastChild.textContent=a.likes;}else{title.textContent=ph==='idle'?'Waiting for guests':'\u00a0';artist.textContent=ph==='idle'?(st.queue?'The next doodle is about to go up':'The auction starts when someone sends a doodle'):'\u00a0';}
+        if(a){title.textContent=a.title;artist.textContent='Art: '+a.artist+(a.paid>0?'   Last price '+fmt(a.paid):'');heart.lastChild.textContent=a.likes;}else{title.textContent=ph==='idle'?'Waiting for guests':'\u00a0';artist.textContent=ph==='idle'?(st.queue?'The next doodle is about to go up':'The auction starts when someone sends a doodle'):'\u00a0';}
         price.innerHTML=ph==='open'||ph==='sold'?'<b>'+fmt(st.price)+'</b> coins':ph==='intro'&&a?'<b>'+fmt(st.price)+'</b> coins':'<b>\u2014</b>';
         bidder.textContent=ph==='open'||ph==='sold'?(st.bids?'No. '+st.bidder_no+' '+st.bidder_name:'Starting price'):'\u00a0';
-        cd.textContent=ph==='open'?Math.ceil(left):'';prog.style.width=ph==='open'?clamp(left/12*100,0,100)+'%':'0%';prog.className=left<4?'low':'';
+        cd.textContent=ph==='open'?Math.ceil(left):'';prog.style.width=ph==='open'?clamp(left/(st.bids?10:20)*100,0,100)+'%':'0%';prog.className=left<4?'low':'';
         const canBid=ph==='open'&&left>0&&a&&!a.mine&&!st.mine_high&&st.me.avail>=st.next;
         bid.disabled=!canBid;bid.textContent=ph!=='open'?'Raise paddle':a&&a.mine?'Your own doodle':st.mine_high?'You hold the top bid':st.me.avail<st.next?'Not enough coins':'Bid '+fmt(st.next);
         const late=left<3;jump.disabled=!canBid||late||st.me.jumps<=0||st.me.avail<Math.max(st.next,nice(st.price*3));jump.innerHTML='Jump to '+fmt(Math.max(st.next,nice(st.price*3)))+'<small>('+st.me.jumps+' left)</small>';pick.disabled=!canBid||late;
         hint.textContent=ph==='open'&&late?'In the last seconds, only the next price.':'\u00a0';
-        /* what the owl says */
-        if(ph==='intro'&&a)say('Next up: \u201c'+a.title+'\u201d!',!spoke.i&&(spoke.i=1));
-        else if(ph==='open'){if(!st.bids)say('From '+fmt(st.start||a.start)+' coins! Anyone?',!spoke.o&&(spoke.o=1));else if(left<3)say('Going twice\u2026',!spoke.t&&(spoke.t=1));else if(left<6)say('Going once\u2026',!spoke.c&&(spoke.c=1));else say('No. '+st.bidder_no+', '+fmt(st.price)+'!',false);}
-        else if(ph==='sold')say('Sold for '+fmt(st.price)+' coins!',false);else if(ph==='unsold')say('No buyer this time',false);else if(ph==='idle')say('Waiting for guests',false);
-        /* new bids and the end of an auction */
-        if(st.bids!==lastBids){if(lastBids>=0&&st.bids>lastBids&&ph==='open'){bumps[Math.floor(Math.random()*Math.min(70,crowdN+10))]=performance.now()/1000;DS.clap(st.mine_high?30:14);if(!st.mine_high)DS.say('No. '+st.bidder_no+', '+fmt(st.price)+'!');}lastBids=st.bids;}
-        if(ph!==lastPhase){const old=lastPhase;lastPhase=ph;if(ph==='sold'&&old&&old!=='sold'){DS.gavel();DS.clap(60);const big=st.price>=5e11;DS.say('Sold for '+fmt(st.price)+' coins!');
-            const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(big){DS.glitter();party(stage,true);}
-            if(a&&st.mine_high&&!won){won=true;setTimeout(()=>result(a,'won'),1800);}else if(a&&a.mine){setTimeout(()=>result(a,'sold'),1800);}}
-          if(ph==='unsold'&&old&&old!=='unsold')DS.gavel();}}
-      const result=(a,kind)=>{const A={id:a.id,title:a.title,path:a.path,paid:st.price,bids:st.bids,artist:a.artist};const sh=modal(h('div',{class:'da-sh'},h('b',null,kind==='won'?'You won it!':'Your doodle sold!'),h('button',{onclick:()=>sh.remove()},'\u00d7')));
+        events(left);}
+      const result=(a,kind)=>{const AR={id:a.id,title:a.title,path:a.path,paid:st.price,bids:st.bids,artist:a.artist};const sh=modal(h('div',{class:'da-sh'},h('b',null,kind==='won'?'You won it!':'Your doodle sold!'),h('button',{onclick:()=>sh.remove()},'\u00d7')));
         sh.append(h('div',{class:'da-dt'},h('div',{class:'da-win'},h('img',{src:pub(a.path),alt:a.title}),h('div',null,h('small',null,'\u201c'+a.title+'\u201d'),h('b',null,fmt(st.price)),h('span',null,kind==='won'?'coins \u2013 I won it!':'coins \u2013 sold!'),h('small',null,st.bids+' bids'))),
-          h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(A,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big cream',onclick:async()=>{try{go('#/space/'+await rpc('da_my_room'));}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
+          h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{go('#/space/'+await rpc('da_my_room'));}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
       let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();st=s;me.coins=s.me.coins;paint();}}catch(e){}busy=false;};
       poll();T(poll,1000);T(paint,250);}
     boot();
