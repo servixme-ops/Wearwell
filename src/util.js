@@ -13,7 +13,7 @@ const audienceAvatar=nm=>{let k=0;const t=String(nm||'x');for(let i=0;i<t.length
   const f=[ '', '<circle cx="21" cy="21" r="6"/><circle cx="43" cy="21" r="6"/>','<path d="M17 28L19 10L30 20ZM47 28L45 10L34 20Z"/>','<rect x="22" y="10" width="20" height="12"/><rect x="16" y="20" width="32" height="5"/>','<circle cx="32" cy="15" r="7"/>'][ty];
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#34121f"/><g fill="'+c+'"><path d="M12 70V42A20 20 0 0 1 52 42V70Z"/>'+f+'</g></svg>';
   return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';};
-const avatarEl=(p,cls)=>{const url=p&&p.avatar_url;const nm=(p&&(p.username||p.display_name))||'';return h('span',{class:'avatar '+(cls||''),style:{backgroundImage:url?`url("${url}")`:audienceAvatar(nm),backgroundSize:'cover',backgroundPosition:'center'},'aria-hidden':'true'});};
+const avatarEl=(p,cls)=>{const url=null;/* everyone uses the coloured audience person */const nm=(p&&(p.username||p.display_name))||'';return h('span',{class:'avatar '+(cls||''),style:{backgroundImage:url?`url("${url}")`:audienceAvatar(nm),backgroundSize:'cover',backgroundPosition:'center'},'aria-hidden':'true'});};
 const dataUrlBlob=async u=>(await fetch(u)).blob();
 function imgFromSrc(src){return new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(new Error('Image failed to load'));i.src=src;});}
 const slugify=s=>String(s||'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24);
