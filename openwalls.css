@@ -2366,3 +2366,16 @@ html:not([data-theme=dark]) .da.hallmode .da-btn{background:#6a1a30;color:#fff}
 .da-info>div>*{display:block}.da-info>div>span{font-size:13.5px;margin-top:2px}
 .da .da-crowd{height:168px}
 .da .da-owl{width:52%}
+.da .da-stage{height:246px}
+.da .da-owl{width:35%;left:2%;bottom:24px}
+.da .da-floor{height:24px}
+.da .da-bub{left:5%;top:22px;max-width:42%;font-size:14px;padding:7px 11px}
+.da .da-pic{left:46%;top:20px;width:40%;padding:8px}
+.da .da-pic:after{display:none}
+.da .da-heart{top:46px}
+.da-noimg{background:#fffdf6;color:#3a1020;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-weight:800;width:100%}
+.da .da-crowd{height:150px;margin-top:0}
+.da.hallmode .da-info{padding:10px 14px 8px}
+.da.hallmode .da-pbox{padding:6px 16px 2px}.da.hallmode .da-pr b{font-size:40px}
+.da .da-cur{bottom:24px}
+.da .da-owl{width:40%}.da .da-bub{max-width:38%}
