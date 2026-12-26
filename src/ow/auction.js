@@ -111,7 +111,7 @@ const OWAuction=(()=>{
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is new. Nobody else gets the same one.'),prev,nm,h('button',{class:'da-big gold',onclick:()=>finished(cur_.canvas,cur_.title,cur_.key)},'Use this one'),h('button',{class:'da-big light',onclick:next},'Make another'),h('button',{class:'da-btn block',onclick:()=>draw(cur_.canvas.toDataURL('image/jpeg',.9))},'Draw on it')));next();}
     /* ---- after drawing ---- */
     function finished(canvas,title,gen){const url=canvas.toDataURL('image/jpeg',.9);let busy=false;
-      const upload=async()=>{const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.92));return uploadFile('room-images',blob,'jpg','image/jpeg');};
+      const upload=async()=>{const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));return uploadFile('room-images',blob,'jpg','image/jpeg');};
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Finished!'),h('div',{class:'da-prev'},h('img',{src:url,alt:'Your doodle'})),
         h('button',{class:'da-big gold',onclick:()=>listing(upload,url,title,gen)},'Put it up for auction'),
         h('button',{class:'da-big light',onclick:async function(){if(busy)return;busy=true;this.textContent='Hanging\u2026';try{const p=await upload();await rpc('da_submit',{p_path:p,p_title:title||'My doodle',p_descr:'',p_resell:true,p_start:100000000,p_icon:true,p_keep:true,p_x:null,p_gen:gen||null});OWDoodle.draft.clear();toast('Hung in your room','ok');go('#/space/'+await rpc('da_my_room'));}catch(e){busy=false;this.textContent='Just hang it in my room';toast(friendlyError(e),'err');}}},'Just hang it in my room'),

@@ -13,7 +13,7 @@ const DurableStore={
   remove(k){delete DurableStore._mem[k];try{localStorage.removeItem(k);localStorage.removeItem(k+'.bak');}catch(e){}try{document.cookie=k+'=; max-age=0; path=/';}catch(e){}},
   _mem:{}
 };
-try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'lukks-auth',storage:DurableStore},global:{fetch:(u,o)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),/\/auth\/v1\//.test(String(u))?60000:20000);const sg=o&&o.signal;if(sg){if(sg.aborted)c.abort();else sg.addEventListener('abort',()=>c.abort());}return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}}});}catch(e){console.warn('Supabase unavailable',e);}
+try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'lukks-auth',storage:DurableStore},global:{fetch:(u,o)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),/\/(auth|storage)\/v1\//.test(String(u))?90000:20000);const sg=o&&o.signal;if(sg){if(sg.aborted)c.abort();else sg.addEventListener('abort',()=>c.abort());}return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}}});}catch(e){console.warn('Supabase unavailable',e);}
 
 const Local={
   get(k,d){try{const v=localStorage.getItem('lukks_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
@@ -130,6 +130,7 @@ const Auth={
 };
 const friendlyError=e=>{
   const m=(e&&e.message)||String(e||'Something went wrong.');
+  if(/abort/i.test(m))return 'The connection was too slow. Please try again.';
   if(/duplicate key.*username|profiles_username_key/i.test(m))return 'That username is already taken.';
   if(/magazine_submissions_hash/i.test(m))return 'This photo has already been submitted.';
   if(/Invalid login/i.test(m))return 'Email or password is not right.';
@@ -184,7 +185,8 @@ const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xx
 async function uploadFile(bucket,blob,ext,type){
   if(!Auth.user)throw new Error('Sign in first.');
   const path=`${Auth.user.id}/${uuid()}.${ext}`;
-  const r=await sb.storage.from(bucket).upload(path,blob,{contentType:type,cacheControl:'31536000',upsert:false});
+  let r=await sb.storage.from(bucket).upload(path,blob,{contentType:type,cacheControl:'31536000',upsert:false});
+  if(r.error&&/abort|network|fetch/i.test(String(r.error.message||r.error)))r=await sb.storage.from(bucket).upload(path,blob,{contentType:type,cacheControl:'31536000',upsert:true});
   if(r.error)throw r.error;
   return path;
 }
