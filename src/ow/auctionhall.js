@@ -48,11 +48,13 @@ const OWHall=(()=>{
     suspend(){try{this.ctx&&this.ctx.suspend();}catch(e){}},resume(){try{this.ctx&&this.ctx.resume();}catch(e){}}
   };
   /* ---- the owl's voice: a British gentleman, with a different manner for each moment ---- */
-  const STYLE={intro:{rate:.86,pitch:.62,vol:.95},open:{rate:.95,pitch:.68,vol:1},bid:{rate:1.1,pitch:.72,vol:1},hot:{rate:1.18,pitch:.76,vol:1},final:{rate:.78,pitch:.58,vol:1},sold:{rate:.95,pitch:.66,vol:1},none:{rate:.88,pitch:.6,vol:.95},welcome:{rate:.86,pitch:.62,vol:.95}};
+  const STYLE={intro:{rate:.92,pitch:.86,vol:.95},open:{rate:.98,pitch:.9,vol:1},bid:{rate:1.06,pitch:.92,vol:1},hot:{rate:1.12,pitch:.95,vol:1},final:{rate:.86,pitch:.82,vol:1},sold:{rate:.98,pitch:.88,vol:1},none:{rate:.92,pitch:.84,vol:.95},welcome:{rate:.92,pitch:.86,vol:.95}};
   const V={cur:null,prio:0,last:0,voice:null,ready:false,
     load(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices();if(!vs.length)return;const score=v=>{const n=(v.name+' '+v.voiceURI).toLowerCase(),l=(v.lang||'').replace('_','-').toLowerCase();let s=0;if(l==='en-gb')s+=50;else if(/^en-(au|ie|za|nz)/.test(l))s+=18;else if(l.startsWith('en'))s+=6;else return -1;
         if(/daniel|george|oliver|arthur|thomas|ryan|male|rjs|gbb|gbd|fis/.test(n))s+=30;if(/female|susan|serena|kate|hazel|libby|sonia|maisie|fiona|karen|samantha|zira|gbc|gba/.test(n))s-=40;if(/google|natural|enhanced|premium|neural/.test(n))s+=4;return s;};
-      let best=null,bs=-1;vs.forEach(v=>{const s=score(v);if(s>bs){bs=s;best=v;}});this.voice=best;this.ready=true;},
+      let best=null,bs=-1;vs.forEach(v=>{const s=score(v);if(s>bs){bs=s;best=v;}});const chosen=LS('ow_da_voice');const pickd=chosen&&vs.find(v=>v.voiceURI===chosen);this.voice=pickd||best;this.ready=true;},
+    list(){return window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[];},
+    choose(uri){SV('ow_da_voice',uri||'');this.ready=false;this.load();},
     cancel(){this.cur=null;this.prio=0;try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}},
     /* one voice at a time; something more important replaces something less important */
     say(text,style,prio,done){if(!on()||!window.speechSynthesis||!mix.voice){done&&done();return false;}if(!this.ready)this.load();

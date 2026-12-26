@@ -159,8 +159,13 @@ const OWAuction=(()=>{
       root.replaceChildren(topbar,stage,h('div',{class:'da-info'},h('div',null,title,artist),rep),h('div',{class:'da-pbox'},bidder,h('div',{class:'da-prow'},price,cd),h('div',{class:'da-prog'},prog),h('div',{class:'da-hl'},hl,oh)),cv,h('div',{class:'da-ctl'},padd,h('div',{class:'da-bids'},bid,h('div',{class:'da-2'},jump,pick),hint)));
       const cr=HW.crowd(cv);cr.start(()=>alive&&cur==='hall'&&cv.isConnected);
       let st=null,off=0,artId=null,won=false,L=null,lastPhase=null,first=true,welcomed=false;
+      const voiceRow=()=>{const vs=V.list();if(!vs.length)return h('p',{class:'da-fine'},'No English voices found on this phone. In your phone settings, open Text-to-speech and install an English (UK) voice, then reopen the app.');
+        const sel=h('select',{class:'da-in'},h('option',{value:''},'Best match'),...vs.map(v=>h('option',{value:v.voiceURI,selected:v===V.voice&&LS_('ow_da_voice')===v.voiceURI},v.name+' ('+v.lang+')')));
+        sel.onchange=()=>{V.choose(sel.value);V.cancel();setTimeout(()=>V.say('Ladies and gentlemen, welcome. Our next lot is ready.','welcome',5),150);};
+        return h('label',{class:'da-mx'},h('span',null,'Owl voice on this phone'),sel,h('small',{class:'da-fine'},'Pick the most natural English voice. A UK voice sounds best.'));};
+      const LS_=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
       const mixer=()=>{const row=(k,lab)=>{const r=h('input',{type:'range',min:'0',max:'1',step:'0.05',value:String(HW.mix[k])});r.oninput=()=>A.setMix(k,+r.value);return h('label',{class:'da-mx'},h('span',null,lab),r);};
-        const sh=modal(h('div',{class:'da-sh'},h('b',null,'Hall sound'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt left'},row('voice','Owl voice'),row('amb','Background ambience'),row('sfx','Sound effects'),row('mus','Music'),h('p',{class:'da-fine'},'The speaker icon turns everything on or off.')));};
+        const sh=modal(h('div',{class:'da-sh'},h('b',null,'Hall sound'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt left'},row('voice','Owl voice'),row('amb','Background ambience'),row('sfx','Sound effects'),row('mus','Music'),voiceRow(),h('p',{class:'da-fine'},'The speaker icon turns everything on or off.')));};
       const modal=(el)=>{const sh=h('div',{class:'da-sheet'},el);root.append(sh);return sh;};
       /* what the owl says: the words he speaks, and the text shown in the bubble */
       const say=(spoken,shown,style,prio,key)=>{if(!L)return;if(key){if(L.said[key])return;L.said[key]=1;}bubble.textContent=shown||spoken;og.say(Math.max(1600,spoken.length*68));V.say(spoken,style,prio);};
