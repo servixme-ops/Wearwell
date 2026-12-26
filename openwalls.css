@@ -2382,3 +2382,5 @@ html:not([data-theme=dark]) .da.hallmode .da-btn{background:#6a1a30;color:#fff}
 .da-owl.wave .o-beaklo{transform:translateY(calc(var(--m,0)*9px))}.da-owl.wave .o-head{animation:oTalk .6s ease-in-out infinite alternate}
 .da-wallpad .room{position:relative;height:62vh;min-height:360px;border-radius:14px;overflow:hidden;background:#0000}.da-wallpad .room-card{position:absolute;inset:0}.da-gi{background:#ffffff12;border-radius:12px;padding:8px}.da-gi img{width:100%;border-radius:8px;display:block}.da-gi b{display:block;margin-top:6px;font-size:13px}.da-wt{font-weight:800}
 .da-auth{margin:12px 0 4px}.da-auth .da-btn{flex:1}
+.da-dream{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:#ffffff0d;border-radius:12px;padding:20px}.da-dream small{opacity:.7}.da-spin{width:38px;height:38px;border-radius:50%;border:4px solid #ffffff30;border-top-color:#f1c24a;animation:daSpin 1s linear infinite}@keyframes daSpin{to{transform:rotate(360deg)}}
+.da-pic img,.da .da-pic img{object-fit:contain}
