@@ -47,10 +47,10 @@ const OWAuction=(()=>{
   /* ---------- the view ---------- */
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
-    let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];DS.stop();DS.calmStop();try{OWHall.V.cancel();OWHall.V.hooks={};OWHall.A.stopAll();}catch(e){}root.classList.remove('hallmode');};
+    let alive=true,timers=[],resumeHall=null;const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];try{wallR&&wallR.destroy();}catch(e){}wallR=null;DS.stop();DS.calmStop();try{OWHall.V.cancel();OWHall.V.hooks={};OWHall.A.stopAll();}catch(e){}root.classList.remove('hallmode');};
     const onVis=()=>{if(!alive)return;const c=(()=>{try{return S().c();}catch(e){return null;}})();
       if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}
-      else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
+      else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&resumeHall)resumeHall();if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
     document.addEventListener('visibilitychange',onVis);addEventListener('pagehide',()=>{DS.stop();DS.calmStop();try{OWHall.A.stopAll();OWHall.V.cancel();}catch(e){}});
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stop();clearInterval(watch);document.removeEventListener('visibilitychange',onVis);}},700);
     const root=h('div',{class:'da'});v.append(root);let me=null;
@@ -64,6 +64,7 @@ const OWAuction=(()=>{
       if(!Auth.user){try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);}catch(e){root.replaceChildren(h('div',{class:'da-pad'},h('h2',null,'Could not sign in'),h('p',null,'Check your connection and try again.')));return;}}
       try{me=await rpc('da_me');}catch(e){root.replaceChildren(h('div',{class:'da-pad'},h('h2',null,'Doodle Auction is not ready'),h('p',null,friendlyError(e))));return;}
       if(me.gift)toast('Daily gift: +'+fmt(me.gift)+' coins!','ok');
+      const wm=/^auction\/wall\/([0-9a-f-]{36})/i.exec(path||'');if(wm){wall(wm[1]);return;}
       const m=/^auction\/(\w+)(?:\/(\d+))?/.exec(path||'');const pg=m?m[1]:'home';
       if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
     /* ---- the first-time name ---- */
@@ -90,7 +91,7 @@ const OWAuction=(()=>{
           L.some(x=>x.path)?h('div',{class:'da-sec'},h('b',null,'Going on right now'),strip):null,
           h('div',{class:'da-list'},
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/rich')},h('b',null,'Expensive walls'),h('small',null,'Collectors with the priciest art')),
-            h('button',{class:'da-lrow',onclick:async()=>{try{go('#/space/'+await rpc('da_my_room'));}catch(e){toast(friendlyError(e),'err');}}},h('b',null,'My wall'),h('small',null,'Everything you have won or kept')),
+            h('button',{class:'da-lrow',onclick:async()=>{try{go('#/auction/wall/'+await rpc('da_my_room'));}catch(e){toast(friendlyError(e),'err');}}},h('b',null,'My wall'),h('small',null,'Everything you have won or kept')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/gallery')},h('b',null,'Sold doodles'),h('small',null,'Highest price and newest')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/mine')},h('b',null,'My doodles and queue'),h('small',null,'Your place in line'))),
           h('ol',{class:'da-how'},h('li',null,'Draw a doodle, or let the app make one.'),h('li',null,'Doodles go up in the order they arrive. Nobody skips the line.'),h('li',null,'The owl auctions it. The top bidder wins and it hangs on their wall.')),
@@ -104,7 +105,7 @@ const OWAuction=(()=>{
       load();T(load,2500);}
     /* ---- expensive walls ---- */
     async function rich(){cur='rich';stop();const box=h('div',{class:'da-pad'},h('h1',{class:'da-h left'},'Expensive walls'),h('p',{class:'da-fine'},'Collectors ranked by the value of the art on their wall.'),h('p',null,'\u2026'));root.replaceChildren(bar('#/auction'),box);
-      try{const l=await rpc('da_rich',{p_limit:30});box.lastChild.replaceWith(...(l.length?l.map((x,i)=>h('button',{class:'da-rw',onclick:()=>x.room&&go('#/space/'+x.room)},h('span',{class:'da-rk'},i+1),h('div',{class:'da-rm'},h('b',null,x.nick),h('small',null,x.count+' doodle'+(x.count>1?'s':'')+' collected')),h('div',{class:'da-rt'},(x.top||[]).map(p=>h('img',{src:pub(p),alt:''}))),h('em',null,fmt(x.value))) ):[h('p',null,'No collections yet. Win an auction and your wall will appear here.')]));}catch(e){box.lastChild.textContent=friendlyError(e);}}
+      try{const l=await rpc('da_rich',{p_limit:30});box.lastChild.replaceWith(...(l.length?l.map((x,i)=>h('button',{class:'da-rw',onclick:()=>x.room&&go('#/auction/wall/'+x.room)},h('span',{class:'da-rk'},i+1),h('div',{class:'da-rm'},h('b',null,x.nick),h('small',null,x.count+' doodle'+(x.count>1?'s':'')+' collected')),h('div',{class:'da-rt'},(x.top||[]).map(p=>h('img',{src:pub(p),alt:''}))),h('em',null,fmt(x.value))) ):[h('p',null,'No collections yet. Win an auction and your wall will appear here.')]));}catch(e){box.lastChild.textContent=friendlyError(e);}}
     /* ---- draw ---- */
     const asked=()=>new Promise(res=>{const d=h('div',{class:'da-sheet center'},h('div',{class:'da-modal'},h('h3',null,'You have an unfinished drawing. Continue it?'),h('div',{class:'da-2'},h('button',{class:'da-btn light',onclick:()=>{OWDoodle.draft.clear();d.remove();res(false);}},'Start new'),h('button',{class:'da-btn gold',onclick:()=>{d.remove();res(true);}},'Continue'))));root.append(d);});
     async function draw(base){cur='draw';let use=base||null;if(!use&&OWDoodle.draft.get()){if(await asked())use=OWDoodle.draft.get();}
@@ -118,7 +119,7 @@ const OWAuction=(()=>{
       const upload=async()=>{const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));return uploadFile('room-images',blob,'jpg','image/jpeg');};
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Finished!'),h('div',{class:'da-prev'},h('img',{src:url,alt:'Your doodle'})),
         h('button',{class:'da-big gold',onclick:()=>listing(upload,url,title,gen)},'Put it up for auction'),
-        h('button',{class:'da-big light',onclick:async function(){if(busy)return;busy=true;this.textContent='Hanging\u2026';try{const p=await upload();await rpc('da_submit',{p_path:p,p_title:title||'My doodle',p_descr:'',p_resell:true,p_start:100000000,p_icon:true,p_keep:true,p_x:null,p_gen:gen||null});OWDoodle.draft.clear();toast('Hung in your room','ok');go('#/space/'+await rpc('da_my_room'));}catch(e){busy=false;this.textContent='Just hang it in my room';toast(friendlyError(e),'err');}}},'Just hang it in my room'),
+        h('button',{class:'da-big light',onclick:async function(){if(busy)return;busy=true;this.textContent='Hanging\u2026';try{const p=await upload();await rpc('da_submit',{p_path:p,p_title:title||'My doodle',p_descr:'',p_resell:true,p_start:100000000,p_icon:true,p_keep:true,p_x:null,p_gen:gen||null});OWDoodle.draft.clear();toast('Hung in your room','ok');go('#/auction/wall/'+await rpc('da_my_room'));}catch(e){busy=false;this.textContent='Just hang it in my room';toast(friendlyError(e),'err');}}},'Just hang it in my room'),
         h('button',{class:'da-btn block',onclick:()=>draw(url)},'Keep drawing')));}
     function listing(upload,url,title,gen){let xs='';try{xs=localStorage.getItem('ow_da_x')||'';}catch(e){}
       const ti=h('input',{class:'da-in',placeholder:'Untitled',maxlength:'60',value:title||''}),de=h('textarea',{class:'da-in',maxlength:'200',rows:'3',placeholder:'e.g. It\u2019s a cat. Probably.'}),rs=h('input',{type:'checkbox',checked:true}),ic=h('input',{type:'checkbox',checked:true}),xi=h('input',{class:'da-in',maxlength:'16',placeholder:'@yourname (optional)',value:xs?'@'+xs:''});
@@ -131,6 +132,19 @@ const OWAuction=(()=>{
         h('p',{class:'da-fine'},'Doodles go up in the order they arrive. You can have 3 waiting at a time.'),
         h('button',{class:'da-big gold',onclick:async function(){if(busy)return;busy=true;this.textContent='Sending\u2026';const x=xi.value.replace(/[^A-Za-z0-9_]/g,'').slice(0,15);try{localStorage.setItem('ow_da_x',x);}catch(e){}try{const p=await upload();await rpc('da_submit',{p_path:p,p_title:ti.value,p_descr:de.value,p_resell:rs.checked,p_start:+pr.value,p_icon:ic.checked,p_keep:false,p_x:x||null,p_gen:gen||null});OWDoodle.draft.clear();go('#/auction/queue');}catch(e){busy=false;this.textContent='Send it to the hall';toast(friendlyError(e),'err');}}},'Send it to the hall')));}
     /* ---- the waiting line ---- */
+    /* ---- someone's wall: every doodle they won or kept ---- */
+    let wallR=null;
+    async function wall(rid){cur='wall';const host=h('div',{class:'room'}),card=h('div',{class:'room-card'}),title=h('b',{class:'da-wt'},'Wall');
+      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad da-wallpad'},h('h1',{class:'da-h'},title),host));host.append(card,h('p',{class:'da-fine'},'\u2026'));
+      let d=null;try{d=await rpc('da_wall',{p_room:rid});}catch(e){}
+      if(!alive||cur!=='wall')return;
+      if(!d){host.replaceChildren(h('p',null,'This wall could not be found.'),h('button',{class:'da-btn',onclick:()=>go('#/auction/rich')},'Expensive walls'));return;}
+      title.textContent=(d.is_me?'My wall':d.nick+'\u2019s wall');const items=(d.items||[]).filter(i=>i.image_path);
+      host.querySelector('.da-fine')&&host.querySelector('.da-fine').remove();
+      const grid=()=>h('div',{class:'da-gg'},...(items.length?items.map(i=>h('div',{class:'da-gi'},h('img',{src:pub(i.image_path),alt:i.title||'Doodle',loading:'lazy'}),h('b',null,i.title||'Doodle'))):[h('p',null,'Nothing on this wall yet.')]));
+      let ok=false;try{ok=typeof OWRoom!=='undefined'&&OWRoom.supported();}catch(e){}
+      if(ok){try{wallR&&wallR.destroy();wallR=new OWRoom(card,{edit:false,zoomUI:true,onOpen:()=>{},onToast:t=>toast(t)});wallR.load(d.room,d.items);host.append(h('p',{class:'da-fine'},'Pinch and drag to look around. '+items.length+' doodle'+(items.length===1?'':'s')+' on this wall.'));}catch(e){ok=false;}}
+      if(!ok){card.remove();host.append(grid());}}
     function queue(){cur='queue';const box=h('div',{class:'da-pad'});root.replaceChildren(bar('#/auction'),box);
       const load=async()=>{if(!alive)return;try{const q=await rpc('da_queue_info');if(!q.length){box.replaceChildren(h('h2',null,'Nothing waiting'),h('p',null,'All your doodles have had their turn.'),h('button',{class:'da-btn',onclick:()=>go('#/auction/mine')},'See my doodles'));return;}
         box.replaceChildren(h('h1',{class:'da-h'},'Your place in line'),h('p',{class:'da-fine'},'First come, first served. Your place is kept even if you close the app, and nobody can jump ahead of you.'),...q.map(a=>h('div',{class:'da-q'},h('img',{src:pub(a.path),alt:''}),h('div',null,h('b',null,a.title),a.status==='live'?h('div',null,h('span',{class:'da-live-dot'},'Live now in Hall '+a.hall),h('button',{class:'da-btn small gold',onclick:()=>go('#/auction/hall/'+a.hall)},'Watch your auction')):h('div',null,'Place #'+a.pos+' \u00b7 about '+Math.max(1,Math.round(a.eta/60))+' min')))));}catch(e){}};
@@ -141,7 +155,7 @@ const OWAuction=(()=>{
       const relist=a=>h('button',{class:'da-btn small',onclick:async()=>{const n=prompt('Starting price in millions of coins (e.g. 100)','100');if(n==null)return;try{await rpc('da_relist',{p_art:a.id,p_start:Math.round(Math.max(1,+n||100)*1e6)});go('#/auction/queue');}catch(e){toast(friendlyError(e),'err');}}},a.status==='kept'?'Auction it':'Sell again');
       const can=a=>['sold','unsold','kept'].includes(a.status)&&(a.owned||(a.mine_drawn&&a.status==='unsold'));
       const row=a=>h('div',{class:'da-q'},h('img',{src:pub(a.path),alt:''}),h('div',null,h('b',null,a.title),h('div',null,label(a)),can(a)?relist(a):null));
-      try{const l=await rpc('da_my_art');box.replaceChildren(h('h1',{class:'da-h'},'My doodles'),h('div',{class:'da-2'},h('button',{class:'da-btn',onclick:()=>go('#/auction/queue')},'My place in line'),h('button',{class:'da-btn',onclick:async()=>{try{go('#/space/'+await rpc('da_my_room'));}catch(e){}}},'My wall')),...(l.length?l.map(row):[h('p',null,'Nothing yet. Draw your first doodle.')]));}catch(e){box.textContent=friendlyError(e);}}
+      try{const l=await rpc('da_my_art');box.replaceChildren(h('h1',{class:'da-h'},'My doodles'),h('div',{class:'da-2'},h('button',{class:'da-btn',onclick:()=>go('#/auction/queue')},'My place in line'),h('button',{class:'da-btn',onclick:async()=>{try{go('#/auction/wall/'+await rpc('da_my_room'));}catch(e){}}},'My wall')),...(l.length?l.map(row):[h('p',null,'Nothing yet. Draw your first doodle.')]));}catch(e){box.textContent=friendlyError(e);}}
     /* ---- the gallery of everything sold ---- */
     async function gallery(){cur='gallery';let sort='top';const grid=h('div',{class:'da-gg'}),tabs=h('div',{class:'da-2'});root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Sold doodles'),tabs,grid));
       const load=async()=>{[...tabs.children].forEach((b,i)=>b.classList.toggle('on',(i?'new':'top')===sort));grid.replaceChildren(h('p',null,'\u2026'));try{const l=await rpc('da_gallery',{p_sort:sort,p_limit:40,p_off:0});grid.replaceChildren(...(l.length?l.map(a=>h('button',{class:'da-gc',onclick:()=>detail(a)},h('img',{src:pub(a.path),alt:a.title,loading:'lazy'}),h('b',null,a.title),h('em',null,fmt(a.paid)+' coins'),h('small',null,'Art: '+a.artist))):[h('p',null,'Nothing has sold yet.')]));}catch(e){grid.textContent=friendlyError(e);}};
@@ -180,7 +194,7 @@ const OWAuction=(()=>{
       const pickPrice=()=>{const inp=h('input',{class:'da-in',type:'number',inputmode:'decimal',min:'0',step:'any',value:String(+(st.next/1e9).toFixed(3))}),un=h('select',{class:'da-in'},h('option',{value:1e6},'M'),h('option',{value:1e9,selected:true},'B'),h('option',{value:1e12},'T'));const sh=modal(h('div',{class:'da-sh'},h('b',null,'Pick a price'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt'},h('p',null,'Next price is '+fmt(st.next)+' coins. You have '+fmt(st.me.avail)+' available.'),h('div',{class:'da-2'},inp,un),h('button',{class:'da-big gold',onclick:()=>{const a=Math.round(+inp.value*+un.value);sh.remove();send(a,false);}},'Bid')));};
       const send=async(amt,jp)=>{try{await rpc('da_bid',{p_hall:id,p_amt:amt,p_jump:jp});await poll();}catch(e){toast(friendlyError(e),'err');poll();}};
       const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/p)*p;};
-      const wall=async()=>{if(!st||!st.bids)return;try{const r=await rpc('da_bidder_room',{p_hall:id});if(r&&r.room)go('#/space/'+r.room);else toast('That is one of the hall\u2019s house guests. They have no wall.');}catch(e){toast(friendlyError(e),'err');}};
+      const wall=async()=>{if(!st||!st.bids)return;try{const r=await rpc('da_bidder_room',{p_hall:id});if(r&&r.room)go('#/auction/wall/'+r.room);else toast('That is one of the hall\u2019s house guests. They have no wall.');}catch(e){toast(friendlyError(e),'err');}};
       bidder.onclick=wall;cv.onclick=wall;
       bid.onclick=()=>send(st.next,false);jump.onclick=()=>send(Math.max(st.next,nice(st.price*3)),true);pick.onclick=pickPrice;
       heart.onclick=async()=>{if(!artId)return;try{const n=await rpc('da_like',{p_art:artId});heart.lastChild.textContent=n;heart.firstChild.textContent='\u2665';}catch(e){}};
@@ -232,8 +246,9 @@ const OWAuction=(()=>{
         events(left);}
       const result=(a,kind)=>{const AR={id:a.id,title:a.title,path:a.path,paid:st.price,bids:st.bids,artist:a.artist};const sh=modal(h('div',{class:'da-sh'},h('b',null,kind==='won'?'You won it!':'Your doodle sold!'),h('button',{onclick:()=>sh.remove()},'\u00d7')));
         sh.append(h('div',{class:'da-dt'},h('div',{class:'da-win'},h('img',{src:pub(a.path),alt:a.title}),h('div',null,h('small',null,'\u201c'+a.title+'\u201d'),h('b',null,fmt(st.price)),h('span',null,kind==='won'?'coins \u2013 I won it!':'coins \u2013 sold!'),h('small',null,st.bids+' bids'))),
-          h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{go('#/space/'+await rpc('da_my_room'));}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
+          h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{go('#/auction/wall/'+await rpc('da_my_room'));}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
       let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();st=s;me.coins=s.me.coins;paint();}}catch(e){}busy=false;};
+      resumeHall=()=>{busy=false;if(L){L.said.g1=L.said.g2=L.said.g3=1;}poll();};
       poll();T(poll,1000);T(paint,250);}
     boot();
   }
