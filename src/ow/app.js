@@ -21,6 +21,7 @@ const App={teardown:null,route:'',visited:{}};
 const roomLabel=r=>((r&&r.name)||'').trim()||'Room';
 const CATS=['Music','Sports','Football','Basketball','Movies','Anime','Gaming','Fashion','Travel','Photography','Books','Technology','Lifestyle','Art','Food'];
 const EMOJI={love:'❤️',fire:'🔥',wow:'😮',clap:'👏'};
+const ensureUser=async()=>{if(Auth.user)return true;try{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;await Auth._adopt(r.data.user||r.data.session.user);return true;}catch(e){toast('Could not start. Check your connection and try again.','err');return false;}};
 const needAuth=why=>{if(Auth.user)return true;authSheet('signin',why||'Sign in to do that');return false;};
 
 const roomUrl=u=>CFG.pretty?CFG.site+'r/'+u:CFG.site+'#/@'+u;
@@ -599,7 +600,7 @@ function socialBar(d,o){
   tp.style.display='none';appFlags().then(F=>{if(F.forum!==true)return;tp.style.display='';OWForum.userData(room.owner_id).then(x=>{tpN=x.count||0;paintTp();});});
   const paint=()=>{rx.replaceChildren(h('span',{class:'em'},soc.mine?EMOJI[soc.mine]:'♡'),h('span',null,total()||'React'));rx.classList.toggle('on',!!soc.mine);cm.replaceChildren(icon('chat'),h('span',null,soc.comments?soc.comments+(soc.comments==1?' comment':' comments'):'Comment'));};
   paint();Store.social(room.id).then(x=>{soc=x;paint();}).catch(()=>{});
-  const pick=async kind=>{if(!needAuth('Sign in to react'))return;const was=soc.mine;const next=was===kind?null:kind;await guard(rx,async()=>{await Store.react(room.id,next);if(was)soc.counts[was]=Math.max(0,(soc.counts[was]||0)-1);if(next)soc.counts[next]=(soc.counts[next]||0)+1;soc.mine=next;paint();});};
+  const pick=async kind=>{if(!await ensureUser())return;const was=soc.mine;const next=was===kind?null:kind;await guard(rx,async()=>{await Store.react(room.id,next);if(was)soc.counts[was]=Math.max(0,(soc.counts[was]||0)-1);if(next)soc.counts[next]=(soc.counts[next]||0)+1;soc.mine=next;paint();});};
   rx.onclick=e=>{const old=document.querySelector('.pop');if(old){old.remove();return;}const pop=h('div',{class:'pop'},Object.entries(EMOJI).map(([k,em])=>h('button',{class:soc.mine===k?'on':'','aria-label':k,onclick:()=>{pop.remove();pick(k);}},em)));rx.parentElement.parentElement.append(pop);setTimeout(()=>document.addEventListener('pointerdown',function f(ev){if(!pop.contains(ev.target)){pop.remove();document.removeEventListener('pointerdown',f);}}),0);};
   cm.onclick=()=>commentsSheet(d,n=>{soc.comments=n;paint();});
   ms.onclick=()=>{if(d.is_me){toast('This is your own room');return;}if(!needAuth('Sign in to send a message'))return;go('#/chat/'+o.username);};
@@ -610,12 +611,12 @@ function socialBar(d,o){
 }
 function commentsSheet(d,onCount){
   sheet('Comments',(body)=>{
-    const list=h('div',{style:{marginBottom:'10px'}},spinner()),inp=h('input',{type:'text',maxlength:'300',placeholder:Auth.user?'Say something nice…':'Sign in to comment',style:{flex:1,padding:'12px 14px',borderRadius:'99px',border:'1.5px solid var(--line)',background:'#fff'}});
+    const list=h('div',{style:{marginBottom:'10px'}},spinner()),inp=h('input',{type:'text',maxlength:'300',placeholder:'Say something nice…',style:{flex:1,padding:'12px 14px',borderRadius:'99px',border:'1.5px solid var(--line)',background:'#fff'}});
     const send=h('button',{class:'btn coral small'},'Post');
     const load=async()=>{try{const cs=await Store.comments(d.room.id);onCount&&onCount(cs.length);
       list.replaceChildren(...(cs.length?cs.map(c=>h('div',{class:'cmt'},avatarEl(c,'sm'),h('div',{class:'cb'},h('b',null,'@'+c.username),h('span',{class:'t'},' '+timeAgo(c.created_at)),h('p',null,c.body),
         h('div',{class:'cact'},(Auth.user&&(c.user_id===Auth.user.id||d.is_me))?h('button',{onclick:()=>guard(null,async()=>{await Store.delComment(c.id);load();})},'Delete'):null)))):[h('p',{class:'tag',style:{textAlign:'center',padding:'18px'}},'No comments yet. Start the conversation.')]));}catch(e){list.replaceChildren(h('p',{class:'tag'},friendlyError(e)));}};
-    const post=()=>{const t=inp.value.trim();if(!t)return;if(!needAuth('Sign in to comment'))return;guard(send,async()=>{await Store.comment(d.room.id,t);inp.value='';await load();});};
+    const post=()=>{const t=inp.value.trim();if(!t)return;guard(send,async()=>{if(!await ensureUser())return;await Store.comment(d.room.id,t);inp.value='';await load();});};
     send.onclick=post;inp.addEventListener('keydown',e=>{if(e.key==='Enter')post();});
     body.append(list,h('div',{style:{display:'flex',gap:'8px',alignItems:'center'}},inp,send));load();
   });
@@ -663,6 +664,7 @@ function route(){
   if(/^wallof\//.test(hs)){const rid=hs.slice(7);return visitView('',null,async()=>{const r=await sb.rpc('da_wall',{p_room:rid});if(r.error)throw r.error;if(r.data&&r.data.is_me){go('#/edit');return new Promise(()=>{});}return r.data;});}
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
   if(hs===''){App.route='play';return OWAuction.view('auction');}
+  if(hs==='edit'&&Auth.user)return editorView();
   if(!Auth.user||Auth.guest){history.replaceState(null,'','#/');App.route='play';return OWAuction.view('auction');}
   /* signed in: the profile is home. Only the profile, drawing, solo painting, hanging paintings and walls exist */
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());
