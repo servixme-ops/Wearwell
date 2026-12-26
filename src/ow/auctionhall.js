@@ -62,9 +62,10 @@ const OWHall=(()=>{
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     fetchRemote(text,style){const key=style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
       const p=(async()=>{if(this.remoteOK===false||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
-        try{const r=await sb.functions.invoke('owl-voice',{body:{text,style}});
-          if(r.error||!r.data){const st=r.error&&r.error.context&&r.error.context.status;if(st===501||st===401||st===403)this.remoteOK=false;else if(++this.fails>=3)this.remoteOK=false;return null;}
-          const ab=r.data instanceof Blob?await r.data.arrayBuffer():r.data instanceof ArrayBuffer?r.data:null;if(!ab)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
+        try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
+          const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style})});
+          if(!rs.ok){if(rs.status===501||rs.status===401||rs.status===403)this.remoteOK=false;else if(++this.fails>=3)this.remoteOK=false;return null;}
+          const ab=await rs.arrayBuffer();if(!ab||ab.byteLength<500)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
         catch(e){if(++this.fails>=3)this.remoteOK=false;return null;}})();
       this.pend.set(key,p);p.finally(()=>this.pend.delete(key));return p;},
     prefetch(list){if(this.remoteOK===false)return;let i=0;const next=()=>{if(i>=list.length||this.remoteOK===false)return;const[t,st]=list[i++];this.fetchRemote(t,st).then(()=>setTimeout(next,150));};next();},
