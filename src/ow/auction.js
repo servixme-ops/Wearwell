@@ -47,7 +47,7 @@ const OWAuction=(()=>{
   /* ---------- the view ---------- */
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
-    let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];DS.stop();DS.calmStop();try{OWHall.A.stopAll();OWHall.V.cancel();}catch(e){}root.classList.remove('hallmode');};
+    let alive=true,timers=[];const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];DS.stop();DS.calmStop();try{OWHall.V.cancel();OWHall.V.hooks={};OWHall.A.stopAll();}catch(e){}root.classList.remove('hallmode');};
     const onVis=()=>{if(!alive)return;const c=(()=>{try{return S().c();}catch(e){return null;}})();
       if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}
       else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
@@ -148,7 +148,8 @@ const OWAuction=(()=>{
       tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'));load();}
     function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},'Art: '+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
     /* ---- the hall ---- */
-    function hall(id){cur='hall';stop();const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});
+    function hall(id){cur='hall';stop();const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});V.hooks.speak=(on_,wave)=>og.speak(on_,wave);
+      A.ready&&A.ready.then(()=>V.prefetch([['Ladies and gentlemen, welcome. We are delighted to have you with us today.','welcome'],['Let us move on to our next lot.','intro'],['Our next lot is now ready for your consideration. And here we have a rather remarkable piece.','intro'],['Let us begin the bidding. Who will start us off?','open'],['I have yet to see an opening offer. Surely someone would like to start us off?','none'],['Going twice.','final'],['Last chance, ladies and gentlemen!','final'],['SOLD!','sold'],['No bids at this time. We shall move on to our next lot. Thank you, ladies and gentlemen.','none']]));
       const og=HW.owl(),owlEl=og.el;
       const bubble=h('div',{class:'da-bub'},'\u2026'),pic=h('div',{class:'da-pic'}),heart=h('button',{class:'da-heart'},'\u2661',h('b',null,'0')),dim=h('div',{class:'da-dim'}),spot=h('div',{class:'da-spot'}),
         stage=h('div',{class:'da-stage'},h('div',{class:'da-wall'}),h('div',{class:'da-cur l'}),h('div',{class:'da-cur r'}),h('div',{class:'da-val'}),h('div',{class:'da-floor'}),owlEl,bubble,dim,spot,pic,heart);
@@ -196,17 +197,20 @@ const OWAuction=(()=>{
         if(ph==='open'){if(!L.openAt)L.openAt=now;dim.classList.remove('on');spot.classList.remove('on');
           if(!L.said.open){L.said.open=1;A.music();say('Let us begin the bidding. Who will start us off?','Let us begin the bidding!','open',2);}
           A.music();A.tension=Math.min(1,st.bids/14+(st.bids>0&&left<6?.25:0));
-          if(st.bids>L.bids){const first_=L.bids===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.applause(.9);if(st.bids>=3)og.mood('excited',3000);
-            V.cancel();const[[sp,sh],style]=ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));setTimeout(()=>V.say(sp,style,1),120);}
+          if(st.bids>L.bids){const first_=L.bids===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.reaction();if(st.bids>=3)og.mood('excited',3000);
+            const nb=st.bids;if(L.said.g1||L.said.g2||L.said.g3)V.cancel();const[[sp,sh],style]=ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));V.say(sp,style,1,null,()=>L&&L.bids===nb);}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;bubble.textContent='Surely someone would like to start us off?';og.say(3500);V.say('I have yet to see an opening offer. Surely someone would like to start us off?','none',2);}
           if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
             else if(left<=1.7&&!L.said.g3){L.said.g3=L.said.g2=L.said.g1=1;bubble.textContent='Last chance, ladies and gentlemen!';og.say(2400);V.say('Last chance, ladies and gentlemen!','final',4);A.countdown(3);}
             else if(left<=3.6&&left>1.7&&!L.said.g2){L.said.g2=L.said.g1=1;bubble.textContent='Going twice\u2026';og.say(1400);V.say('Going twice.','final',4);A.countdown(2);}
             else if(left<=6&&left>3.6&&!L.said.g1){L.said.g1=1;const w=words(st.price);bubble.textContent=fmt(st.price)+'! Going once\u2026';og.say(2200);V.say(w+'! Going once.','final',4);A.countdown(1);}}}
         if(ph==='sold'&&!L.said.sold){L.said.sold=1;A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
-          if(!L.gav){L.gav=true;A.gavel();og.mood('cheer',3200);cr.applaud(4);setTimeout(()=>{A.applause(4);A.accent();},180);
+          if(!L.gav){L.gav=true;
             const who=st.mine_high?'paddle number '+st.bidder_no+', and that is you':'paddle number '+st.bidder_no+', '+pick_(['the gentleman in the front row','the lady in the middle row','the distinguished bidder at the back']);
-            bubble.textContent='SOLD! No. '+st.bidder_no+', '+fmt(st.price)+'!';og.say(3500);setTimeout(()=>V.say('SOLD! To '+who+', for '+words(st.price)+' coins!','sold',5),140);
+            bubble.textContent='SOLD! No. '+st.bidder_no+', '+fmt(st.price)+'!';og.say(3500);
+            /* the owl says SOLD, the gavel falls straight after the word, then the applause, then the details */
+            let went=false;const seq=()=>{if(went)return;went=true;A.gavel();og.mood('cheer',3200);cr.applaud(4);setTimeout(()=>A.applause(),130);setTimeout(()=>V.say('To '+who+', for '+words(st.price)+' coins!','sold',5),1100);};
+            if(!V.say('SOLD!','sold',5,seq))seq();else setTimeout(seq,4500);
             const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(st.price>=5e11){A.chime();party(stage,true);}
             if(a&&st.mine_high&&!won){won=true;setTimeout(()=>result(a,'won'),2600);}else if(a&&a.mine){setTimeout(()=>result(a,'sold'),2600);}}}
         if(ph==='unsold'&&!L.said.unsold){L.said.unsold=1;A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');og.mood('sad',4200);bubble.textContent='No bids at this time. We shall move on to our next lot.';og.say(4500);V.say('No bids at this time. We shall move on to our next lot. Thank you, ladies and gentlemen.','none',3);}
