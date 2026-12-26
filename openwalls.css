@@ -2379,3 +2379,4 @@ html:not([data-theme=dark]) .da.hallmode .da-btn{background:#6a1a30;color:#fff}
 .da.hallmode .da-pbox{padding:6px 16px 2px}.da.hallmode .da-pr b{font-size:40px}
 .da .da-cur{bottom:24px}
 .da .da-owl{width:40%}.da .da-bub{max-width:38%}
+.da-owl.wave .o-beaklo{transform:translateY(calc(var(--m,0)*9px))}.da-owl.wave .o-head{animation:oTalk .6s ease-in-out infinite alternate}
