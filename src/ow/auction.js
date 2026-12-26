@@ -87,6 +87,7 @@ const OWAuction=(()=>{
         h('div',{class:'da-home'},hero,
           unfinished?h('button',{class:'da-resume',onclick:()=>gate(()=>draw())},h('img',{src:unfinished,alt:''}),h('div',null,h('b',null,'You have an unfinished drawing'),h('small',null,'Tap to carry on drawing'))):null,
           ...un,
+          (!Auth.user||Auth.guest)?h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>authSheet('signin')},'Log in'),h('button',{class:'da-btn gold',onclick:()=>authSheet('signup','Sign up to keep your wall and coins on every device')},'Sign up')):h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>go('#/me')},'My profile')),
           h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','A brand new one every time',()=>gate(()=>auto())),tile('mint','\u{1F989}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
           L.some(x=>x.path)?h('div',{class:'da-sec'},h('b',null,'Going on right now'),strip):null,
           h('div',{class:'da-list'},
