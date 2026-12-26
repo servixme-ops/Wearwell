@@ -71,12 +71,15 @@ const OWAuction=(()=>{
     const E_=(t,a)=>h(t,a);
     /* ---- home ---- */
     async function home(){cur='home';stop();let L=[];try{L=await rpc('da_halls_list');}catch(e){}if(!alive)return;
+      let top=null;try{const g=await rpc('da_gallery',{p_sort:'top',p_limit:1,p_off:0});top=g&&g[0];}catch(e){}if(!alive)return;
+      let artEl,priceT;if(top){artEl=h('img',{src:pub(top.path),alt:top.title});priceT=fmt(top.paid)+' coins';}else{const gc=OWDoodleGen.make().canvas;gc.style.cssText='display:block;width:100%';artEl=gc;priceT='From 100M coins';}
+      const hero=h('div',{class:'da-hero2'},h('div',{class:'da-ht'},h('small',null,'Put a price on your art'),h('h1',null,'Doodle',h('br'),'Auction')),h('div',{class:'da-hf'},h('div',{class:'da-hi'},artEl),h('span',{class:'da-hp'},priceT)));
       const unfinished=OWDoodle.draft.get();
       const un=(me.unseen||[]).map(a=>h('div',{class:'da-note'},h('b',null,'Sold! \u201c'+a.title+'\u201d went for '+fmt(a.paid)+' coins'),h('div',{class:'da-row'},h('button',{class:'da-btn gold small',onclick:()=>shareCard({...a,artist:me.nick},'sold')},'Share on X'),h('button',{class:'da-btn small',onclick:async function(){try{await rpc('da_seen',{p_art:a.id});}catch(e){}this.closest('.da-note').remove();}},'Dismiss'))));
       const tile=(cls,ic,t,sub,fn)=>h('button',{class:'da-tile '+cls,onclick:fn},h('span',{class:'da-ic'},ic),h('b',null,t),h('small',null,sub));
       const strip=h('div',{class:'da-strip'},...L.filter(x=>x.path).map(x=>h('button',{class:'da-sl',onclick:()=>go('#/auction/hall/'+x.id)},h('img',{src:pub(x.path),alt:x.title||''}),h('b',null,fmt(x.price)),h('small',null,x.crowd+' here'))));
       root.replaceChildren(bar('#/auction'),
-        h('div',{class:'da-home'},h('div',{class:'da-wm'},h('small',null,'The art auction anyone can play'),h('h1',null,h('span',null,'Doodle'),' Auction'),h('p',null,'Put a price on your art.'),h('div',{class:'da-chips'},h('span',null,'Start with 300B coins'),h('span',null,'No sign-up'))),
+        h('div',{class:'da-home'},hero,
           unfinished?h('button',{class:'da-resume',onclick:()=>gate(()=>draw())},h('img',{src:unfinished,alt:''}),h('div',null,h('b',null,'You have an unfinished drawing'),h('small',null,'Tap to carry on drawing'))):null,
           ...un,
           h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','A brand new one every time',()=>gate(()=>auto())),tile('mint','\u{1F989}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
