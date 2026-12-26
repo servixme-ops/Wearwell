@@ -81,7 +81,9 @@ const OWAuction=(()=>{
     /* ---- home ---- */
     async function home(){cur='home';stop();let L=[];try{L=await rpc('da_halls_list');}catch(e){}if(!alive)return;
       let top=null;try{const g=await rpc('da_gallery',{p_sort:'top',p_limit:1,p_off:0});top=g&&g[0];}catch(e){}if(!alive)return;
-      let artEl,priceT;if(top){artEl=h('img',{src:pub(top.path),alt:top.title});priceT=fmt(top.paid)+' coins';}else{const gc=OWDoodleGen.make().canvas;gc.style.cssText='display:block;width:100%';artEl=gc;priceT='From 100M coins';}
+      /* the homepage frame shows a featured picture (add new ones to FEATURED); the tag shows the top sale */
+      const FEATURED=['assets/featured/01.jpg'];
+      const artEl=h('img',{src:FEATURED[Math.floor(Math.random()*FEATURED.length)],alt:'Featured doodle'});const priceT=top?'Top sale '+fmt(top.paid)+' coins':'From 100M coins';
       const hero=h('div',{class:'da-hero2'},h('div',{class:'da-ht'},h('small',null,'Put a price on your art'),h('h1',null,'Doodle',h('br'),'Auction')),h('div',{class:'da-hf'},h('div',{class:'da-hi'},artEl),h('span',{class:'da-hp'},priceT)));
       const unfinished=OWDoodle.draft.get();
       const un=(me.unseen||[]).map(a=>h('div',{class:'da-note'},h('b',null,'Sold! \u201c'+a.title+'\u201d went for '+fmt(a.paid)+' coins'),h('div',{class:'da-row'},h('button',{class:'da-btn gold small',onclick:()=>shareCard({...a,artist:me.nick},'sold')},'Share on X'),h('button',{class:'da-btn small',onclick:async function(){try{await rpc('da_seen',{p_art:a.id});}catch(e){}this.closest('.da-note').remove();}},'Dismiss'))));
@@ -92,14 +94,14 @@ const OWAuction=(()=>{
           unfinished?h('button',{class:'da-resume',onclick:()=>gate(()=>draw())},h('img',{src:unfinished,alt:''}),h('div',null,h('b',null,'You have an unfinished drawing'),h('small',null,'Tap to carry on drawing'))):null,
           ...un,
           (!Auth.user||Auth.guest)?h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>authSheet('signin')},'Log in'),h('button',{class:'da-btn gold',onclick:()=>authSheet('signup','Sign up to keep your wall and coins on every device')},'Sign up')):h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>go('#/me')},'My profile')),
-          h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','A brand new one every time',()=>gate(()=>auto())),tile('mint','\u{1F989}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
+          h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','A brand new one every time',()=>gate(()=>auto())),tile('mint','\u{1F98A}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
           L.some(x=>x.path)?h('div',{class:'da-sec'},h('b',null,'Going on right now'),strip):null,
           h('div',{class:'da-list'},
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/rich')},h('b',null,'Expensive walls'),h('small',null,'Collectors with the priciest art')),
             h('button',{class:'da-lrow',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){toast(friendlyError(e),'err');}}},h('b',null,'My wall'),h('small',null,'Everything you have won or kept')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/gallery')},h('b',null,'Sold doodles'),h('small',null,'Highest price and newest')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/mine')},h('b',null,'My doodles and queue'),h('small',null,'Your place in line'))),
-          h('ol',{class:'da-how'},h('li',null,'Draw a doodle, or let the app make one.'),h('li',null,'Doodles go up in the order they arrive. Nobody skips the line.'),h('li',null,'The owl auctions it. The top bidder wins and it hangs on their wall.')),
+          h('ol',{class:'da-how'},h('li',null,'Draw a doodle, or let the app make one.'),h('li',null,'Doodles go up in the order they arrive. Nobody skips the line.'),h('li',null,'The fox auctions it. The top bidder wins and it hangs on their wall.')),
           h('p',{class:'da-fine'},'The hall takes 10% of each sale. When art is resold, the artist gets 5%. Coins only exist in this game and cannot be exchanged for money. Some bidders are friendly house guests, so doodles can sell even when it is quiet.'),
           h('p',{class:'da-fine'},h('a',{href:'privacy.html'},'Privacy'),' \u00b7 ',h('a',{href:'terms.html'},'Terms'),' \u00b7 ',h('a',{href:'mailto:hello@openwalls.app'},'Contact'))));
       calmOn();}

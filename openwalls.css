@@ -2321,7 +2321,7 @@ html:not([data-theme=dark]) .da.hallmode .da-btn{background:#6a1a30;color:#fff}
 .da .da-stage{height:340px;border-bottom:0;background:#3a0a18}
 .da .da-stage:before,.da .da-stage:after{display:none}
 .da-wall{position:absolute;inset:0;background:radial-gradient(ellipse at 66% 42%,#b07240 0,#7e4726 36%,#4c1a1e 78%,#3a0a18 100%)}
-.da-cur{position:absolute;top:0;bottom:26px;width:14%;z-index:6;background:repeating-linear-gradient(90deg,#8f1c34 0 8px,#a82742 8px 16px,#6a1226 16px 24px);box-shadow:0 0 14px #0009}.da-cur.l{left:0;border-radius:0 0 46px 0}.da-cur.r{right:0;border-radius:0 0 0 46px}
+.da-cur{position:absolute;top:0;bottom:26px;width:14%;z-index:6;background:repeating-linear-gradient(90deg,#14573c 0 8px,#1f7a54 8px 16px,#0e4130 16px 24px);box-shadow:0 0 14px #0009}.da-cur.l{left:0;border-radius:0 0 46px 0}.da-cur.r{right:0;border-radius:0 0 0 46px}
 .da-val{position:absolute;left:0;right:0;top:0;height:16px;background:#6a1226;border-bottom:4px solid #d9a62e;z-index:7}
 .da-floor{position:absolute;left:0;right:0;bottom:0;height:26px;background:repeating-linear-gradient(90deg,#8a5a2a 0 40px,#7a4a22 40px 80px);border-top:3px solid #5a3414;z-index:5}
 .da .da-owl{position:absolute;left:3%;bottom:6px;width:49%;z-index:4;top:auto}
