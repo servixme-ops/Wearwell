@@ -68,7 +68,11 @@ const OWAuction=(()=>{
       const m=/^auction\/(\w+)(?:\/(\d+))?/.exec(path||'');const pg=m?m[1]:'home';
       if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
     /* ---- the first-time name ---- */
-    function gate(fn){let ok=false;try{ok=localStorage.getItem('ow_da_named')==='1';}catch(e){}if(ok){fn();return;}
+    function gate(fn){let ok=false;try{ok=localStorage.getItem('ow_da_named')==='1';}catch(e){}
+      /* people with an account already have a username: that is their name here */
+      const un=Auth.user&&!Auth.guest&&Auth.profile&&Auth.profile.username&&!/^lukks_/.test(Auth.profile.username)?Auth.profile.username.slice(0,10):'';
+      if(un){(async()=>{if(me.nick!==un){try{me.nick=await rpc('da_set_nick',{p_nick:un});}catch(e){}}try{localStorage.setItem('ow_da_named','1');}catch(e){}fn();})();return;}
+      if(ok){fn();return;}
       const inp=E_('input',{class:'da-in',maxlength:'10',placeholder:'e.g. CatKing'}),d=h('div',{class:'da-sheet center'},h('div',{class:'da-modal'},h('h3',null,'First, pick a name! (up to 10 characters)'),h('p',null,'Everyone can see it, so please do not use your real name.'),inp,h('div',{class:'da-2'},
         h('button',{class:'da-btn light',onclick:()=>{done(false);}},'Keep \u201c'+me.nick+'\u201d'),h('button',{class:'da-btn gold',onclick:()=>{done(true);}},'Play with this name'))));
       const done=async use=>{if(use){const n=inp.value.trim();if(n.length<2){toast('Type a name with at least 2 letters','err');return;}try{me.nick=await rpc('da_set_nick',{p_nick:n.slice(0,10)});}catch(e){toast(friendlyError(e),'err');return;}}try{localStorage.setItem('ow_da_named','1');}catch(e){}d.remove();fn();};
