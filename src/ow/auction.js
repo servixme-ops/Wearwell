@@ -53,7 +53,7 @@ const OWAuction=(()=>{
     const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem('ow_da_snd',snOn()?'0':'1');}catch(e){}if(!snOn())DS.stop();else if(cur==='hall')DS.start();else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
       const nick=h('button',{class:'da-nick',onclick:async()=>{const n=prompt('Your auction name',me&&me.nick||'');if(n==null)return;try{const r=await rpc('da_set_nick',{p_nick:n});me.nick=r;nick.textContent=r;}catch(e){toast(friendlyError(e),'err');}}},me?me.nick:'\u2026');
       const co=h('b',{class:'da-co'},me?fmt(me.coins)+' coins':'');bar.co=co;
-      return h('div',{class:'da-bar'},h('button',{class:'da-back','aria-label':'Back',onclick:()=>{stop();go(back||'#/');}},'\u2039'),nick,h('span',{class:'da-sp'}),snd,co);};
+      return h('div',{class:'da-bar'},h('button',{class:'da-back','aria-label':'Back',onclick:()=>{stop();go(back||'#/');}},'\u2039'),nick,h('span',{class:'da-sp'}),window.OWLang?OWLang.btn():null,snd,co);};
     let cur='';
     const calmOn=()=>{const go1=()=>{removeEventListener('pointerdown',go1);if(alive&&cur==='home')DS.calm();};if(!snOn())return;DS.calm();addEventListener('pointerdown',go1);};
     async function boot(){

@@ -2270,3 +2270,5 @@ html:not([data-theme=dark]) .da-resume{background:#ffe27a}
 .da-hf{position:relative;flex:0 0 38%;transform:rotate(3deg);background:#e9c25c;padding:7px;box-shadow:0 0 0 2px #b8901a,0 8px 20px #0007}.da-hi{background:#fffdf6;aspect-ratio:4/5;overflow:hidden;display:flex}.da-hi img,.da-hi canvas{width:100%;height:100%;object-fit:cover}
 .da-hp{position:absolute;left:-14px;bottom:-14px;background:#eef2fb;color:#0e1424;font-weight:900;font-size:15px;padding:6px 12px;border-radius:6px;transform:rotate(-4deg);box-shadow:0 3px 8px #0006;white-space:nowrap}
 html:not([data-theme=dark]) .da-hero2{margin-top:0}
+.da-bar .dw-lang{background:#ffffff1f;color:inherit;border:0;border-radius:999px;padding:7px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+html:not([data-theme=dark]) .da-bar .dw-lang{background:#e8ecf6;color:#0e1424}
