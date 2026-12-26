@@ -116,9 +116,28 @@ const OWAuction=(()=>{
     async function draw(base){cur='draw';let use=base||null;if(!use&&OWDoodle.draft.get()){if(await asked())use=OWDoodle.draft.get();}
       OWDoodle.open({base:use,onDone:c=>finished(c,''),onClose:()=>{if(alive)home();}});}
     /* ---- auto doodle: a new picture every time ---- */
-    function auto(){cur='auto';stop();let cur_=null;const prev=h('div',{class:'da-prev'}),nm=h('h2',{class:'da-h'},'\u00a0');
-      const next=()=>{cur_=OWDoodleGen.make();prev.replaceChildren(cur_.canvas);cur_.canvas.style.cssText='display:block;width:100%';nm.textContent=cur_.title;};
-      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is new. Nobody else gets the same one.'),prev,nm,h('button',{class:'da-big gold',onclick:()=>finished(cur_.canvas,cur_.title,cur_.key)},'Use this one'),h('button',{class:'da-big light',onclick:next},'Make another'),h('button',{class:'da-btn block',onclick:()=>draw(cur_.canvas.toDataURL('image/jpeg',.9))},'Draw on it')));next();}
+    function auto(){cur='auto';stop();let cur_=null,busyA=false,tok=0;const prev=h('div',{class:'da-prev'}),nm=h('h2',{class:'da-h'},'\u00a0');
+      const use=h('button',{class:'da-big gold'},'Use this one'),more=h('button',{class:'da-big light'},'Make another'),over=h('button',{class:'da-btn block'},'Draw on it');
+      /* a brand new idea every time, painted by the image model through our own server; a quick local doodle if that is unavailable */
+      const fromServer=async()=>{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
+        const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),110000);
+        try{const r=await fetch(sb.supabaseUrl+'/functions/v1/auto-art',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:'{}',signal:ctl.signal});
+          if(!r.ok)throw new Error('status '+r.status);const blob=await r.blob();if(blob.size<2000)throw new Error('empty');
+          const title=decodeURIComponent(r.headers.get('X-Title')||'New doodle'),cid=r.headers.get('X-Concept')||String(Date.now());
+          const url=URL.createObjectURL(blob),img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
+          const S=Math.min(1024,img.naturalWidth||1024),c=document.createElement('canvas');c.width=c.height=S;c.getContext('2d').drawImage(img,0,0,S,S);URL.revokeObjectURL(url);
+          return{canvas:c,title:title.slice(0,40),key:'ai-'+cid+'-'+Math.random().toString(36).slice(2,8)};}finally{clearTimeout(to);}};
+      const show=d=>{cur_=d;d.canvas.style.cssText='display:block;width:100%';prev.replaceChildren(d.canvas);nm.textContent=d.title;};
+      const next=async()=>{if(busyA)return;busyA=true;const my=++tok;[use,more,over].forEach(b=>b.disabled=true);
+        prev.replaceChildren(h('div',{class:'da-dream'},h('div',{class:'da-spin'}),h('b',null,'Dreaming up something new\u2026'),h('small',null,'This can take about 20 seconds.')));nm.textContent='\u00a0';
+        let d=null;try{d=await fromServer();}catch(e){d=null;}
+        if(my!==tok||cur!=='auto')return;
+        if(!d){d=OWDoodleGen.make();toast('Made a quick doodle instead.');}
+        show(d);busyA=false;[use,more,over].forEach(b=>b.disabled=false);};
+      /* "Draw on it" needs the portrait drawing canvas: place the square picture on it without stretching */
+      const onCanvas=c=>{if(c.width===640&&c.height===800)return c.toDataURL('image/jpeg',.9);const o=document.createElement('canvas');o.width=640;o.height=800;const g=o.getContext('2d');g.fillStyle='#fffdf6';g.fillRect(0,0,640,800);const k=Math.min(640/c.width,800/c.height),w=c.width*k,hh=c.height*k;g.drawImage(c,(640-w)/2,(800-hh)/2,w,hh);return o.toDataURL('image/jpeg',.9);};
+      use.onclick=()=>cur_&&finished(cur_.canvas,cur_.title,cur_.key);more.onclick=next;over.onclick=()=>cur_&&draw(onCanvas(cur_.canvas));
+      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is a brand new idea. Nobody else gets the same one.'),prev,nm,use,more,over));next();}
     /* ---- after drawing ---- */
     function finished(canvas,title,gen){const url=canvas.toDataURL('image/jpeg',.9);let busy=false;
       const upload=async()=>{const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));return uploadFile('room-images',blob,'jpg','image/jpeg');};
