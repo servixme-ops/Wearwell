@@ -61,7 +61,7 @@ const OWHall=(()=>{
     cancel(){this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     fetchRemote(text,style){const key=style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
-      const p=(async()=>{if(this.remoteOK===false||!window.sb||!sb.functions||!A.ctx)return null;
+      const p=(async()=>{if(this.remoteOK===false||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const r=await sb.functions.invoke('owl-voice',{body:{text,style}});
           if(r.error||!r.data){const st=r.error&&r.error.context&&r.error.context.status;if(st===501||st===401||st===403)this.remoteOK=false;else if(++this.fails>=3)this.remoteOK=false;return null;}
           const ab=r.data instanceof Blob?await r.data.arrayBuffer():r.data instanceof ArrayBuffer?r.data:null;if(!ab)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
