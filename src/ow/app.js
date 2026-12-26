@@ -560,11 +560,11 @@ async function editorView(cslug){
 }
 
 /* ---------- VISITOR VIEW ---------- */
-async function visitView(hs0,cslug){
+async function visitView(hs0,cslug,pre){
   const pp=hs0.split('/'),username=pp[0],code=(pp[1]||'').toLowerCase();
   const home=()=>go(Auth.user&&!Auth.guest?'#/me':'#/');
   const v=setView(true);const host=h('div',{class:'room'});v.append(host,h('div',{class:'rtop'},h('button',{class:'rbtn','aria-label':'Back',onclick:()=>{if(history.length>1&&App.hadRoute)history.back();else home();}},icon('back'))));host.append(spinner('Opening wall…'));
-  let d;try{d=await Store.byUsername(username,code);}catch(e){host.replaceChildren(empty('Could not open this wall',friendlyError(e),h('button',{class:'btn',onclick:home},'Back')));return;}
+  let d;try{d=pre?await pre():await Store.byUsername(username,code);}catch(e){host.replaceChildren(empty('Could not open this wall',friendlyError(e),h('button',{class:'btn',onclick:home},'Back')));return;}
   if(!d||!d.room){host.replaceChildren(empty('Wall not found','This wall does not exist or has not been set up yet.',h('button',{class:'btn',onclick:home},'Back')));return;}
   const o=d.owner;
   host.replaceChildren();document.title='@'+o.username+' · OpenWalls';
@@ -660,6 +660,7 @@ function route(){
   try{if(Auth.user&&!Auth.guest)localStorage.setItem('ow_member','1');}catch(e){}
   /* painting solo needs no account: only hanging a painting on a wall does */
   if(hs.startsWith('space/')&&Auth.user)return Spaces.room(hs.slice(6));
+  if(/^wallof\//.test(hs)){const rid=hs.slice(7);return visitView('',null,async()=>{const r=await sb.rpc('da_wall',{p_room:rid});if(r.error)throw r.error;if(r.data&&r.data.is_me){go('#/edit');return new Promise(()=>{});}return r.data;});}
   if(hs.startsWith('@'))return visitView(hs.slice(1).toLowerCase());/* anyone with the link can look at a wall, signed in or not */
   if(hs===''){App.route='play';return OWAuction.view('auction');}
   if(!Auth.user||Auth.guest){history.replaceState(null,'','#/');App.route='play';return OWAuction.view('auction');}
