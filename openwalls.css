@@ -2230,3 +2230,38 @@ html[data-theme=dark] .gm-time{background:rgba(255,255,255,.12)}
 .dd-lr{display:flex;gap:8px;margin-bottom:8px}.dd-ln{flex:1;display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #0e1424;border-radius:10px;padding:6px;text-align:left;font-size:17px;color:#0e1424}.dd-ln.on{background:#ffd23f}.dd-ln canvas{width:42px;height:52px;border:1px solid #0003;background:#fff}.dd-lv{width:96px;background:#fff;border:2px solid #0e1424;border-radius:10px;font-weight:800;color:#0e1424}
 .da-big.light{background:#eef2fb;color:#0e1424;box-shadow:0 5px 0 #aab4cc}
 .dd-row2 input[type=range]{flex:1 1 90px;min-width:90px;width:90px}
+/* Doodle Auction scrolls, and follows the light or dark theme */
+#view.full.da-view{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.da-snd{font-size:19px;line-height:1;padding:7px 11px}
+html:not([data-theme=dark]) .da-view{background:#f4f6fb}
+html:not([data-theme=dark]) .da{background:#f4f6fb;color:#0e1424}
+html:not([data-theme=dark]) .da-bar{background:#fff;border-bottom:1px solid #e1e6f2}
+html:not([data-theme=dark]) .da-back,html:not([data-theme=dark]) .da-nick{color:#0e1424}
+html:not([data-theme=dark]) .da-snd{background:#e8ecf6;color:#0e1424}
+html:not([data-theme=dark]) .da-co{color:#b8860b}
+html:not([data-theme=dark]) .da-wm h1,html:not([data-theme=dark]) .da-wm p{color:#0e1424}
+html:not([data-theme=dark]) .da-wm small{color:#0f9d75}
+html:not([data-theme=dark]) .da-chips span,html:not([data-theme=dark]) .da-lrow,html:not([data-theme=dark]) .da-sl,html:not([data-theme=dark]) .da-rw,html:not([data-theme=dark]) .da-q,html:not([data-theme=dark]) .da-gc,html:not([data-theme=dark]) .da-lv{background:#fff;border:1px solid #e1e6f2;color:#0e1424}
+html:not([data-theme=dark]) .da-lrow small,html:not([data-theme=dark]) .da-sl small,html:not([data-theme=dark]) .da-rm small,html:not([data-theme=dark]) .da-gc small,html:not([data-theme=dark]) .da-lc small,html:not([data-theme=dark]) .da-fine,html:not([data-theme=dark]) .da-how,html:not([data-theme=dark]) .da-lv span,html:not([data-theme=dark]) .da-lv small{color:#5b6783}
+html:not([data-theme=dark]) .da-fine a{color:#2f5bd0}
+html:not([data-theme=dark]) .da-sec b,html:not([data-theme=dark]) .da-lc,html:not([data-theme=dark]) .da-q,html:not([data-theme=dark]) .da-pad,html:not([data-theme=dark]) .da-info,html:not([data-theme=dark]) .da-info span{color:#0e1424}
+html:not([data-theme=dark]) .da-h{color:#c98a00}
+html:not([data-theme=dark]) .da-sl b,html:not([data-theme=dark]) .da-lc em,html:not([data-theme=dark]) .da-gc em,html:not([data-theme=dark]) .da-rw em{color:#b8860b}
+html:not([data-theme=dark]) .da-lb2,html:not([data-theme=dark]) .da-prog{background:#dde3f1}
+html:not([data-theme=dark]) .da-lf{border:1px solid #e1e6f2}
+html:not([data-theme=dark]) .da-pbox{background:#fff;border:1px solid #e1e6f2}
+html:not([data-theme=dark]) .da-btn{background:#e8ecf6;color:#0e1424}
+html:not([data-theme=dark]) .da-btn.gold,html:not([data-theme=dark]) .da-btn.on{background:#ffd23f}
+html:not([data-theme=dark]) .da-hint,html:not([data-theme=dark]) .da-hl small{color:#5b6783}
+html:not([data-theme=dark]) .da-in{border:1px solid #cfd6e8}
+html:not([data-theme=dark]) .da-ck small,html:not([data-theme=dark]) .da-lb{color:#3b4660}
+html:not([data-theme=dark]) .da-big.light{background:#fff;border:1px solid #cfd6e8;box-shadow:0 4px 0 #cfd6e8}
+html:not([data-theme=dark]) .da-jump,html:not([data-theme=dark]) .da-pick{background:#fff;border:1px solid #cfd6e8}
+html:not([data-theme=dark]) .da-bid:disabled{background:#c9d0e2;color:#6b7690;box-shadow:0 5px 0 #aab4cc}
+html:not([data-theme=dark]) .da-sheet{background:#f4f6fbf2;color:#0e1424}html:not([data-theme=dark]) .da-sh{background:#fff;color:#0e1424}html:not([data-theme=dark]) .da-sh button{color:#0e1424}
+html:not([data-theme=dark]) .da-sheet.center{background:#0e142480}
+html:not([data-theme=dark]) .dd-ov,html:not([data-theme=dark]) .dd-panel{background:#f4f6fb}
+html:not([data-theme=dark]) .dd-b,html:not([data-theme=dark]) .dd-t,html:not([data-theme=dark]) .dd-sz{background:#fff;border:1px solid #cfd6e8}
+html:not([data-theme=dark]) .dd-b.on,html:not([data-theme=dark]) .dd-t.on,html:not([data-theme=dark]) .dd-sz.on{background:#ffd23f}
+html:not([data-theme=dark]) .dd-cur{border-color:#0e1424}
+html:not([data-theme=dark]) .da-resume{background:#ffe27a}
