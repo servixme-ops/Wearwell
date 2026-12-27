@@ -229,7 +229,7 @@ const OWAuction=(()=>{
       const pick_=a=>a[Math.floor(Math.random()*a.length)];
       const SCR=()=>OWHall.script();
       const ack=first=>{const S=SCR(),p=st.price,n=st.next;if(first)return[[S.first(S.w(p)),S.first(fmt(p))],'open'];
-        const hot=st.bids>=4,T=hot?S.hot:S.norm,i=Math.floor(Math.random()*T.length);return[[T[i](S.w,p,n),T[i](fmt,p,n)],hot?'hot':'bid'];};
+        const hot=st.bids>=4,T=hot?S.hot:S.norm,i=st.bids%T.length;return[[T[i](S.w,p,n),T[i](fmt,p,n)],hot?'hot':'bid'];};
       const pq=[];let pqBusy=false;
       const shortAck=()=>{const S=SCR(),p=st.price,n=st.next,T=S.norm;let b=T[0],bl=1e9;T.forEach(f=>{const l=f(S.w,p,n).length;if(l<bl){bl=l;b=f;}});return[[b(S.w,p,n),b(fmt,p,n)],'bid'];};
       const pump=()=>{if(pqBusy||!L)return;const it=pq.shift();if(!it)return;pqBusy=true;let fin=false;const done=()=>{if(fin)return;fin=true;pqBusy=false;pump();};
