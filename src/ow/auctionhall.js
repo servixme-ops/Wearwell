@@ -9,6 +9,47 @@ const OWHall=(()=>{
   const b100=n=>n<20?S1[n]:S10[Math.floor(n/10)]+(n%10?'-'+S1[n%10]:'');
   const b1000=n=>n>=100?S1[Math.floor(n/100)]+' hundred'+(n%100?' and '+b100(n%100):''):b100(n);
   function words(n){n=Math.round(+n||0);if(n<=0)return 'nothing';const out=[];for(const[v,nm]of[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']]){if(n>=v){const q=Math.floor(n/v);out.push(b1000(q)+' '+nm);n-=q*v;}}if(n>0)out.push(b1000(n));return out.join(' ');}
+
+  /* ---- the auctioneer's script, in English, Japanese (loud and energetic) and French ---- */
+  const jaW=n=>{n=Math.round(+n||0);const o=[];for(const[v,u]of[[1e12,'\u5146'],[1e8,'\u5104'],[1e4,'\u4e07']]){if(n>=v){const q=Math.floor(n/v);o.push(q+u);n-=q*v;}}if(n>0||!o.length)o.push(String(n));return o.join('');};
+  const FO=['z\u00e9ro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'],FT=['','','vingt','trente','quarante','cinquante','soixante'];
+  const fr100=n=>{if(n<20)return FO[n];if(n<70){const t=Math.floor(n/10),u=n%10;return FT[t]+(u===1?' et un':u?'-'+FO[u]:'');}if(n<80){return 'soixante'+(n===71?' et onze':'-'+FO[n-60]);}return 'quatre-vingt'+(n===80?'s':'-'+FO[n-80]);};
+  const fr1000=(n,last)=>{const h=Math.floor(n/100),r=n%100;let t='';if(h===1)t='cent';else if(h>1)t=FO[h]+' cent'+(r===0&&last?'s':'');if(r)t+=(t?' ':'')+fr100(r);return t;};
+  const frW=n=>{n=Math.round(+n||0);if(n<=0)return 'z\u00e9ro';const o=[];for(const[v,nm]of[[1e12,'billion'],[1e9,'milliard'],[1e6,'million'],[1e3,'mille']]){if(n>=v){const q=Math.floor(n/v);if(nm==='mille')o.push(q===1?'mille':fr1000(q,false)+' mille');else o.push(fr1000(q,true)+' '+nm+(q>1?'s':''));n-=q*v;}}if(n>0)o.push(fr1000(n,true));return o.join(' ');};
+  const SC={
+    en:{w:words,welcome:['Ladies and gentlemen, welcome. We are delighted to have you with us today.','Ladies and gentlemen, welcome.'],moveOn:'Let us move on to our next lot.',
+      line2:['Our next lot is now ready for your consideration. And here we have a rather remarkable piece.','A rather remarkable piece\u2026'],begin:['Let us begin the bidding. Who will start us off?','Let us begin the bidding!'],
+      nobid:['I have yet to see an opening offer. Surely someone would like to start us off?','Surely someone would like to start us off?'],last:'Last chance, ladies and gentlemen!',twice:['Going twice.','Going twice\u2026'],
+      once:(w,f)=>[w+'! Going once.',f+'! Going once\u2026'],sold:'SOLD!',soldB:(no,f)=>'SOLD! No. '+no+', '+f+'!',
+      who:(no,me,pk)=>'paddle number '+no+(me?', and that is you':', '+pk([ 'the gentleman in the front row','the lady in the middle row','the distinguished bidder at the back'])),detail:(who,w)=>'To '+who+', for '+w+' coins!',
+      unsold:['No bids at this time. We shall move on to our next lot. Thank you, ladies and gentlemen.','No bids at this time. We shall move on to our next lot.'],
+      first:(w)=>'We have an opening bid of '+w+'. Thank you!',
+      norm:[(w,p,n)=>w(p)+'. Do I hear '+w(n)+'?',(w,p)=>w(p)+'! Excellent!',(w,p)=>w(p)+'. Thank you!',(w,p,n)=>w(p)+'. Do we have '+w(n)+'?'],
+      hot:[(w,p,n)=>w(p)+'! Do we have '+w(n)+'?',(w,p)=>w(p)+'! Very good!',(w,p)=>'We are seeing some excellent interest in this piece. '+w(p)+'!',(w,p)=>w(p)+'. A splendid offer!']},
+    ja:{w:jaW,welcome:['\u307f\u306a\u3055\u3093\u3001\u3088\u3046\u3053\u305d\uff01\u4eca\u65e5\u3082\u6700\u9ad8\u306e\u4f5c\u54c1\u3092\u63c3\u3048\u3066\u304a\u5f85\u3061\u3057\u3066\u304a\u308a\u307e\u3057\u305f\uff01','\u307f\u306a\u3055\u3093\u3001\u3088\u3046\u3053\u305d\uff01'],
+      moveOn:'\u3055\u3042\u3001\u6b21\u306e\u30ed\u30c3\u30c8\u306b\u53c2\u308a\u307e\u3057\u3087\u3046\uff01',
+      line2:['\u6b21\u306e\u4f5c\u54c1\u306e\u3054\u7d39\u4ecb\u3067\u3059\uff01\u3053\u308c\u306f\u3068\u3093\u3067\u3082\u306a\u3044\u4e00\u54c1\u3067\u3059\u3088\uff01','\u3068\u3093\u3067\u3082\u306a\u3044\u4f5c\u54c1\u3067\u3059\uff01'],
+      begin:['\u305d\u308c\u3067\u306f\u5165\u672d\u3092\u59cb\u3081\u307e\u3059\uff01\u6700\u521d\u306b\u624b\u3092\u6319\u3052\u308b\u306e\u306f\u8ab0\u3060\uff01','\u5165\u672d\u30b9\u30bf\u30fc\u30c8\uff01'],
+      nobid:['\u307e\u3060\u6700\u521d\u306e\u5165\u672d\u304c\u3042\u308a\u307e\u305b\u3093\u3088\uff01\u3069\u306a\u305f\u304b\u3001\u304a\u9858\u3044\u3057\u307e\u3059\uff01','\u3069\u306a\u305f\u304b\u3001\u6700\u521d\u306e\u5165\u672d\u3092\uff01'],
+      last:'\u6700\u5f8c\u306e\u30c1\u30e3\u30f3\u30b9\u3067\u3059\u3088\u3001\u307f\u306a\u3055\u3093\uff01',twice:['\u4e8c\u56de\uff01','\u4e8c\u56de\uff01'],
+      once:(w,f)=>[w+'\u3001\u307e\u305a\u4e00\u56de\uff01',f+'\u3001\u4e00\u56de\uff01'],sold:'\u843d\u672d\uff01',soldB:(no,f)=>'\u843d\u672d\uff01 '+no+'\u756a\u3001'+f+'\uff01',
+      who:(no,me)=>'\u30d1\u30c9\u30eb'+no+'\u756a\u306e'+(me?'\u3042\u306a\u305f':'\u304a\u5ba2\u69d8'),detail:(who,w)=>who+'\u3001'+w+'\u30b3\u30a4\u30f3\u3067\u843d\u672d\u3067\u3059\uff01\u304a\u3081\u3067\u3068\u3046\u3054\u3056\u3044\u307e\u3059\uff01',
+      unsold:['\u5165\u672d\u306f\u3042\u308a\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u6b21\u306e\u30ed\u30c3\u30c8\u306b\u53c2\u308a\u307e\u3057\u3087\u3046\u3002\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f\uff01','\u5165\u672d\u306f\u3042\u308a\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u6b21\u306e\u30ed\u30c3\u30c8\u3078\uff01'],
+      first:(w)=>w+'\u3001\u3044\u305f\u3060\u304d\u307e\u3057\u305f\uff01\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059\uff01',
+      norm:[(w,p,n)=>w(p)+'\uff01\u6b21\u306f'+w(n)+'\u3001\u3044\u304b\u304c\u3067\u3059\u304b\uff01',(w,p)=>w(p)+'\uff01\u3044\u3044\u306d\u3001\u3044\u3044\u306d\uff01',(w,p)=>w(p)+'\u3001\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059\uff01',(w,p)=>w(p)+'\uff01\u7d20\u6674\u3089\u3057\u3044\u5165\u672d\u3067\u3059\uff01'],
+      hot:[(w,p,n)=>w(p)+'\uff01\u3055\u3042'+w(n)+'\u306f\u3044\u307e\u305b\u3093\u304b\uff01',(w,p)=>w(p)+'\uff01\u3059\u3054\u3044\u3001\u3059\u3054\u3044\uff01',(w,p)=>w(p)+'\uff01\u3053\u308c\u306f\u767d\u71b1\u3057\u3066\u304d\u307e\u3057\u305f\uff01',(w,p)=>w(p)+'\uff01\u3068\u3093\u3067\u3082\u306a\u3044\u5165\u672d\u3067\u3059\uff01']},
+    fr:{w:frW,welcome:['Mesdames et messieurs, bienvenue ! Nous sommes ravis de vous accueillir aujourd\u2019hui.','Mesdames et messieurs, bienvenue !'],moveOn:'Passons au lot suivant.',
+      line2:['Le lot suivant est pr\u00eat. Et voici une pi\u00e8ce tout \u00e0 fait remarquable.','Une pi\u00e8ce remarquable\u2026'],begin:['Commen\u00e7ons les ench\u00e8res. Qui nous lance ?','Commen\u00e7ons les ench\u00e8res !'],
+      nobid:['Je n\u2019ai pas encore d\u2019offre. Quelqu\u2019un voudrait-il lancer les ench\u00e8res ?','Quelqu\u2019un pour lancer les ench\u00e8res ?'],last:'Derni\u00e8re chance, mesdames et messieurs !',twice:['Deux fois.','Deux fois\u2026'],
+      once:(w,f)=>[w+' ! Une fois.',f+' ! Une fois\u2026'],sold:'Adjug\u00e9 !',soldB:(no,f)=>'Adjug\u00e9 ! N\u00b0 '+no+', '+f+' !',
+      who:(no,me)=>'paddle num\u00e9ro '+no+(me?', et c\u2019est vous':''),detail:(who,w)=>'Au '+who+', pour '+w+' pi\u00e8ces !',
+      unsold:['Aucune ench\u00e8re pour ce lot. Passons au lot suivant. Merci, mesdames et messieurs.','Aucune ench\u00e8re. Lot suivant.'],
+      first:(w)=>'Nous avons une premi\u00e8re ench\u00e8re de '+w+'. Merci !',
+      norm:[(w,p,n)=>w(p)+'. Entendons-nous une offre de '+w(n)+' ?',(w,p)=>w(p)+' ! Excellent !',(w,p)=>w(p)+'. Merci !',(w,p,n)=>w(p)+'. Avons-nous une offre de '+w(n)+' ?'],
+      hot:[(w,p,n)=>w(p)+' ! Avons-nous une offre de '+w(n)+' ?',(w,p)=>w(p)+' ! Tr\u00e8s bien, merci !',(w,p)=>'Nous voyons un int\u00e9r\u00eat formidable pour cette pi\u00e8ce. '+w(p)+' !',(w,p)=>w(p)+'. Une offre splendide !']}};
+  const LSv=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+  const vlang=()=>{const v=LSv('ow_da_vlang');if(v==='en'||v==='ja'||v==='fr')return v;let c='en';try{c=OWLang.get();}catch(e){}return c==='ja'||c==='fr'?c:'en';};
+  const script=()=>SC[vlang()];
   /* ---- the audio engine: real recordings, four volume groups, automatic mixing ---- */
   const DIR='assets/audio/auction/',FILES={amb:'crowd-ambience.mp3',clap:'crowd-applause.mp3',gavel:'gavel-hit.mp3',reveal:'artwork-reveal.mp3',paddle:'paddle-raise.mp3',sus:'suspense.mp3'};
   const A={ctx:null,bus:{},buf:{},ready:null,tension:0,ambOn:false,active:{},mus:null,
@@ -60,10 +101,10 @@ const OWHall=(()=>{
     halt(){try{this.src&&this.src.stop();}catch(e){}this.src=null;try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}},
     cancel(){this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
-    fetchRemote(text,style){const key=style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
+    fetchRemote(text,style){const lang=vlang(),key=lang+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
       const p=(async()=>{if(this.remoteOK===false||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
-          const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style})});
+          const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang})});
           if(!rs.ok){if(rs.status===501||rs.status===401||rs.status===403)this.remoteOK=false;else if(++this.fails>=3)this.remoteOK=false;return null;}
           const ab=await rs.arrayBuffer();if(!ab||ab.byteLength<500)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
         catch(e){if(++this.fails>=3)this.remoteOK=false;return null;}})();
@@ -149,6 +190,6 @@ const OWHall=(()=>{
       stop(){cancelAnimationFrame(raf);}};
     return api;}
   function shade(hex,k){const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);if(!m)return hex;return'#'+[1,2,3].map(i=>Math.round(parseInt(m[i],16)*k).toString(16).padStart(2,'0')).join('');}
-  return{A,V,mix,words,owl,crowd,on,animal};
+  return{A,V,mix,words,owl,crowd,on,animal,script,vlang};
 })();
 window.OWHall=OWHall;
