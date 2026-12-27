@@ -13,15 +13,13 @@ const OWAuction=(()=>{
       const t1=setInterval(()=>{try{g.gain.setTargetAtTime(.025+Math.random()*.045,c.currentTime,.4);bp.frequency.setTargetAtTime(450+Math.random()*500,c.currentTime,.5);}catch(e){}},700);
       const t2=setInterval(()=>{if(!snOn())return;try{const o=c.createOscillator(),f=c.createBiquadFilter(),gg=c.createGain(),t=c.currentTime;o.type='sawtooth';o.frequency.value=120+Math.random()*110;f.type='lowpass';f.frequency.value=600+Math.random()*400;o.connect(f);f.connect(gg);gg.connect(c.destination);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.018,t+.12);gg.gain.linearRampToValueAtTime(0,t+.5);o.start(t);o.stop(t+.55);}catch(e){}},1400);
       this.murmur={stop(){clearInterval(t1);clearInterval(t2);try{n.stop();}catch(e){}}};},
-    stop(){if(this.murmur){this.murmur.stop();this.murmur=null;}try{speechSynthesis.cancel();}catch(e){}},
+    stop(){try{this.calmStop();}catch(e){}if(this.murmur){this.murmur.stop();this.murmur=null;}try{speechSynthesis.cancel();}catch(e){}},
     clap(k){const S_=S(),c=this.ctx();if(!c)return;const t0=c.currentTime,dur=.5+k/40;for(let i=0;i<k;i++){const t=t0+Math.random()*dur,n=S_.noise(c,.035),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.frequency.value=1500+Math.random()*2200;f.Q.value=.8;n.connect(f);f.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);n.start(t);n.stop(t+.06);}},
     glitter(){const S_=S();if(!this.ctx())return;try{S_.gold();[2637,3136,3520,4186,3136,4699].forEach((f,i)=>S_.beep(f,.18,'sine',.1,0,.25+i*.09));}catch(e){}},
     gavel(){const S_=S();if(!this.ctx())return;try{S_.beep(150,.09,'square',.25,70,0);S_.beep(150,.09,'square',.25,70,.2);}catch(e){}},
     calmT:null,
-    calm(){if(this.calmT||!snOn())return;const S_=S(),c=this.ctx();if(!c)return;const CH=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,392]];let bar=0;
-      const play=()=>{if(!snOn()){return;}const ch=CH[bar++%4];try{ch.forEach((f,i)=>S_.beep(f/2,4.3,'sine',.035,0,i*.05));for(let k=0;k<8;k++){const f=ch[(k*3+Math.floor(k/4))%4]*(k%4===3?2:1);S_.beep(f,1.1,'triangle',.045,0,k*.5);}}catch(e){}};
-      play();this.calmT=setInterval(play,4000);},
-    calmStop(){if(this.calmT){clearInterval(this.calmT);this.calmT=null;}},
+    calm(){if(this.calmT||!snOn())return;try{if(!this.theme){this.theme=new Audio('assets/audio/home-theme.mp3');this.theme.loop=true;this.theme.preload='auto';}this.theme.volume=.4;const p=this.theme.play();if(p&&p.catch)p.catch(()=>{});this.calmT=1;}catch(e){}},
+    calmStop(){if(this.calmT){this.calmT=null;try{this.theme&&this.theme.pause();}catch(e){}}},
     last:0,
     say(t){return;if(!snOn()||!window.speechSynthesis||Date.now()-this.last<1100)return;this.last=Date.now();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/\u201c|\u201d/g,'')),vs=speechSynthesis.getVoices(),v=vs.find(x=>/^en[-_](US|GB)/i.test(x.lang)&&/female|samantha|zira|google/i.test(x.name))||vs.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=1.85;u.rate=1.08;u.volume=.9;speechSynthesis.speak(u);}catch(e){}}
   };
@@ -47,7 +45,7 @@ const OWAuction=(()=>{
   /* ---------- the view ---------- */
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
-    let alive=true,timers=[],resumeHall=null;const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];try{wallR&&wallR.destroy();}catch(e){}wallR=null;DS.stop();DS.calmStop();try{OWHall.V.cancel();OWHall.V.hooks={};OWHall.A.stopAll();}catch(e){}root.classList.remove('hallmode');};
+    let alive=true,timers=[],resumeHall=null;const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];try{DS.calmStop();}catch(e){}try{wallR&&wallR.destroy();}catch(e){}wallR=null;DS.stop();DS.calmStop();try{OWHall.V.cancel();OWHall.V.hooks={};OWHall.A.stopAll();}catch(e){}root.classList.remove('hallmode');};
     const onVis=()=>{if(!alive)return;const c=(()=>{try{return S().c();}catch(e){return null;}})();
       if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}
       else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&resumeHall)resumeHall();if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
