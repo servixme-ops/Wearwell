@@ -105,7 +105,7 @@ const OWHall=(()=>{
     choose(uri){SV('ow_da_voice',uri||'');this.ready=false;this.load();},
     speaking(on_,wave){this.hooks.speak&&this.hooks.speak(on_,wave);A.setDuck(on_);},
     halt(){try{this.src&&this.src.stop();}catch(e){}this.src=null;try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}},
-    cancel(){this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
+    cancel(){this.q=[];this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     down(){if(this.remoteOK===false&&Date.now()>this.offUntil){this.remoteOK=null;this.fails=0;}return this.remoteOK===false;},
     fetchRemote(text,style){const lang=vlang(),vo=LSv('ow_da_v_'+lang)||(lang==='en'?'en-GB-RyanNeural':''),key=lang+'|'+vo+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
@@ -119,9 +119,10 @@ const OWHall=(()=>{
     prefetch(list){if(this.down())return;let i=0;const next=()=>{if(i>=list.length||this.down())return;const[t,st]=list[i++];this.fetchRemote(t,st).then(()=>setTimeout(next,150));};next();},
     /* one voice at a time; a more important line replaces a less important one; valid() drops a line that is out of date by the time it is ready */
     say(text,style,prio,done,valid){if(!on()||!mix.voice){done&&done();return false;}if(!this.ready)this.load();
-      if(this.active&&this.prio>(prio||1))return false;
+      if(this.active&&this.prio>(prio||1)){/* a more important line is speaking: wait for it instead of losing this one */
+        const q=this.q||(this.q=[]);q.push({text,style,prio,done,valid,at:Date.now()});while(q.length>8)q.shift();return true;}
       this.halt();const tok=++this.tok;this.prio=prio||1;this.active=true;this.speaking(false);
-      const finish=()=>{if(tok!==this.tok)return;this.active=false;this.prio=0;this.src=null;this.speaking(false);done&&done();};
+      const finish=()=>{if(tok!==this.tok)return;this.active=false;this.prio=0;this.src=null;this.speaking(false);done&&done();const q=this.q;while(q&&q.length){const n=q.shift();if(Date.now()-n.at>15000){n.done&&n.done();continue;}if(n.valid&&!n.valid()){n.done&&n.done();continue;}this.say(n.text,n.style,n.prio,n.done,n.valid);break;}};
       /* no robot voice: if the ElevenLabs voice is not available the owl stays quiet (the speech bubble still shows the words) */
       const tts=()=>{finish();};
       if(this.down()||!A.ctx){tts();return true;}
