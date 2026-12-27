@@ -66,7 +66,7 @@ const OWHall=(()=>{
     async ambience(){if(this.ambOn||!this.init())return;this.ambOn=true;await this.ready;const b=this.buf.amb,c=this.ctx;if(!b||!this.ambOn)return;const X=Math.min(3,b.duration/5);let first=true;
       const piece=t0=>{if(!this.ambOn)return;const off=first?0:rnd(0,Math.min(10,b.duration*.25)),len=b.duration-off,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.connect(g);g.connect(this.duck);
         if(first){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+1.5);}else{g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+X);}
-        g.gain.setValueAtTime(1,t0+len-X);g.gain.linearRampToValueAtTime(0,t0+len);s.start(t0,off);s.stop(t0+len+.05);first=false;
+        g.gain.setValueAtTime(1,t0+len-X);g.gain.linearRampToValueAtTime(0,t0+len);s.start(t0,off);s.stop(t0+len+.05);first=false;this.ambEnd=t0+len;
         const next=t0+len-X;this.ambT=setTimeout(()=>piece(Math.max(next,c.currentTime+.05)),Math.max(100,(next-c.currentTime-2)*1000));};
       piece(c.currentTime+.05);},
     /* the owl speaking pushes the crowd back; hot bidding brings it forward */
@@ -85,13 +85,19 @@ const OWHall=(()=>{
     susOn(){const b=this.buf.sus;if(!b||this.mus||!this.init())return;const c=this.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.loop=true;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.6,c.currentTime+2.5);s.connect(g);g.connect(this.bus.mus);s.start();this.mus={s,g};},
     susOff(){if(!this.mus||!this.ctx)return;const m=this.mus,c=this.ctx;this.mus=null;try{m.g.gain.cancelScheduledValues(c.currentTime);m.g.gain.setValueAtTime(m.g.gain.value,c.currentTime);m.g.gain.linearRampToValueAtTime(0,c.currentTime+1.6);m.s.stop(c.currentTime+1.7);}catch(e){}},
     stopMusic(){this.susOff();this.setHot(false);},
-    stopAll(){this.ambOn=false;clearTimeout(this.ambT);this.susOff();try{this.ctx&&this.ctx.close();}catch(e){}this.ctx=null;this.buf={};this.active={};V.cache.clear();},
+    stopAll(){this.ambOn=false;clearTimeout(this.ambT);this.susOff();try{this.ctx&&this.ctx.close();}catch(e){}this.ctx=null;this.buf={};this.active={};this.ready=null;V.cache.clear();},
     suspend(){try{this.ctx&&this.ctx.suspend();}catch(e){}},resume(){try{this.ctx&&this.ctx.resume();}catch(e){}},
+    /* called every few seconds while the hall is open: wakes a sleeping audio engine and revives the crowd murmur if it has stopped */
+    keepAlive(){if(!on())return;try{if(!this.ctx||this.ctx.state==='closed'){this.ambOn=false;clearTimeout(this.ambT);this.ctx=null;this.buf={};this.init();}
+      else if(this.ctx.state!=='running')this.ctx.resume();
+      const dead=this.ambOn&&this.ctx&&this.ambEnd&&this.ctx.state==='running'&&this.ctx.currentTime>this.ambEnd+1.5;
+      if(dead){this.ambOn=false;clearTimeout(this.ambT);}
+      if(!this.ambOn)this.ambience();}catch(e){}},
     level(){if(!this.an)return 0;const d=new Uint8Array(this.an.fftSize);this.an.getByteTimeDomainData(d);let m=0;for(let i=0;i<d.length;i+=2)m=Math.max(m,Math.abs(d[i]-128));return Math.min(1,m/70);}
   };
   /* ---- the owl's voice: ElevenLabs (British gentleman) through our own server, with the phone's own voice as the fallback ---- */
   const STYLE={intro:{rate:.92,pitch:.86,vol:.95},open:{rate:.98,pitch:.9,vol:1},bid:{rate:1.06,pitch:.92,vol:1},hot:{rate:1.12,pitch:.95,vol:1},final:{rate:.86,pitch:.82,vol:1},sold:{rate:.98,pitch:.88,vol:1},none:{rate:.92,pitch:.84,vol:.95},welcome:{rate:.92,pitch:.86,vol:.95}};
-  const V={prio:0,voice:null,ready:false,remoteOK:null,fails:0,cache:new Map(),pend:new Map(),tok:0,active:false,src:null,hooks:{},
+  const V={prio:0,voice:null,ready:false,remoteOK:null,offUntil:0,fails:0,cache:new Map(),pend:new Map(),tok:0,active:false,src:null,hooks:{},
     load(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices();if(!vs.length)return;const score=v=>{const n=(v.name+' '+v.voiceURI).toLowerCase(),l=(v.lang||'').replace('_','-').toLowerCase();let s=0;if(l==='en-gb')s+=50;else if(/^en-(au|ie|za|nz)/.test(l))s+=18;else if(l.startsWith('en'))s+=6;else return -1;
         if(/daniel|george|oliver|arthur|thomas|ryan|male|rjs|gbb|gbd|fis/.test(n))s+=30;if(/female|susan|serena|kate|hazel|libby|sonia|maisie|fiona|karen|samantha|zira|gbc|gba/.test(n))s-=40;if(/google|natural|enhanced|premium|neural/.test(n))s+=4;return s;};
       let best=null,bs=-1;vs.forEach(v=>{const s=score(v);if(s>bs){bs=s;best=v;}});const chosen=LS('ow_da_voice');const pickd=chosen&&vs.find(v=>v.voiceURI===chosen);this.voice=pickd||best;this.ready=true;},
@@ -101,15 +107,16 @@ const OWHall=(()=>{
     halt(){try{this.src&&this.src.stop();}catch(e){}this.src=null;try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}},
     cancel(){this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
+    down(){if(this.remoteOK===false&&Date.now()>this.offUntil){this.remoteOK=null;this.fails=0;}return this.remoteOK===false;},
     fetchRemote(text,style){const lang=vlang(),key=lang+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
-      const p=(async()=>{if(this.remoteOK===false||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
+      const p=(async()=>{if(this.down()||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
           const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang})});
-          if(!rs.ok){if(rs.status===501||rs.status===401||rs.status===403)this.remoteOK=false;else if(++this.fails>=3)this.remoteOK=false;return null;}
+          if(!rs.ok){if(rs.status===501||rs.status===401||rs.status===403){this.remoteOK=false;this.offUntil=Date.now()+300000;}else if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+20000;}return null;}
           const ab=await rs.arrayBuffer();if(!ab||ab.byteLength<500)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
-        catch(e){if(++this.fails>=3)this.remoteOK=false;return null;}})();
+        catch(e){if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+20000;}return null;}})();
       this.pend.set(key,p);p.finally(()=>this.pend.delete(key));return p;},
-    prefetch(list){if(this.remoteOK===false)return;let i=0;const next=()=>{if(i>=list.length||this.remoteOK===false)return;const[t,st]=list[i++];this.fetchRemote(t,st).then(()=>setTimeout(next,150));};next();},
+    prefetch(list){if(this.down())return;let i=0;const next=()=>{if(i>=list.length||this.down())return;const[t,st]=list[i++];this.fetchRemote(t,st).then(()=>setTimeout(next,150));};next();},
     /* one voice at a time; a more important line replaces a less important one; valid() drops a line that is out of date by the time it is ready */
     say(text,style,prio,done,valid){if(!on()||!mix.voice){done&&done();return false;}if(!this.ready)this.load();
       if(this.active&&this.prio>(prio||1))return false;
@@ -117,10 +124,10 @@ const OWHall=(()=>{
       const finish=()=>{if(tok!==this.tok)return;this.active=false;this.prio=0;this.src=null;this.speaking(false);done&&done();};
       /* no robot voice: if the ElevenLabs voice is not available the owl stays quiet (the speech bubble still shows the words) */
       const tts=()=>{finish();};
-      if(this.remoteOK===false||!A.ctx){tts();return true;}
+      if(this.down()||!A.ctx){tts();return true;}
       let late=false;const to=setTimeout(()=>{late=true;tts();},7000);
       this.fetchRemote(text,style).then(buf=>{if(late||tok!==this.tok)return;clearTimeout(to);if(valid&&!valid()){finish();return;}if(!buf){tts();return;}
-        try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);}catch(e){tts();}});
+        try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);setTimeout(finish,Math.min(30000,(buf.duration||4)*1000+2500));}catch(e){tts();}});
       return true;}
   };
   if(window.speechSynthesis){V.load();try{speechSynthesis.addEventListener('voiceschanged',()=>V.load());}catch(e){}}
