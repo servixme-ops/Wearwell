@@ -35,7 +35,7 @@ const OWAuction=(()=>{
     const fh=500,fw=fh*.8,fx=70,fy=65;g.fillStyle='#c9972a';g.fillRect(fx-22,fy-22,fw+44,fh+44);g.fillStyle='#e9c25c';g.fillRect(fx-14,fy-14,fw+28,fh+28);g.fillStyle='#fffdf6';g.fillRect(fx,fy,fw,fh);if(img)g.drawImage(img,fx,fy,fw,fh);
     const X=fx+fw+90;g.textAlign='left';g.fillStyle='#f6dfc0';g.font='600 30px system-ui,sans-serif';let t=a.title||'Untitled';if(t.length>26)t=t.slice(0,25)+'\u2026';g.fillText('\u201c'+t+'\u201d',X,130);
     g.fillStyle='#ffd23f';g.font='900 130px system-ui,sans-serif';g.fillText(fmt(a.paid),X,290);g.font='800 44px system-ui,sans-serif';g.fillText('coins',X,345);
-    g.fillStyle='#fff';g.font='900 48px system-ui,sans-serif';g.fillText(kind==='won'?'I won it!':'Sold at auction!',X,425);g.fillStyle='#f6dfc0';g.font='600 28px system-ui,sans-serif';g.fillText((a.bids||1)+' bids  \u00b7  Art: '+(a.artist||'a guest'),X,470);
+    g.fillStyle='#fff';g.font='900 48px system-ui,sans-serif';g.fillText(kind==='won'?'I won it!':'Sold at auction!',X,425);g.fillStyle='#f6dfc0';g.font='600 28px system-ui,sans-serif';g.fillText((a.bids||1)+' bids  \u00b7  '+(a.ai?'AI art, listed by ':'Art: ')+(a.artist||'a guest'),X,470);
     g.fillStyle='#ffd23f';g.font='900 34px system-ui,sans-serif';g.fillText('Doodle Auction',X,560);g.fillStyle='#f6dfc0';g.font='600 24px system-ui,sans-serif';g.fillText('openwalls.app',X,596);
     return new Promise(r=>c.toBlob(r,'image/png'));}
   async function shareCard(a,kind){let x=null;try{x=await rpc('da_art_x',{p_art:a.id});}catch(e){}const tag=x?' Art by @'+x+'.':'';const txt=(kind==='won'?'I won the auction for \u201c'+(a.title||'Untitled')+'\u201d for '+fmt(a.paid)+' coins!':'My doodle \u201c'+(a.title||'Untitled')+'\u201d sold for '+fmt(a.paid)+' coins!')+tag;
@@ -78,6 +78,9 @@ const OWAuction=(()=>{
       const done=async use=>{if(use){const n=inp.value.trim();if(n.length<2){toast('Type a name with at least 2 letters','err');return;}try{me.nick=await rpc('da_set_nick',{p_nick:n.slice(0,10)});}catch(e){toast(friendlyError(e),'err');return;}}try{localStorage.setItem('ow_da_named','1');}catch(e){}d.remove();fn();};
       root.append(d);setTimeout(()=>inp.focus(),100);}
     const E_=(t,a)=>h(t,a);
+    const fmtSecs=n=>{n=Math.max(0,Math.round(n||0));if(n<60)return n+' sec';if(n<3600)return Math.max(1,Math.round(n/60))+' min';const hh=Math.floor(n/3600),mm=Math.round(n%3600/60);return hh+' h'+(mm?' '+mm+' min':'');};
+    /* how it was made: AI-made, or hand-drawn with the time it took */
+    const madeTag=a=>a?(a.ai?'Made with AI'+(a.secs?' \u00b7 '+fmtSecs(a.secs):''):(a.secs?'Hand-drawn \u00b7 '+fmtSecs(a.secs):'')):'';
     /* ---- home ---- */
     async function home(){cur='home';stop();let L=[];try{L=await rpc('da_halls_list');}catch(e){}if(!alive)return;
       let top=null;try{const g=await rpc('da_gallery',{p_sort:'top',p_limit:1,p_off:0});top=g&&g[0];}catch(e){}if(!alive)return;
@@ -115,20 +118,22 @@ const OWAuction=(()=>{
       try{const l=await rpc('da_rich',{p_limit:30});box.lastChild.replaceWith(...(l.length?l.map((x,i)=>h('button',{class:'da-rw',onclick:()=>x.room&&go(x.mine?'#/edit':'#/wallof/'+x.room)},h('span',{class:'da-rk'},i+1),h('div',{class:'da-rm'},h('b',null,x.nick),h('small',null,x.count+' doodle'+(x.count>1?'s':'')+' collected')),h('div',{class:'da-rt'},(x.top||[]).map(p=>h('img',{src:pub(p),alt:''}))),h('em',null,fmt(x.value))) ):[h('p',null,'No collections yet. Win an auction and your wall will appear here.')]));}catch(e){box.lastChild.textContent=friendlyError(e);}}
     /* ---- draw ---- */
     const asked=()=>new Promise(res=>{const d=h('div',{class:'da-sheet center'},h('div',{class:'da-modal'},h('h3',null,'You have an unfinished drawing. Continue it?'),h('div',{class:'da-2'},h('button',{class:'da-btn light',onclick:()=>{OWDoodle.draft.clear();d.remove();res(false);}},'Start new'),h('button',{class:'da-btn gold',onclick:()=>{d.remove();res(true);}},'Continue'))));root.append(d);});
-    async function draw(base){cur='draw';let use=base||null;if(!use&&OWDoodle.draft.get()){if(await asked())use=OWDoodle.draft.get();}
-      OWDoodle.open({base:use,onDone:c=>finished(c,''),onClose:()=>{if(alive)home();}});}
+    async function draw(base,gen0,carry){cur='draw';let use=base||null,acc=carry||0;const LSd='ow_da_dsecs';
+      if(!use&&OWDoodle.draft.get()){if(await asked()){use=OWDoodle.draft.get();try{acc=Number(localStorage.getItem(LSd))||0;}catch(e){}}else{acc=0;}}
+      const t0=Date.now(),total=()=>acc+Math.round((Date.now()-t0)/1000);
+      OWDoodle.open({base:use,onDone:c=>finished(c,'',gen0||null,total()),onClose:()=>{try{localStorage.setItem(LSd,String(total()));}catch(e){}if(alive)home();}});}
     /* ---- auto doodle: a new picture every time ---- */
     function auto(){cur='auto';stop();let cur_=null,busyA=false,tok=0;const prev=h('div',{class:'da-prev'}),nm=h('h2',{class:'da-h'},'\u00a0');
       const use=h('button',{class:'da-big gold'},'Use this one'),more=h('button',{class:'da-big light'},'Make another'),over=h('button',{class:'da-btn block'},'Draw on it');
       /* a brand new idea every time, painted by the image model through our own server; a quick local doodle if that is unavailable */
       const fromServer=async()=>{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
-        const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),110000);
+        const t0=Date.now(),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),110000);
         try{const r=await fetch(sb.supabaseUrl+'/functions/v1/auto-art',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:'{}',signal:ctl.signal});
           if(!r.ok)throw new Error('status '+r.status);const blob=await r.blob();if(blob.size<2000)throw new Error('empty');
           const title=decodeURIComponent(r.headers.get('X-Title')||'New doodle'),cid=r.headers.get('X-Concept')||String(Date.now());
           const url=URL.createObjectURL(blob),img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
           const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
-          return{canvas:c,title:title.slice(0,40),key:'ai-'+cid+'-'+Math.random().toString(36).slice(2,8)};}finally{clearTimeout(to);}};
+          return{canvas:c,title:title.slice(0,40),key:'ai-'+cid+'-'+Math.random().toString(36).slice(2,8),secs:Math.round((Date.now()-t0)/1000)};}finally{clearTimeout(to);}};
       const show=d=>{cur_=d;d.canvas.style.cssText='display:block;width:100%';prev.replaceChildren(d.canvas);nm.textContent=d.title;};
       const next=async()=>{if(busyA)return;busyA=true;const my=++tok;[use,more,over].forEach(b=>b.disabled=true);
         prev.replaceChildren(h('div',{class:'da-dream'},h('div',{class:'da-spin'}),h('b',null,'Dreaming up something new\u2026'),h('small',null,'This can take about 20 seconds.')));nm.textContent='\u00a0';
@@ -138,15 +143,15 @@ const OWAuction=(()=>{
         show(d);busyA=false;[use,more,over].forEach(b=>b.disabled=false);};
       /* "Draw on it" needs the portrait drawing canvas: place the square picture on it without stretching */
       const onCanvas=c=>{if(c.width===640&&c.height===800)return c.toDataURL('image/jpeg',.9);const o=document.createElement('canvas');o.width=640;o.height=800;const g=o.getContext('2d');g.fillStyle='#fffdf6';g.fillRect(0,0,640,800);const k=Math.min(640/c.width,800/c.height),w=c.width*k,hh=c.height*k;g.drawImage(c,(640-w)/2,(800-hh)/2,w,hh);return o.toDataURL('image/jpeg',.9);};
-      use.onclick=()=>cur_&&finished(cur_.canvas,cur_.title,cur_.key);more.onclick=next;over.onclick=()=>cur_&&draw(onCanvas(cur_.canvas));
+      use.onclick=()=>cur_&&finished(cur_.canvas,cur_.title,cur_.key,cur_.secs);more.onclick=next;over.onclick=()=>cur_&&draw(onCanvas(cur_.canvas),cur_.key,cur_.secs);
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is a brand new idea. Nobody else gets the same one.'),prev,nm,use,more,over));next();}
     /* ---- after drawing ---- */
-    function finished(canvas,title,gen){const url=canvas.toDataURL('image/jpeg',.9);let busy=false;
+    function finished(canvas,title,gen0,secs){const gen=gen0?(secs?gen0.replace(/-s\d+$/,'')+'-s'+secs:gen0):(secs>=5?'hd-'+Math.random().toString(36).slice(2,10)+'-s'+secs:null);const url=canvas.toDataURL('image/jpeg',.9);let busy=false;
       const upload=async()=>{const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));return uploadFile('room-images',blob,'jpg','image/jpeg');};
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Finished!'),h('div',{class:'da-prev'},h('img',{src:url,alt:'Your doodle'})),
         h('button',{class:'da-big gold',onclick:()=>listing(upload,url,title,gen)},'Put it up for auction'),
         h('button',{class:'da-big light',onclick:async function(){if(busy)return;busy=true;this.textContent='Hanging\u2026';try{const p=await upload();await rpc('da_submit',{p_path:p,p_title:title||'My doodle',p_descr:'',p_resell:true,p_start:100000000,p_icon:true,p_keep:true,p_x:null,p_gen:gen||null});OWDoodle.draft.clear();toast('Hung in your room','ok');{await rpc('da_my_room');go('#/edit');};}catch(e){busy=false;this.textContent='Just hang it in my room';toast(friendlyError(e),'err');}}},'Just hang it in my room'),
-        h('button',{class:'da-btn block',onclick:()=>draw(url)},'Keep drawing')));}
+        h('button',{class:'da-btn block',onclick:()=>draw(url,gen0,secs)},'Keep drawing')));}
     function listing(upload,url,title,gen){let xs='';try{xs=localStorage.getItem('ow_da_x')||'';}catch(e){}
       const ti=h('input',{class:'da-in',placeholder:'Untitled',maxlength:'60',value:title||''}),de=h('textarea',{class:'da-in',maxlength:'200',rows:'3',placeholder:'e.g. It\u2019s a cat. Probably.'}),rs=h('input',{type:'checkbox',checked:true}),ic=h('input',{type:'checkbox',checked:true}),xi=h('input',{class:'da-in',maxlength:'16',placeholder:'@yourname (optional)',value:xs?'@'+xs:''});
       const pr=h('select',{class:'da-in'},...[[1e6,'1M'],[1e7,'10M'],[1e8,'100M'],[1e9,'1B'],[1e10,'10B'],[5e10,'50B']].map(([n,l])=>h('option',{value:n,selected:n===1e8},l+' coins')));let busy=false;
@@ -186,14 +191,14 @@ const OWAuction=(()=>{
     async function gallery(){cur='gallery';let sort='top';const grid=h('div',{class:'da-gg'}),tabs=h('div',{class:'da-2'});root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Sold doodles'),tabs,grid));
       const load=async()=>{[...tabs.children].forEach((b,i)=>b.classList.toggle('on',(i?'new':'top')===sort));grid.replaceChildren(h('p',null,'\u2026'));try{const l=await rpc('da_gallery',{p_sort:sort,p_limit:40,p_off:0});grid.replaceChildren(...(l.length?l.map(a=>h('button',{class:'da-gc',onclick:()=>detail(a)},h('img',{src:pub(a.path),alt:a.title,loading:'lazy'}),h('b',null,a.title),h('em',null,fmt(a.paid)+' coins'),h('small',null,'Art: '+a.artist))):[h('p',null,'Nothing has sold yet.')]));}catch(e){grid.textContent=friendlyError(e);}};
       tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'));load();}
-    function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},'Art: '+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
+    function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},(madeTag(a)?madeTag(a)+' \u00b7 ':'')+(a.ai?'Listed by ':'Art: ')+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
     /* ---- the hall ---- */
     function hall(id){cur='hall';stop();const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});V.hooks.speak=(on_,wave)=>og.speak(on_,wave);
       A.ready&&A.ready.then(()=>V.prefetch([['Ladies and gentlemen, welcome. We are delighted to have you with us today.','welcome'],['Let us move on to our next lot.','intro'],['Our next lot is now ready for your consideration. And here we have a rather remarkable piece.','intro'],['Let us begin the bidding. Who will start us off?','open'],['I have yet to see an opening offer. Surely someone would like to start us off?','none'],['Going twice.','final'],['Last chance, ladies and gentlemen!','final'],['SOLD!','sold'],['No bids at this time. We shall move on to our next lot. Thank you, ladies and gentlemen.','none']]));
       const og=HW.owl(),owlEl=og.el;
       const bubble=h('div',{class:'da-bub'},'\u2026'),pic=h('div',{class:'da-pic'}),heart=h('button',{class:'da-heart'},'\u2661',h('b',null,'0')),dim=h('div',{class:'da-dim'}),spot=h('div',{class:'da-spot'}),
         stage=h('div',{class:'da-stage'},h('div',{class:'da-wall'}),h('div',{class:'da-cur l'}),h('div',{class:'da-cur r'}),h('div',{class:'da-val'}),h('div',{class:'da-floor'}),owlEl,bubble,dim,spot,pic,heart);
-      const title=h('b',{class:'da-t'},'\u00a0'),artist=h('span',null,'\u00a0'),rep=h('button',{class:'da-rep'},'Report'),bidder=h('button',{class:'da-bn'},'\u00a0'),price=h('div',{class:'da-pr'},'\u2014'),cd=h('b',{class:'da-cd'},''),prog=h('i'),hl=h('small',null,'\u2026'),oh=h('button',{class:'da-oh',onclick:()=>go('#/auction/live')},'Other halls');
+      const title=h('b',{class:'da-t'},'\u00a0'),artist=h('span',{style:{whiteSpace:'pre-line'}},'\u00a0'),rep=h('button',{class:'da-rep'},'Report'),bidder=h('button',{class:'da-bn'},'\u00a0'),price=h('div',{class:'da-pr'},'\u2014'),cd=h('b',{class:'da-cd'},''),prog=h('i'),hl=h('small',null,'\u2026'),oh=h('button',{class:'da-oh',onclick:()=>go('#/auction/live')},'Other halls');
       const cv=h('canvas',{class:'da-crowd',height:'150'}),padd=h('div',{class:'da-pad-no'},h('small',null,'Paddle'),h('b',null,'--')),bid=h('button',{class:'da-bid',disabled:true},'Raise paddle'),jump=h('button',{class:'da-jump'},'Jump'),pick=h('button',{class:'da-pick'},'Pick a price'),hint=h('div',{class:'da-hint'},'\u00a0');
       const topbar=bar('#/auction');
       const mixBtn=h('button',{class:'da-snd','aria-label':'Volume mixer',onclick:()=>mixer()},'\u2699');const sb_=topbar.querySelector('.da-snd');if(sb_)sb_.insertAdjacentElement('beforebegin',mixBtn);
@@ -261,7 +266,7 @@ const OWAuction=(()=>{
         const ph=st.phase;
         if(a&&a.id!==artId){artId=a.id;pic.replaceChildren(h('img',{src:pub(a.path),alt:a.title,onerror:function(){this.replaceWith(h('div',{class:'da-noimg'},a.title));}}));heart.firstChild.textContent=a.liked?'\u2665':'\u2661';}
         if(!a){artId=null;pic.replaceChildren();}pic.style.display=a?'':'none';
-        if(a){title.textContent=a.title;artist.textContent='Art: '+a.artist+(a.paid>0?'   Last price '+fmt(a.paid):'');heart.lastChild.textContent=a.likes;}else{title.textContent=ph==='idle'?'Waiting for guests':'\u00a0';artist.textContent=ph==='idle'?(st.queue?'The next doodle is about to go up':'The auction starts when someone sends a doodle'):'\u00a0';}
+        if(a){title.textContent=a.title;artist.textContent=(a.ai?'AI art \u00b7 listed by ':'Art: ')+a.artist+(a.paid>0?'   Last price '+fmt(a.paid):'')+(madeTag(a)?'\n'+madeTag(a):'');heart.lastChild.textContent=a.likes;}else{title.textContent=ph==='idle'?'Waiting for guests':'\u00a0';artist.textContent=ph==='idle'?(st.queue?'The next doodle is about to go up':'The auction starts when someone sends a doodle'):'\u00a0';}
         price.innerHTML=ph==='open'||ph==='sold'?'<b>'+fmt(st.price)+'</b> coins':ph==='intro'&&a?'<b>'+fmt(st.price)+'</b> coins':'<b>\u2014</b>';
         bidder.textContent=ph==='open'||ph==='sold'?(st.bids?'No. '+st.bidder_no+' '+st.bidder_name:'Starting price'):'\u00a0';
         cd.textContent=ph==='open'?Math.ceil(left):'';prog.style.width=ph==='open'?clamp(left/(st.bids?10:20)*100,0,100)+'%':'0%';prog.className=left<4?'low':'';
