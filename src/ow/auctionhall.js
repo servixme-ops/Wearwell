@@ -74,7 +74,8 @@ const OWHall=(()=>{
       if(this.active&&this.prio>(prio||1))return false;
       this.halt();const tok=++this.tok;this.prio=prio||1;this.active=true;this.speaking(false);
       const finish=()=>{if(tok!==this.tok)return;this.active=false;this.prio=0;this.src=null;this.speaking(false);done&&done();};
-      const tts=()=>{if(tok!==this.tok)return;if(valid&&!valid()){finish();return;}if(!window.speechSynthesis){finish();return;}try{const S=STYLE[style]||STYLE.open,u=new SpeechSynthesisUtterance(text);if(this.voice){u.voice=this.voice;u.lang=this.voice.lang;}else u.lang='en-GB';u.rate=S.rate;u.pitch=S.pitch;u.volume=Math.min(1,S.vol*mix.voice);u.onstart=()=>{if(tok===this.tok)this.speaking(true,false);};u.onend=u.onerror=finish;speechSynthesis.speak(u);}catch(e){finish();}};
+      /* no robot voice: if the ElevenLabs voice is not available the owl stays quiet (the speech bubble still shows the words) */
+      const tts=()=>{finish();};
       if(this.remoteOK===false||!A.ctx){tts();return true;}
       let late=false;const to=setTimeout(()=>{late=true;tts();},7000);
       this.fetchRemote(text,style).then(buf=>{if(late||tok!==this.tok)return;clearTimeout(to);if(valid&&!valid()){finish();return;}if(!buf){tts();return;}
