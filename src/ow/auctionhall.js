@@ -108,10 +108,10 @@ const OWHall=(()=>{
     cancel(){this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     down(){if(this.remoteOK===false&&Date.now()>this.offUntil){this.remoteOK=null;this.fails=0;}return this.remoteOK===false;},
-    fetchRemote(text,style){const lang=vlang(),key=lang+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
+    fetchRemote(text,style){const lang=vlang(),vo=LSv('ow_da_v_'+lang)||'',key=lang+'|'+vo+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
       const p=(async()=>{if(this.down()||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
-          const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang})});
+          const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang,voice:vo})});
           if(!rs.ok){if(rs.status===501||rs.status===401||rs.status===403){this.remoteOK=false;this.offUntil=Date.now()+300000;}else if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+90000;}return null;}
           const ab=await rs.arrayBuffer();if(!ab||ab.byteLength<500)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
         catch(e){if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+90000;}return null;}})();
