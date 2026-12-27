@@ -88,7 +88,7 @@ const OWHall=(()=>{
     stopAll(){this.ambOn=false;clearTimeout(this.ambT);this.susOff();try{this.ctx&&this.ctx.close();}catch(e){}this.ctx=null;this.buf={};this.active={};this.ready=null;V.cache.clear();},
     suspend(){try{this.ctx&&this.ctx.suspend();}catch(e){}},resume(){try{this.ctx&&this.ctx.resume();}catch(e){}},
     /* called every few seconds while the hall is open: wakes a sleeping audio engine and revives the crowd murmur if it has stopped */
-    keepAlive(){if(!on())return;try{if(!this.ctx||this.ctx.state==='closed'){this.ambOn=false;clearTimeout(this.ambT);this.ctx=null;this.buf={};this.init();}
+    keepAlive(){if(!on()||!this.hallOn)return;try{if(!this.ctx||this.ctx.state==='closed'){this.ambOn=false;clearTimeout(this.ambT);this.ctx=null;this.buf={};this.init();}
       else if(this.ctx.state!=='running')this.ctx.resume();
       const dead=this.ambOn&&this.ctx&&this.ambEnd&&this.ctx.state==='running'&&this.ctx.currentTime>this.ambEnd+1.5;
       if(dead){this.ambOn=false;clearTimeout(this.ambT);}
