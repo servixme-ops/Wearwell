@@ -48,6 +48,13 @@ const OWHall=(()=>{
       norm:[(w,p,n)=>w(p)+'. Entendons-nous une offre de '+w(n)+' ?',(w,p)=>w(p)+' ! Excellent !',(w,p)=>w(p)+'. Merci !',(w,p,n)=>w(p)+'. Avons-nous une offre de '+w(n)+' ?'],
       hot:[(w,p,n)=>w(p)+' ! Avons-nous une offre de '+w(n)+' ?',(w,p)=>w(p)+' ! Tr\u00e8s bien, merci !',(w,p)=>'Nous voyons un int\u00e9r\u00eat formidable pour cette pi\u00e8ce. '+w(p)+' !',(w,p)=>w(p)+'. Une offre splendide !']}};
   const LSv=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+  /* very short introduction (names the artwork) and the follow-up words said after a price when no quick bid follows */
+  SC.en.intro=t=>t?['Our next lot: '+t+'.','Next lot: '+t]:['Our next lot.','Next lot'];
+  SC.en.fu=[(w,n)=>'Do I hear '+w(n)+'?','Excellent!','Anyone else with an offer?','Thank you for the bid!',(w,n)=>'Do we have '+w(n)+'?','Very good bid!','A splendid offer!','We are seeing some excellent interest in this piece.'];
+  SC.ja.intro=t=>t?['\u6b21\u306e\u4f5c\u54c1\u306f'+t+'\u3067\u3059\uff01','\u6b21\u306e\u4f5c\u54c1\uff1a'+t]:['\u6b21\u306e\u4f5c\u54c1\u3067\u3059\uff01','\u6b21\u306e\u4f5c\u54c1'];
+  SC.ja.fu=[(w,n)=>'\u6b21\u306f'+w(n)+'\u3001\u3044\u304b\u304c\u3067\u3059\u304b\uff01','\u3044\u3044\u306d\u3001\u3044\u3044\u306d\uff01\u5165\u672d\u3042\u308a\u304c\u3068\u3046\uff01','\u307b\u304b\u306b\u3044\u304b\u304c\u3067\u3059\u304b\uff1f\u5165\u672d\u3092\u304a\u5f85\u3061\u3057\u3066\u3044\u307e\u3059\uff01','\u7d20\u6674\u3089\u3057\u3044\u5165\u672d\u3067\u3059\uff01',(w,n)=>w(n)+'\u306f\u3044\u304b\u304c\u3067\u3059\u304b\uff01'];
+  SC.fr.intro=t=>t?['Notre prochain lot : '+t+'.','Prochain lot : '+t]:['Notre prochain lot.','Prochain lot'];
+  SC.fr.fu=[(w,n)=>'Entendons-nous une offre de '+w(n)+' ?','Excellente offre !','Quelqu\u2019un d\u2019autre ? Une autre offre ?','Merci pour cette offre !',(w,n)=>'Avons-nous une offre de '+w(n)+' ?','Tr\u00e8s belle offre !'];
   const vlang=()=>{const v=LSv('ow_da_vlang');if(v==='en'||v==='ja'||v==='fr')return v;let c='en';try{c=OWLang.get();}catch(e){}return c==='ja'||c==='fr'?c:'en';};
   const script=()=>SC[vlang()];
   /* ---- the audio engine: real recordings, four volume groups, automatic mixing ---- */
