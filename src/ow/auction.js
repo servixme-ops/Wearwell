@@ -246,17 +246,17 @@ const OWAuction=(()=>{
       function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
         if(a&&(!L||L.id!==a.id)){pq.length=0;pqBusy=false;try{V.dropLow();}catch(e){}L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
         if(!a&&ph==='idle'){bubble.textContent='Waiting for guests';}
-        if(!welcomed){welcomed=true;if(ph!=='intro'&&ph!=='sold'&&ph!=='unsold'){{const S=SCR();bubble.textContent=S.welcome[1];og.say(3000);V.say(S.welcome[0],'welcome',3);}}}
+        if(!welcomed){welcomed=true;if(ph!=='intro'&&ph!=='sold'&&ph!=='unsold'){{const S=SCR();bubble.textContent=S.welcome[1];og.say(3000);V.say(S.welcome[1],'welcome',3);}}}
         if(!L)return;
         if(ph==='intro'&&a&&!L.said.intro){L.said.intro=1;A.stopMusic();dim.classList.add('on');spot.classList.add('on');pic.classList.remove('rv');void pic.offsetWidth;pic.classList.add('rv');A.chime();
-          const next=lastPhase&&lastPhase!=='intro';const S=SCR(),line2=S.line2[0];
+          const next=lastPhase&&lastPhase!=='intro';const S=SCR(),line2=S.line2[1];
           const s2=()=>{bubble.textContent=S.line2[1];og.say(4200);V.say(line2,'intro',3);};
           if(next){bubble.textContent=S.moveOn;og.say(2200);if(!V.say(S.moveOn,'intro',3,()=>setTimeout(s2,350)))setTimeout(s2,1500);}else setTimeout(s2,900);}
         if(ph==='open'){if(!L.openAt)L.openAt=now;dim.classList.remove('on');spot.classList.remove('on');
-          if(!L.said.open){L.said.open=1;A.music();say(SCR().begin[0],SCR().begin[1],'open',2);}
+          if(!L.said.open){L.said.open=1;A.music();if(st.bids===0)say(SCR().begin[1],SCR().begin[1],'open',2);}
           A.music();A.tension=Math.min(1,st.bids/14+(st.bids>0&&left<6?.25:0));
           if(st.bids>L.bids){const first_=L.bids===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.reaction();if(st.bids>=3)og.mood('excited',3000);
-            const nb=st.bids;if(L.said.g1||L.said.g2||L.said.g3){V.cancel();pq.length=0;pqBusy=false;}const[[sp,sh],style]=(pq.length||pqBusy)&&!first_?shortAck():ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));pq.push({sp,style,lot:L.id});while(pq.length>14)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}pump();}
+            const nb=st.bids;if(L.said.g1||L.said.g2||L.said.g3){V.cancel();pq.length=0;pqBusy=false;}const[[sp,sh],style]=pq.length>=2&&!first_?shortAck():ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));pq.push({sp,style,lot:L.id});while(pq.length>14)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
           if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
             else if(left<=1.7&&!L.said.g3){L.said.g3=L.said.g2=L.said.g1=1;bubble.textContent=SCR().last;og.say(2400);V.say(SCR().last,'final',4);A.countdown(3);}
