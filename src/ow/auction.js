@@ -231,7 +231,7 @@ const OWAuction=(()=>{
       const ack=(first,pp,nn,cn)=>{const S=SCR(),p=pp==null?st.price:pp,n=nn==null?st.next:nn,cnt=cn==null?st.bids:cn;if(first)return[[S.first(S.w(p)),S.first(fmt(p))],'open'];
         const hot=cnt>=4,T=hot?S.hot:S.norm,i=cnt%T.length;return[[T[i](S.w,p,n),T[i](fmt,p,n)],hot?'hot':'bid'];};
       const pq=[];let pqBusy=false;
-      const shortAck=(pp)=>{const S=SCR(),p=pp==null?st.price:pp,L2=OWHall.vlang(),suf=L2==='fr'?' pi\u00e8ces !':L2==='ja'?'\uff01':'!';return[[S.w(p)+suf,fmt(p)+'!'],'bid'];};
+      const shortAck=(pp)=>{const S=SCR(),p=pp==null?st.price:pp,L2=OWHall.vlang(),suf=L2==='fr'?' pi\u00e8ces !':L2==='ja'?'\uff01':'!';return[[S.w(p)+suf,fmt(p)+'!'],'fast'];};
       const pump=()=>{if(pqBusy||!L)return;const it=pq.shift();if(!it)return;pqBusy=true;let fin=false;const done=()=>{if(fin)return;fin=true;pqBusy=false;pump();};
         if(!L||L.id!==it.lot||L.said.sold||L.said.unsold){pqBusy=false;pump();return;}bubble.textContent=it.sh;og.say(Math.max(1500,it.sp.length*60));const ok=V.say(it.sp,it.style,2,done,()=>!!L&&L.id===it.lot&&!L.said.sold&&!L.said.unsold);if(ok===false){pqBusy=false;pq.unshift(it);if(pq.length>6)pq.length=6;setTimeout(pump,450);}else setTimeout(done,16000);};
       const pickPrice=()=>{const inp=h('input',{class:'da-in',type:'number',inputmode:'decimal',min:'0',step:'any',value:String(+(st.next/1e9).toFixed(3))}),un=h('select',{class:'da-in'},h('option',{value:1e6},'M'),h('option',{value:1e9,selected:true},'B'),h('option',{value:1e12},'T'));const sh=modal(h('div',{class:'da-sh'},h('b',null,'Pick a price'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt'},h('p',null,'Next price is '+fmt(st.next)+' coins. You have '+fmt(st.me.avail)+' available.'),h('div',{class:'da-2'},inp,un),h('button',{class:'da-big gold',onclick:()=>{const a=Math.round(+inp.value*+un.value);sh.remove();send(a,false);}},'Bid')));};
@@ -258,11 +258,11 @@ const OWAuction=(()=>{
           if(st.bids>L.bids){const prev=L.bids,first_=prev===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.reaction();if(st.bids>=3)og.mood('excited',3000);
             if(L.said.g1||L.said.g2||L.said.g3){V.cancel();pq.length=0;pqBusy=false;}
             /* every bid since the last look, in order (several can land between two polls) */
-            const k=Math.max(1,st.bids-prev),rec=Array.isArray(st.recent)?st.recent:[];let ps=rec.length>=k?rec.slice(rec.length-k):[st.price];if(!ps.length)ps=[st.price];
+            const nowB=Date.now(),quick=L.lastBid&&nowB-L.lastBid<4000;L.lastBid=nowB;const k=Math.max(1,st.bids-prev),rec=Array.isArray(st.recent)?st.recent:[];let ps=rec.length>=k?rec.slice(rec.length-k):[st.price];if(!ps.length)ps=[st.price];
             ps.forEach((pv,ix)=>{const cnt=st.bids-ps.length+1+ix,nx=ix<ps.length-1?ps[ix+1]:st.next,fst=prev===0&&ix===0;
-              const[[sp,sh],style]=(pq.length>=2&&!fst)?shortAck(pv):ack(fst,pv,nx,cnt);
+              const behind=pq.length>=1||pqBusy||ps.length>1||quick,[[sp,sh],style]=(behind&&!fst)?shortAck(pv):ack(fst,pv,nx,cnt);
               if(ix===ps.length-1)L.said['b'+st.bids]=1;
-              pq.push({sp,sh,style,lot:L.id});if(ix===ps.length-1){try{const S2=SCR();V.fetchRemote(S2.once(S2.w(pv),fmt(pv))[0],'final');}catch(e){}}while(pq.length>14)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}});
+              pq.push({sp,sh,style,lot:L.id,mine:!!(st.mine_high&&ix===ps.length-1)});if(ix===ps.length-1){try{const S2=SCR();V.fetchRemote(S2.once(S2.w(pv),fmt(pv))[0],'final');}catch(e){}}while(pq.length>2){const d=pq.findIndex((q,ix)=>ix<pq.length-1&&!q.mine);if(d<0)break;pq.splice(d,1);}while(pq.length>6)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}});
             pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
           if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
