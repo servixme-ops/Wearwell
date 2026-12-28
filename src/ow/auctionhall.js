@@ -105,6 +105,7 @@ const OWHall=(()=>{
     choose(uri){SV('ow_da_voice',uri||'');this.ready=false;this.load();},
     speaking(on_,wave){this.hooks.speak&&this.hooks.speak(on_,wave);A.setDuck(on_);},
     halt(){try{this.src&&this.src.stop();}catch(e){}this.src=null;try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}},
+    dropLow(){this.q=(this.q||[]).filter(n=>(n.prio||1)>=3);},
     cancel(){this.q=[];this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     down(){if(this.remoteOK===false&&Date.now()>this.offUntil){this.remoteOK=null;this.fails=0;}return this.remoteOK===false;},

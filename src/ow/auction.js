@@ -231,9 +231,9 @@ const OWAuction=(()=>{
       const ack=first=>{const S=SCR(),p=st.price,n=st.next;if(first)return[[S.first(S.w(p)),S.first(fmt(p))],'open'];
         const hot=st.bids>=4,T=hot?S.hot:S.norm,i=st.bids%T.length;return[[T[i](S.w,p,n),T[i](fmt,p,n)],hot?'hot':'bid'];};
       const pq=[];let pqBusy=false;
-      const shortAck=()=>{const S=SCR(),p=st.price,n=st.next,T=S.norm;let b=T[0],bl=1e9;T.forEach(f=>{const l=f(S.w,p,n).length;if(l<bl){bl=l;b=f;}});return[[b(S.w,p,n),b(fmt,p,n)],'bid'];};
+      const shortAck=()=>{const S=SCR(),p=st.price,L2=OWHall.vlang(),suf=L2==='fr'?' pi\u00e8ces !':L2==='ja'?'\uff01':'!';return[[S.w(p)+suf,fmt(p)+'!'],'bid'];};
       const pump=()=>{if(pqBusy||!L)return;const it=pq.shift();if(!it)return;pqBusy=true;let fin=false;const done=()=>{if(fin)return;fin=true;pqBusy=false;pump();};
-        const ok=V.say(it.sp,it.style,2,done);if(ok===false){pqBusy=false;pq.unshift(it);if(pq.length>6)pq.length=6;setTimeout(pump,450);}else setTimeout(done,16000);};
+        if(!L||L.id!==it.lot||L.said.sold||L.said.unsold){pqBusy=false;pump();return;}const ok=V.say(it.sp,it.style,2,done,()=>!!L&&L.id===it.lot&&!L.said.sold&&!L.said.unsold);if(ok===false){pqBusy=false;pq.unshift(it);if(pq.length>6)pq.length=6;setTimeout(pump,450);}else setTimeout(done,16000);};
       const pickPrice=()=>{const inp=h('input',{class:'da-in',type:'number',inputmode:'decimal',min:'0',step:'any',value:String(+(st.next/1e9).toFixed(3))}),un=h('select',{class:'da-in'},h('option',{value:1e6},'M'),h('option',{value:1e9,selected:true},'B'),h('option',{value:1e12},'T'));const sh=modal(h('div',{class:'da-sh'},h('b',null,'Pick a price'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt'},h('p',null,'Next price is '+fmt(st.next)+' coins. You have '+fmt(st.me.avail)+' available.'),h('div',{class:'da-2'},inp,un),h('button',{class:'da-big gold',onclick:()=>{const a=Math.round(+inp.value*+un.value);sh.remove();send(a,false);}},'Bid')));};
       const send=async(amt,jp)=>{try{await rpc('da_bid',{p_hall:id,p_amt:amt,p_jump:jp});await poll();}catch(e){toast(friendlyError(e),'err');poll();}};
       const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/p)*p;};
@@ -244,7 +244,7 @@ const OWAuction=(()=>{
       rep.onclick=async()=>{if(!artId||!confirm('Report this doodle?'))return;try{await rpc('da_report',{p_art:artId});toast('Thanks. We will take a look.','ok');}catch(e){toast(friendlyError(e),'err');}};
       /* the lot, event by event */
       function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
-        if(a&&(!L||L.id!==a.id)){L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
+        if(a&&(!L||L.id!==a.id)){pq.length=0;pqBusy=false;try{V.dropLow();}catch(e){}L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
         if(!a&&ph==='idle'){bubble.textContent='Waiting for guests';}
         if(!welcomed){welcomed=true;if(ph!=='intro'&&ph!=='sold'&&ph!=='unsold'){{const S=SCR();bubble.textContent=S.welcome[1];og.say(3000);V.say(S.welcome[0],'welcome',3);}}}
         if(!L)return;
@@ -256,13 +256,13 @@ const OWAuction=(()=>{
           if(!L.said.open){L.said.open=1;A.music();say(SCR().begin[0],SCR().begin[1],'open',2);}
           A.music();A.tension=Math.min(1,st.bids/14+(st.bids>0&&left<6?.25:0));
           if(st.bids>L.bids){const first_=L.bids===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.reaction();if(st.bids>=3)og.mood('excited',3000);
-            const nb=st.bids;if(L.said.g1||L.said.g2||L.said.g3){V.cancel();pq.length=0;pqBusy=false;}const[[sp,sh],style]=(pq.length||pqBusy)&&!first_?shortAck():ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));pq.push({sp,style});while(pq.length>6)pq.shift();pump();}
+            const nb=st.bids;if(L.said.g1||L.said.g2||L.said.g3){V.cancel();pq.length=0;pqBusy=false;}const[[sp,sh],style]=(pq.length||pqBusy)&&!first_?shortAck():ack(first_);L.said['b'+st.bids]=1;bubble.textContent=sh;og.say(Math.max(1500,sp.length*60));pq.push({sp,style,lot:L.id});while(pq.length>14)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
           if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
             else if(left<=1.7&&!L.said.g3){L.said.g3=L.said.g2=L.said.g1=1;bubble.textContent=SCR().last;og.say(2400);V.say(SCR().last,'final',4);A.countdown(3);}
             else if(left<=3.6&&left>1.7&&!L.said.g2){L.said.g2=L.said.g1=1;bubble.textContent=SCR().twice[1];og.say(1400);V.say(SCR().twice[0],'final',4);A.countdown(2);}
             else if(left<=6&&left>3.6&&!L.said.g1){L.said.g1=1;const S=SCR(),o=S.once(S.w(st.price),fmt(st.price));bubble.textContent=o[1];og.say(2200);V.say(o[0],'final',4);A.countdown(1);}}}
-        if(ph==='sold'&&!L.said.sold){L.said.sold=1;A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
+        if(ph==='sold'&&!L.said.sold){L.said.sold=1;pq.length=0;try{V.dropLow();}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
           if(!L.gav){L.gav=true;
             const S=SCR(),who=S.who(st.bidder_no,st.mine_high,pick_);
             bubble.textContent=S.soldB(st.bidder_no,fmt(st.price));og.say(3500);
@@ -271,7 +271,7 @@ const OWAuction=(()=>{
             if(!V.say(S.sold,'sold',5,seq))seq();else setTimeout(seq,4500);
             const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(st.price>=5e11){A.chime();party(stage,true);}
             if(a&&st.mine_high&&!won){won=true;setTimeout(()=>result(a,'won'),2600);}else if(a&&a.mine){setTimeout(()=>result(a,'sold'),2600);}}}
-        if(ph==='unsold'&&!L.said.unsold){L.said.unsold=1;A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');og.mood('sad',4200);{const S=SCR();bubble.textContent=S.unsold[1];og.say(4500);V.say(S.unsold[0],'none',3);}}
+        if(ph==='unsold'&&!L.said.unsold){L.said.unsold=1;pq.length=0;try{V.dropLow();}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');og.mood('sad',4200);{const S=SCR();bubble.textContent=S.unsold[1];og.say(4500);V.say(S.unsold[0],'none',3);}}
         if(ph==='idle'&&lastPhase&&lastPhase!=='idle'){A.stopMusic();}
         lastPhase=ph;}
       function paint(){if(!st)return;const now=Date.now()+off,a=st.art,left=st.ends?Math.max(0,(st.ends-now)/1000):0;cr.setCount(st.crowd);hl.textContent=st.crowd+' in the hall';padd.lastChild.textContent=st.me.no;bar.co&&(bar.co.textContent=fmt(st.me.coins)+' coins');
