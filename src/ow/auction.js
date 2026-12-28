@@ -4,7 +4,8 @@ const OWAuction=(()=>{
   const fmt=n=>{n=+n||0;for(const[v,s]of[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(n>=v){const x=n/v;return(x>=100?Math.round(x):x>=10?Math.round(x*10)/10:Math.round(x*100)/100)+s;}return String(n);};
   const pub=p=>publicUrl('room-images',p),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const S=()=>{try{return OWMix.Snd;}catch(e){return null;}};
-  const snOn=()=>{try{return localStorage.getItem('ow_da_snd')!=='0';}catch(e){return true;}};
+  let SK='ow_da_snd_home';/* the homepage and the hall each have their own sound switch */
+  const snOn=()=>{try{return localStorage.getItem(SK)!=='0';}catch(e){return true;}};
   /* ---------- sounds: crowd, claps, glitter, gavel, and the owl's voice ---------- */
   const DS={
     ctx(){const s=S();return s&&snOn()?s.c():null;},
@@ -45,7 +46,7 @@ const OWAuction=(()=>{
   /* ---------- the view ---------- */
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
-    let alive=true,timers=[],resumeHall=null;const inst={};const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{timers.forEach(clearInterval);timers=[];try{DS.calmStop();}catch(e){}try{wallR&&wallR.destroy();}catch(e){}wallR=null;DS.stop();DS.calmStop();try{const HA=OWHall.A;if(!HA.owner||HA.owner===inst){OWHall.V.cancel();OWHall.V.hooks={};HA.hallOn=false;HA.owner=null;HA.stopAll();}}catch(e){}root.classList.remove('hallmode');};
+    let alive=true,timers=[],resumeHall=null;const inst={};const T=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t;},stop=()=>{if(alive)SK='ow_da_snd_home';timers.forEach(clearInterval);timers=[];try{DS.calmStop();}catch(e){}try{wallR&&wallR.destroy();}catch(e){}wallR=null;DS.stop();DS.calmStop();try{const HA=OWHall.A;if(!HA.owner||HA.owner===inst){OWHall.V.cancel();OWHall.V.hooks={};HA.hallOn=false;HA.owner=null;HA.stopAll();}}catch(e){}root.classList.remove('hallmode');};
     const onVis=()=>{if(!alive)return;const c=(()=>{try{return S().c();}catch(e){return null;}})();
       if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}
       else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&resumeHall)resumeHall();if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
@@ -53,7 +54,7 @@ const OWAuction=(()=>{
     const bgW=setInterval(()=>{if(!alive){clearInterval(bgW);return;}if(document.hidden){/* app in the background or screen off: everything goes quiet, whatever started it */DS.stop();DS.calmStop();try{const c=S().c();c&&c.suspend();}catch(e){}try{OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}},800);
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stop();clearInterval(watch);document.removeEventListener('visibilitychange',onVis);}},700);
     const root=h('div',{class:'da'});v.append(root);let me=null;
-    const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem('ow_da_snd',snOn()?'0':'1');}catch(e){}if(!snOn()){DS.stop();try{OWHall.V.cancel();}catch(e){}}else if(cur==='hall')OWHall.A.ambience();try{OWHall.A.applyMix();}catch(e){}if(snOn()&&0)0;else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
+    const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem(SK,snOn()?'0':'1');}catch(e){}if(!snOn()){DS.stop();try{OWHall.V.cancel();}catch(e){}}else if(cur==='hall')OWHall.A.ambience();try{OWHall.A.applyMix();}catch(e){}if(snOn()&&0)0;else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
       const nick=h('button',{class:'da-nick',onclick:async()=>{const n=prompt('Your auction name',me&&me.nick||'');if(n==null)return;try{const r=await rpc('da_set_nick',{p_nick:n});me.nick=r;nick.textContent=r;}catch(e){toast(friendlyError(e),'err');}}},me?me.nick:'\u2026');
       const co=h('b',{class:'da-co'},me?fmt(me.coins)+' coins':'');bar.co=co;
       return h('div',{class:'da-bar'},cur==='home'?null:(()=>{const b=h('button',{class:'da-back','aria-label':'Back',onclick:()=>{stop();go(back||'#/');}});b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';return b;})(),nick,h('span',{class:'da-sp'}),window.OWLang?OWLang.btn():null,snd,co);};
@@ -192,7 +193,7 @@ const OWAuction=(()=>{
       tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'));load();}
     function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},(madeTag(a)?madeTag(a)+' \u00b7 ':'')+'Art: '+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
     /* ---- the hall ---- */
-    function hall(id){cur='hall';stop();OWHall.A.hallOn=true;OWHall.A.owner=inst;const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});T(()=>{if(!document.hidden)A.keepAlive();},2500);['touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(alive&&cur==='hall'&&!document.hidden)A.keepAlive();},{passive:true}));V.hooks.speak=(on_,wave)=>og.speak(on_,wave);
+    function hall(id){cur='hall';stop();SK='ow_da_snd';OWHall.A.hallOn=true;OWHall.A.owner=inst;const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});T(()=>{if(!document.hidden)A.keepAlive();},2500);['touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(alive&&cur==='hall'&&!document.hidden)A.keepAlive();},{passive:true}));V.hooks.speak=(on_,wave)=>og.speak(on_,wave);
       A.ready&&A.ready.then(()=>{const S=OWHall.script();V.prefetch([[S.welcome[0],'welcome'],...S.fu.filter(f=>typeof f==='string').map(t=>[t,'bid']),[S.nobid[0],'none'],[S.twice[0],'final'],[S.last,'final'],[S.sold,'sold'],[S.unsold[0],'none']]);});
       const og=HW.owl(),owlEl=og.el;
       const bubble=h('div',{class:'da-bub'},'\u2026'),pic=h('div',{class:'da-pic'}),heart=h('button',{class:'da-heart'},'\u2661',h('b',null,'0')),dim=h('div',{class:'da-dim'}),spot=h('div',{class:'da-spot'}),
