@@ -85,11 +85,13 @@ function authSheet(mode,why){
 function editProfileSheet(){
   const p=Auth.profile||{};
   sheet('Edit profile',(body,close)=>{
-    const dn=h('input',{type:'text',maxlength:'60',value:p.display_name||''}),un=h('input',{type:'text',maxlength:'24',value:p.username||'',autocapitalize:'none'}),bio=h('textarea',{maxlength:'240'});bio.value=p.bio||'';
-    const hint=h('span',{class:'f-hint'});let t;un.addEventListener('input',()=>{un.value=slugify(un.value);clearTimeout(t);if(un.value===p.username||un.value.length<3){hint.textContent='';return;}t=setTimeout(async()=>{const r=await sb.rpc('username_available',{p_username:un.value});hint.textContent=r.error?'':(r.data?'✓ Available':'Already taken');},350);});
-    const av=h('span',{class:'muted small-t'},'Your name and username are shown on your wall.');
-    const save=h('button',{class:'btn primary block',onclick:()=>guard(save,async()=>{const r=await Auth.saveProfile({display_name:dn.value.trim()||null,username:un.value,bio:bio.value.trim()||null});if(r.error)throw r.error;toast('Saved','ok');close();route();})},'Save');
-    body.append(h('div',{style:{display:'flex',alignItems:'center',gap:'12px',marginBottom:'14px'}},avatarEl(p,'lg'),av),field('Name',dn),h('label',{class:'field'},h('span',{class:'f-label'},'Username'),un,hint),field('Bio',bio),save);
+    const an=h('input',{type:'text',maxlength:'10',value:'',placeholder:'Your auction name',autocapitalize:'words'}),bio=h('textarea',{maxlength:'240'});bio.value=p.bio||'';
+    sb.rpc('da_me').then(r=>{if(r&&r.data&&r.data.nick&&!an.value)an.value=r.data.nick;});
+    const av=h('span',{class:'muted small-t'},'Your auction name is shown in the hall when you bid.');
+    const save=h('button',{class:'btn primary block',onclick:()=>guard(save,async()=>{const n=an.value.trim();if(n.length<2){toast('Auction name needs at least 2 letters','err');return;}
+      const a=await sb.rpc('da_set_nick',{p_nick:n});if(a.error)throw a.error;
+      const r=await Auth.saveProfile({bio:bio.value.trim()||null});if(r.error)throw r.error;toast('Saved','ok');close();route();})},'Save');
+    body.append(h('div',{style:{display:'flex',alignItems:'center',gap:'12px',marginBottom:'14px'}},avatarEl(p,'lg'),av),field('Auction name',an),field('Bio',bio),save);
   });
 }
 
@@ -481,7 +483,7 @@ async function editorView(cslug){
     const sc=h('input',{type:'range',min:'40',max:'220',step:'1',value:String(Math.round((it.scale||1)*100))});sc.addEventListener('input',()=>R.update(it.id,{scale:sc.value/100}));
     const rows=h('div',{class:'rows'},h('label',null,'Rotate'),rs,h('label',null,'Size'),sc);
     const acts=h('div',{class:'acts'});
-    if(it.kind==='decor'&&def.img){acts.append(h('button',{class:'btn',onclick:()=>paintingPicker(it.id)},icon('image'),'Choose another painting'));acts.append(h('button',{class:'btn',onclick:()=>posterUpload(it.id)},icon('image'),'Upload another image'));
+    if(it.kind==='decor'&&def.img){acts.append(h('button',{class:'btn',onclick:()=>paintingPicker(it.id)},icon('image'),'Choose another painting'));
       if(it.image_path){const ad=Object.assign({z:1,x:0,y:0},it.props&&it.props.adj);let raf=0;const ap=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>R.update(it.id,{props:Object.assign({},it.props,{adj:Object.assign({},ad)})}));};
         const sl=(l,k,mn,mx,st)=>{const i=h('input',{type:'range',min:mn,max:mx,step:st,value:String(ad[k])});i.addEventListener('input',()=>{ad[k]=+i.value;ap();});return[h('label',null,l),i];};
         const box=h('div',{class:'rows',style:{display:'none'}},...sl('Zoom','z','1','3','.05'),...sl('Left / right','x','-1','1','.05'),...sl('Up / down','y','-1','1','.05'),h('button',{class:'btn',onclick:()=>{ad.z=1;ad.x=0;ad.y=0;ap();box.querySelectorAll('input').forEach((i,n)=>i.value=[1,0,0][n]);}},'Reset'));
@@ -566,7 +568,7 @@ async function visitView(hs0,cslug,pre){
   if(!d||!d.room){host.replaceChildren(empty('Wall not found','This wall does not exist or has not been set up yet.',h('button',{class:'btn',onclick:home},'Back')));return;}
   const o=d.owner;
   host.replaceChildren();document.title='@'+o.username+' · OpenWalls';
-  if(!Auth.user||Auth.guest){const pc=h('div',{class:'vs-promo'},h('b',null,'Like this wall?'),h('span',null,'Paint something and hang it on a wall of your own.'),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>authSheet('signup','Create your free account to hang your paintings')},'Create my wall'),h('button',{class:'btn light',onclick:()=>pc.remove()},'Not now')));setTimeout(()=>{if(v.isConnected)v.append(pc);},6000);}
+  if(!Auth.user||Auth.guest){const pc=h('div',{class:'vs-promo'},h('b',null,'Like this wall?'),h('span',null,'Draw something or bid in the hall, then hang it on a wall of your own.'),h('div',{class:'row'},h('button',{class:'btn coral',onclick:()=>authSheet('signup','Create your free account to hang your paintings')},'Create my wall'),h('button',{class:'btn light',onclick:()=>pc.remove()},'Not now')));setTimeout(()=>{if(v.isConnected)v.append(pc);},6000);}
   let R=null;
   if(OWRoom.supported()){const card=h('div',{class:'room-card'});host.append(card);R=new OWRoom(card,{edit:false,zoomUI:true,onOpen:openItem,onToast:t=>toast(t)});R.load(d.room,d.items);App.teardown=()=>{R.destroy();document.title='OpenWalls';};}
   else{host.append(fallback(d));}

@@ -42,6 +42,7 @@ const OWDoodle=(()=>{
       if(tool==='bucket'){fill(p);return;}
       if(tool==='lasso'){lassoPath=[p];stroke={lasso:true};return;}
       push([lyr()]);base=copy(lyr().cv);sg.clearRect(0,0,W,H);style(sg,tool==='er');
+      if(tool==='line'||tool==='circle'){stroke={shape:true,a:p};return;}
       stroke={pts:[p,p],raw:p};dab(sg,p);if(mirror)dab(sg,[W-p[0],p[1]]);applyLive();
     }
     function move(e){
@@ -49,6 +50,7 @@ const OWDoodle=(()=>{
       if(gest&&ptrs.size>=2){doGest();return;}
       if(!stroke)return;const p=pt(e);
       if(stroke.lasso){lassoPath.push(p);render();return;}
+      if(stroke.shape){sg.clearRect(0,0,W,H);style(sg,false);const one=(a,b)=>{sg.beginPath();if(tool==='line'){sg.moveTo(a[0],a[1]);sg.lineTo(b[0],b[1]);}else{sg.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,Math.PI*2);}sg.stroke();};one(stroke.a,p);if(mirror)one([W-stroke.a[0],stroke.a[1]],[W-p[0],p[1]]);applyLive();return;}
       const f=[1,.55,.34,.2][sm],last=stroke.pts[stroke.pts.length-1],q=[last[0]+(p[0]-last[0])*f,last[1]+(p[1]-last[1])*f];
       const a=stroke.pts[stroke.pts.length-2],b=last,m1=[(a[0]+b[0])/2,(a[1]+b[1])/2],m2=[(b[0]+q[0])/2,(b[1]+q[1])/2];
       stroke.pts.push(q);style(sg,tool==='er');seg(sg,m1,b,m2);
@@ -60,6 +62,7 @@ const OWDoodle=(()=>{
       if(gest&&ptrs.size<2){gest=null;}
       if(!stroke)return;
       if(stroke.lasso){const P=lassoPath;lassoPath=null;stroke=null;if(P&&P.length>3){push([lyr()]);const g=lyr().cv.getContext('2d');g.save();g.globalAlpha=op.p1;g.fillStyle=color;g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();g.restore();}render();return;}
+      if(stroke.shape){stroke=null;base=null;return;}
       /* finish the last bit of the line */
       const s=stroke.pts,l=s[s.length-1],a=s[s.length-2];style(sg,tool==='er');sg.beginPath();sg.moveTo((a[0]+l[0])/2,(a[1]+l[1])/2);sg.lineTo(l[0],l[1]);sg.stroke();if(mirror){sg.beginPath();sg.moveTo(W-(a[0]+l[0])/2,(a[1]+l[1])/2);sg.lineTo(W-l[0],l[1]);sg.stroke();}
       applyLive();stroke=null;base=null;
@@ -88,7 +91,7 @@ const OWDoodle=(()=>{
     const bUndo=btn('dd-b','\u21b6',()=>restore(hist,redo),'Undo'),bRedo=btn('dd-b','\u21b7',()=>restore(redo,hist),'Redo');
     const bLayer=btn('dd-b wide','Line',()=>layerDlg(),'Layers');
     function syncBtns(){bUndo.disabled=!hist.length;bRedo.disabled=!redo.length;bLayer.textContent='\u2630 '+lyr().name;}
-    const tools=[['p1','Pen 1'],['p2','Pen 2'],['er','Eraser'],['bucket','Bucket'],['lasso','Lasso'],['pick','Pick color'],['mirror','Mirror'],['sm','Smoothing 1']];
+    const tools=[['p1','Pen 1'],['p2','Pen 2'],['er','Eraser'],['bucket','Bucket'],['lasso','Lasso'],['pick','Pick color'],['line','Line'],['circle','Circle'],['mirror','Mirror'],['sm','Smoothing 1']];
     const tb={};const grid=E('div',{class:'dd-tools'});
     tools.forEach(([id,name])=>{const b=E('button',{class:'dd-t',onclick:()=>choose(id)},name);tb[id]=b;grid.append(b);});
     function choose(id){

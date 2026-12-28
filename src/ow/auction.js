@@ -81,6 +81,7 @@ const OWAuction=(()=>{
     const fmtSecs=n=>{n=Math.max(0,Math.round(n||0));if(n<60)return n+' sec';if(n<3600)return Math.max(1,Math.round(n/60))+' min';const hh=Math.floor(n/3600),mm=Math.round(n%3600/60);return hh+' h'+(mm?' '+mm+' min':'');};
     /* how it was made: AI-made, or hand-drawn with the time it took */
     const madeTag=a=>a?(a.ai?'Made with AI'+(a.secs?' \u00b7 '+fmtSecs(a.secs):''):(a.secs?'Hand-drawn \u00b7 '+fmtSecs(a.secs):'')):'';
+    const noteEl=a=>h('div',{class:'da-note'},h('b',null,'Sold! \u201c'+a.title+'\u201d went for '+fmt(a.paid)+' coins'),h('div',{class:'da-row'},h('button',{class:'da-btn gold small',onclick:()=>shareCard({...a,artist:me.nick},'sold')},'Share on X'),h('button',{class:'da-btn small',onclick:async function(){try{await rpc('da_seen',{p_art:a.id});}catch(e){}me.unseen=(me.unseen||[]).filter(x=>x.id!==a.id);this.closest('.da-note').remove();}},'Dismiss')));
     /* ---- home ---- */
     async function home(){cur='home';stop();let L=[];try{L=await rpc('da_halls_list');}catch(e){}if(!alive)return;
       let top=null;try{const g=await rpc('da_gallery',{p_sort:'top',p_limit:1,p_off:0});top=g&&g[0];}catch(e){}if(!alive)return;
@@ -89,16 +90,15 @@ const OWAuction=(()=>{
       const artEl=h('img',{src:FEATURED[Math.floor(Math.random()*FEATURED.length)],alt:'Featured doodle'});const priceT=top?'Top sale '+fmt(top.paid)+' coins':'From 100M coins';
       const hero=h('div',{class:'da-hero2'},h('div',{class:'da-ht'},h('small',null,'Put a price on your art'),h('h1',null,'Doodle',h('br'),'Auction')),h('div',{class:'da-hf'},h('div',{class:'da-hi'},artEl),h('span',{class:'da-hp'},priceT)));
       const unfinished=OWDoodle.draft.get();
-      const un=(me.unseen||[]).map(a=>h('div',{class:'da-note'},h('b',null,'Sold! \u201c'+a.title+'\u201d went for '+fmt(a.paid)+' coins'),h('div',{class:'da-row'},h('button',{class:'da-btn gold small',onclick:()=>shareCard({...a,artist:me.nick},'sold')},'Share on X'),h('button',{class:'da-btn small',onclick:async function(){try{await rpc('da_seen',{p_art:a.id});}catch(e){}this.closest('.da-note').remove();}},'Dismiss'))));
-      const tile=(cls,ic,t,sub,fn)=>h('button',{class:'da-tile '+cls,onclick:fn},h('span',{class:'da-ic'},ic),h('b',null,t),h('small',null,sub));
-      const strip=h('div',{class:'da-strip'},...L.filter(x=>x.path).map(x=>h('button',{class:'da-sl',onclick:()=>go('#/auction/hall/'+x.id)},h('img',{src:pub(x.path),alt:x.title||''}),h('b',null,fmt(x.price)),h('small',null,x.crowd+' here'))));
+            const tile=(cls,ic,t,sub,fn)=>h('button',{class:'da-tile '+cls,onclick:fn},h('span',{class:'da-ic'},ic),h('b',null,t),h('small',null,sub));
+      const LIVE=L.filter(x=>x.path&&(x.phase==='open'||x.phase==='intro'));const strip=h('div',{class:'da-strip'},...LIVE.map(x=>h('button',{class:'da-sl',onclick:()=>go('#/auction/hall/'+x.id)},h('img',{src:pub(x.path),alt:x.title||''}),h('b',null,fmt(x.price)),h('small',null,x.crowd+' here'))));
       root.replaceChildren(bar('#/auction'),
         h('div',{class:'da-home'},hero,
           unfinished?h('button',{class:'da-resume',onclick:()=>gate(()=>draw())},h('img',{src:unfinished,alt:''}),h('div',null,h('b',null,'You have an unfinished drawing'),h('small',null,'Tap to carry on drawing'))):null,
-          ...un,
+          (me.unseen||[]).length?h('button',{class:'da-resume',onclick:()=>go('#/auction/mine')},h('div',null,h('b',null,'Your doodle sold!'),h('small',null,(me.unseen.length)+' sold \u00b7 tap to see'))):null,
           (!Auth.user||Auth.guest)?h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>authSheet('signin')},'Log in'),h('button',{class:'da-btn gold',onclick:()=>authSheet('signup','Sign up to keep your wall and coins on every device')},'Sign up')):h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>go('#/me')},'My profile')),
           h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','A brand new one every time',()=>gate(()=>auto())),tile('mint','\u{1F98A}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
-          L.some(x=>x.path)?h('div',{class:'da-sec'},h('b',null,'Going on right now'),strip):null,
+          LIVE.length?h('div',{class:'da-sec'},h('b',null,'Going on right now'),strip):null,
           h('div',{class:'da-list'},
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/rich')},h('b',null,'Expensive walls'),h('small',null,'Collectors with the priciest art')),
             h('button',{class:'da-lrow',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){toast(friendlyError(e),'err');}}},h('b',null,'My wall'),h('small',null,'Everything you have won or kept')),
@@ -110,7 +110,7 @@ const OWAuction=(()=>{
       calmOn();}
     /* ---- every hall, live ---- */
     function live(){cur='live';stop();const grid=h('div',{class:'da-lg'});root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h left'},'Live auctions'),h('p',{class:'da-fine'},'Tap a doodle to enter its hall.'),grid));
-      const load=async()=>{if(!alive||cur!=='live')return;try{const l=await rpc('da_halls_list'),off=l.length?l[0].now-Date.now():0;grid.replaceChildren(...l.map(x=>{const left=x.phase==='open'?Math.max(0,(x.ends+0-(Date.now()+off))/1000):0;
+      const load=async()=>{if(!alive||cur!=='live')return;try{const l=await rpc('da_halls_list'),off=l.length?l[0].now-Date.now():0;const act=l.filter(x=>x.path&&(x.phase==='open'||x.phase==='intro'));if(!act.length){grid.replaceChildren(h('p',{class:'da-fine'},'No bidding right now. Check back in a moment, or draw a doodle to start one.'));return;}grid.replaceChildren(...act.map(x=>{const left=x.phase==='open'?Math.max(0,(x.ends+0-(Date.now()+off))/1000):0;
         return h('button',{class:'da-lc',onclick:()=>go('#/auction/hall/'+x.id)},h('div',{class:'da-lf'},x.path&&x.phase!=='idle'?h('img',{src:pub(x.path),alt:x.title||''}):h('span',null,'Waiting for a doodle')),h('div',{class:'da-lb2'},h('i',{class:left<4&&x.phase==='open'?'low':'',style:'width:'+(x.phase==='open'?Math.min(100,left/12*100):0)+'%'})),h('b',null,x.phase==='idle'?x.name:(x.title||x.name)),h('em',null,x.phase==='idle'?'Empty hall':fmt(x.price)+' coins'),h('small',null,x.crowd+' in the hall'+(x.bids?'   '+x.bids+' bids':'')));}));}catch(e){}};
       load();T(load,2500);}
     /* ---- expensive walls ---- */
@@ -186,11 +186,21 @@ const OWAuction=(()=>{
       const relist=a=>h('button',{class:'da-btn small',onclick:async()=>{const n=prompt('Starting price in millions of coins (e.g. 100)','100');if(n==null)return;try{await rpc('da_relist',{p_art:a.id,p_start:Math.round(Math.max(1,+n||100)*1e6)});go('#/auction/queue');}catch(e){toast(friendlyError(e),'err');}}},a.status==='kept'?'Auction it':'Sell again');
       const can=a=>['sold','unsold','kept'].includes(a.status)&&(a.owned||(a.mine_drawn&&a.status==='unsold'));
       const row=a=>h('div',{class:'da-q'},h('img',{src:pub(a.path),alt:''}),h('div',null,h('b',null,a.title),h('div',null,label(a)),can(a)?relist(a):null));
-      try{const l=await rpc('da_my_art');box.replaceChildren(h('h1',{class:'da-h'},'My doodles'),h('div',{class:'da-2'},h('button',{class:'da-btn',onclick:()=>go('#/auction/queue')},'My place in line'),h('button',{class:'da-btn',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){}}},'My wall')),...(l.length?l.map(row):[h('p',null,'Nothing yet. Draw your first doodle.')]));}catch(e){box.textContent=friendlyError(e);}}
+      try{const l=await rpc('da_my_art');box.replaceChildren(h('h1',{class:'da-h'},'My doodles'),...(me&&me.unseen||[]).map(noteEl),h('div',{class:'da-2'},h('button',{class:'da-btn',onclick:()=>go('#/auction/queue')},'My place in line'),h('button',{class:'da-btn',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){}}},'My wall')),...(l.length?l.map(row):[h('p',null,'Nothing yet. Draw your first doodle.')]));}catch(e){box.textContent=friendlyError(e);}}
     /* ---- the gallery of everything sold ---- */
-    async function gallery(){cur='gallery';let sort='top';const grid=h('div',{class:'da-gg'}),tabs=h('div',{class:'da-2'});root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Sold doodles'),tabs,grid));
-      const load=async()=>{[...tabs.children].forEach((b,i)=>b.classList.toggle('on',(i?'new':'top')===sort));grid.replaceChildren(h('p',null,'\u2026'));try{const l=await rpc('da_gallery',{p_sort:sort,p_limit:40,p_off:0});grid.replaceChildren(...(l.length?l.map(a=>h('button',{class:'da-gc',onclick:()=>detail(a)},h('img',{src:pub(a.path),alt:a.title,loading:'lazy'}),h('b',null,a.title),h('em',null,fmt(a.paid)+' coins'),h('small',null,'Art: '+a.artist))):[h('p',null,'Nothing has sold yet.')]));}catch(e){grid.textContent=friendlyError(e);}};
-      tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'));load();}
+    async function gallery(){cur='gallery';let sort='top',q='';const grid=h('div',{class:'da-gg'}),tabs=h('div',{class:'da-3'}),inp=h('input',{type:'search',class:'da-search',placeholder:'Title, note or artist',maxlength:'40'}),go_=h('button',{class:'da-btn gold',onclick:()=>{q=inp.value.trim();load();}},'Search');
+      inp.addEventListener('keydown',e=>{if(e.key==='Enter'){q=inp.value.trim();load();}});
+      const likedBtn=h('button',{class:'da-btn block',onclick:()=>likedView()},'Drawings you liked');
+      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Sold doodles'),h('div',{class:'da-sbar'},inp,go_),tabs,likedBtn,grid));
+      const card=a=>h('button',{class:'da-gc',onclick:()=>detail(a)},h('img',{src:pub(a.path),alt:a.title,loading:'lazy'}),h('b',null,a.title),h('em',null,fmt(a.paid)+' coins'),h('small',null,'Art: '+a.artist+(a.likes?'  \u2665'+a.likes:'')));
+      const load=async()=>{[...tabs.children].forEach((b,k)=>b.classList.toggle('on',['top','new','liked'][k]===sort));grid.replaceChildren(h('p',null,'\u2026'));try{const l=await rpc('da_gallery_q',{p_sort:sort,p_limit:40,p_off:0,p_q:q});grid.replaceChildren(...(l.length?l.map(card):[h('p',null,q?'No doodles match "'+q+'".':'Nothing has sold yet.')]));}catch(e){grid.textContent=friendlyError(e);}};
+      tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'),h('button',{class:'da-btn',onclick:()=>{sort='liked';load();}},'Most liked'));load();
+      async function likedView(){let all=[],f='all';const g2=h('div',{class:'da-gg'}),t2=h('div',{class:'da-3'});
+        root.replaceChildren(bar('#/auction/gallery'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Drawings you liked'),t2,g2));
+        const show=()=>{const m=all.filter(a=>f==='all'||(f==='mine'&&a.mine)||(f==='bought'&&a.bought));[...t2.children].forEach((b,k)=>b.classList.toggle('on',['all','mine','bought'][k]===f));g2.replaceChildren(...(m.length?m.map(card):[h('p',null,'Nothing here yet. Tap the heart on a doodle in the hall to like it.')]));};
+        try{all=await rpc('da_liked');}catch(e){g2.textContent=friendlyError(e);return;}
+        const n=k=>all.filter(a=>k==='all'||(k==='mine'&&a.mine)||(k==='bought'&&a.bought)).length;
+        t2.append(h('button',{class:'da-btn on',onclick:()=>{f='all';show();}},'All '+n('all')),h('button',{class:'da-btn',onclick:()=>{f='mine';show();}},'Your drawing '+n('mine')),h('button',{class:'da-btn',onclick:()=>{f='bought';show();}},'Bought '+n('bought')));show();}}
     function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},(madeTag(a)?madeTag(a)+' \u00b7 ':'')+'Art: '+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
     /* ---- the hall ---- */
     function hall(id){cur='hall';stop();SK='ow_da_snd';OWHall.A.hallOn=true;OWHall.A.owner=inst;const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});T(()=>{if(!document.hidden)A.keepAlive();},2500);['touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(alive&&cur==='hall'&&!document.hidden)A.keepAlive();},{passive:true}));V.hooks.speak=(on_,wave)=>og.speak(on_,wave);
@@ -202,7 +212,7 @@ const OWAuction=(()=>{
       const cv=h('canvas',{class:'da-crowd',height:'150'}),padd=h('div',{class:'da-pad-no'},h('small',null,'Paddle'),h('b',null,'--')),bid=h('button',{class:'da-bid',disabled:true},'Raise paddle'),jump=h('button',{class:'da-jump'},'Jump'),pick=h('button',{class:'da-pick'},'Pick a price'),hint=h('div',{class:'da-hint'},'\u00a0');
       const topbar=bar('#/auction');
       const mixBtn=h('button',{class:'da-snd','aria-label':'Volume mixer',onclick:()=>mixer()},'\u2699');const sb_=topbar.querySelector('.da-snd');if(sb_)sb_.insertAdjacentElement('beforebegin',mixBtn);
-      root.replaceChildren(topbar,stage,h('div',{class:'da-info'},h('div',null,title,artist),rep),h('div',{class:'da-pbox'},bidder,h('div',{class:'da-prow'},price,cd),h('div',{class:'da-prog'},prog),h('div',{class:'da-hl'},hl,oh)),cv,h('div',{class:'da-ctl'},padd,h('div',{class:'da-bids'},bid,h('div',{class:'da-2'},jump,pick),hint)));
+      root.replaceChildren(topbar,stage,h('div',{class:'da-info'},h('div',null,title,artist),rep),h('div',{class:'da-hl da-hl2'},hl,oh),h('div',{class:'da-pbox'},bidder,h('div',{class:'da-prow'},price,cd),h('div',{class:'da-prog'},prog)),cv,h('div',{class:'da-ctl'},padd,h('div',{class:'da-bids'},bid,h('div',{class:'da-2'},jump,pick),hint)));
       const cr=HW.crowd(cv);cr.start(()=>alive&&cur==='hall'&&cv.isConnected);
       let st=null,off=0,artId=null,won=false,L=null,lastPhase=null,first=true,welcomed=false;
       const voiceRow=()=>{const vs=V.list();if(!vs.length)return h('p',{class:'da-fine'},'No English voices found on this phone. In your phone settings, open Text-to-speech and install an English (UK) voice, then reopen the app.');
@@ -247,7 +257,7 @@ const OWAuction=(()=>{
       const wall=async()=>{if(!st||!st.bids)return;try{const r=await rpc('da_bidder_room',{p_hall:id});if(r&&r.room)go(r.mine?'#/edit':'#/wallof/'+r.room);else toast('That is one of the hall\u2019s house guests. They have no wall.');}catch(e){toast(friendlyError(e),'err');}};
       bidder.onclick=wall;cv.onclick=wall;
       bid.onclick=()=>send(st.next,false);jump.onclick=()=>send(Math.max(st.next,nice(st.price*3)),true);pick.onclick=pickPrice;
-      heart.onclick=async()=>{if(!artId)return;try{const n=await rpc('da_like',{p_art:artId});heart.lastChild.textContent=n;heart.firstChild.textContent='\u2665';}catch(e){}};
+      heart.onclick=async()=>{if(!artId){toast('Nothing to like yet','err');return;}if(heart.dataset.busy)return;heart.dataset.busy='1';const was=heart.firstChild.textContent==='\u2665',cnt=+heart.lastChild.textContent||0;heart.firstChild.textContent=was?'\u2661':'\u2665';heart.lastChild.textContent=Math.max(0,cnt+(was?-1:1));heart.classList.remove('pop');void heart.offsetWidth;heart.classList.add('pop');try{const n=await rpc('da_like',{p_art:artId});heart.lastChild.textContent=n;}catch(e){heart.firstChild.textContent=was?'\u2665':'\u2661';heart.lastChild.textContent=cnt;toast(friendlyError(e),'err');}delete heart.dataset.busy;};
       rep.onclick=async()=>{if(!artId||!confirm('Report this doodle?'))return;try{await rpc('da_report',{p_art:artId});toast('Thanks. We will take a look.','ok');}catch(e){toast(friendlyError(e),'err');}};
       /* the lot, event by event */
       function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
@@ -293,7 +303,7 @@ const OWAuction=(()=>{
         const ph=st.phase;
         if(a&&a.id!==artId){artId=a.id;pic.replaceChildren(h('img',{src:pub(a.path),alt:a.title,onerror:function(){this.replaceWith(h('div',{class:'da-noimg'},a.title));}}));heart.firstChild.textContent=a.liked?'\u2665':'\u2661';}
         if(!a){artId=null;pic.replaceChildren();}pic.style.display=a?'':'none';
-        if(a){title.textContent=a.title;artist.textContent='Art: '+a.artist+(a.paid>0?'   Last price '+fmt(a.paid):'')+(madeTag(a)?'\n'+madeTag(a):'');heart.lastChild.textContent=a.likes;}else{title.textContent=ph==='idle'?'Waiting for guests':'\u00a0';artist.textContent=ph==='idle'?(st.queue?'The next doodle is about to go up':'The auction starts when someone sends a doodle'):'\u00a0';}
+        if(a){title.textContent=a.title;artist.textContent='Art: '+a.artist+(a.paid>0?'   Last price '+fmt(a.paid):'')+(madeTag(a)?'\n'+madeTag(a):'');if(!heart.dataset.busy){heart.lastChild.textContent=a.likes;heart.firstChild.textContent=a.liked?'\u2665':'\u2661';}}else{title.textContent=ph==='idle'?'Waiting for guests':'\u00a0';artist.textContent=ph==='idle'?(st.queue?'The next doodle is about to go up':'The auction starts when someone sends a doodle'):'\u00a0';}
         price.innerHTML=ph==='open'||ph==='sold'?'<b>'+fmt(st.price)+'</b> coins':ph==='intro'&&a?'<b>'+fmt(st.price)+'</b> coins':'<b>\u2014</b>';
         bidder.textContent=ph==='open'||ph==='sold'?(st.bids?'No. '+st.bidder_no+' '+st.bidder_name:'Starting price'):'\u00a0';
         cd.textContent=ph==='open'?Math.ceil(left):'';prog.style.width=ph==='open'?clamp(left/(st.bids?10:20)*100,0,100)+'%':'0%';prog.className=left<4?'low':'';

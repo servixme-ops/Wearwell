@@ -120,7 +120,7 @@ const OWHall=(()=>{
       const p=(async()=>{if(this.down()||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
           const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang,voice:vo})});
-          if(!rs.ok){if(rs.status===501||rs.status===401||rs.status===403){this.remoteOK=false;this.offUntil=Date.now()+300000;}else if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+90000;}return null;}
+          if(!rs.ok){if(rs.status===429){this.remoteOK=false;this.offUntil=Date.now()+5000;return null;}if(rs.status===501||rs.status===401||rs.status===403){this.remoteOK=false;this.offUntil=Date.now()+300000;}else if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+90000;}return null;}
           const ab=await rs.arrayBuffer();if(!ab||ab.byteLength<500)return null;const buf=await A.ctx.decodeAudioData(ab);this.cache.set(key,buf);if(this.cache.size>90)this.cache.delete(this.cache.keys().next().value);this.remoteOK=true;this.fails=0;return buf;}
         catch(e){if(++this.fails>=3){this.remoteOK=false;this.offUntil=Date.now()+90000;}return null;}})();
       this.pend.set(key,p);p.finally(()=>this.pend.delete(key));return p;},
@@ -196,11 +196,11 @@ const OWHall=(()=>{
           else if(t===2){[-1,1].forEach(q=>{g.beginPath();g.moveTo(x+q*3*s,y-3*s);g.lineTo(x+q*8*s,y-12*s);g.lineTo(x+q*12*s,y+2*s);g.closePath();g.fill();});}
           else if(t===3){g.fillRect(x-8*s,y-8*s,16*s,9*s);g.fillRect(x-12*s,y-1.5*s,24*s,3.4*s);}
           else if(t===4){g.beginPath();g.arc(x,y-4*s,5*s,0,7);g.fill();}};
-        const loop=()=>{if(!alive())return;raf=requestAnimationFrame(loop);const w=cv.clientWidth||360;if(cv.width!==w)cv.width=w;const W=cv.width,t=performance.now()/1000,cl=t<clap;g.clearRect(0,0,W,cv.height);
-          const sc=Math.max(.85,Math.min(1.25,W/380));
-          for(let ri=0;ri<5;ri++){F.forEach(f=>{if(f.r!==ri)return;if(t>f.na){f.ae=t;f.na=t+rnd(3,10);}const k=t-f.ae,bob=f.occ&&k<.5?Math.sin(k/.5*Math.PI)*2.6:0,ab=f.occ&&cl?Math.abs(Math.sin(t*9+f.ph))*5:0,x=f.x*W,y=f.y-bob-ab,s=f.s*sc;
-            g.fillStyle=f.occ?f.c:(ri%2?'#2c0f1a':'#34121f');body(x,y,s,f.t);});}
-          pad=pad.filter(p=>t-p.t<p.hold+.7);pad.forEach(p=>{const a=t-p.t,e=a<.25?1-Math.pow(1-a/.25,3):a>p.hold?Math.max(0,1-(a-p.hold)/.35):1,f=p.f,s=f.s*sc,x=f.x*W,H0=34*s,y=f.y-e*H0-14*s,bw=30*s,bh=24*s;
+        const loop=()=>{if(!alive())return;raf=requestAnimationFrame(loop);const w=cv.clientWidth||360,hh=Math.max(60,cv.clientHeight||150);if(cv.width!==w)cv.width=w;if(cv.height!==hh)cv.height=hh;const W=cv.width,H=cv.height,t=performance.now()/1000,cl=t<clap;g.clearRect(0,0,W,H);
+          const sc=Math.max(.85,Math.min(1.25,W/380))*Math.max(.62,Math.min(1,H/150)),frontY=H-34*1.14*sc+3,backY=13*.78*sc+1;
+          for(let ri=0;ri<5;ri++){F.forEach(f=>{if(f.r!==ri)return;if(t>f.na){f.ae=t;f.na=t+rnd(3,10);}const k=t-f.ae,bob=f.occ&&k<.5?Math.sin(k/.5*Math.PI)*2.6:0,ab=f.occ&&cl?Math.abs(Math.sin(t*9+f.ph))*5:0,x=f.x*W,y0=backY+(f.r/4)*(frontY-backY),y=y0-bob-ab,s=f.s*sc;f.yy=y0;
+            g.globalAlpha=f.occ?1:.2;g.fillStyle=f.c;body(x,y,s,f.t);g.globalAlpha=1;});}
+          pad=pad.filter(p=>t-p.t<p.hold+.7);pad.forEach(p=>{const a=t-p.t,e=a<.25?1-Math.pow(1-a/.25,3):a>p.hold?Math.max(0,1-(a-p.hold)/.35):1,f=p.f,s=f.s*sc,x=f.x*W,H0=34*s,y=(f.yy||f.y)-e*H0-14*s,bw=30*s,bh=24*s;
             g.fillStyle='#8a5a2a';g.fillRect(x-1.6*s,y+bh-3,3.2*s,e*H0+10*s);g.fillStyle='#f6ecd9';g.strokeStyle='#d9a62e';g.lineWidth=2.4;g.beginPath();g.roundRect?g.roundRect(x-bw/2,y,bw,bh,4):g.rect(x-bw/2,y,bw,bh);g.fill();g.stroke();g.fillStyle='#7a1428';g.font='900 '+Math.round(14*s)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(p.no||''),x,y+bh/2+1);g.textBaseline='alphabetic';});};
         loop();},
       stop(){cancelAnimationFrame(raf);}};
