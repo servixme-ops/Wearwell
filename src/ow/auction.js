@@ -262,7 +262,7 @@ const OWAuction=(()=>{
             ps.forEach((pv,ix)=>{const cnt=st.bids-ps.length+1+ix,nx=ix<ps.length-1?ps[ix+1]:st.next,fst=prev===0&&ix===0;
               const[[sp,sh],style]=(pq.length>=2&&!fst)?shortAck(pv):ack(fst,pv,nx,cnt);
               if(ix===ps.length-1)L.said['b'+st.bids]=1;
-              pq.push({sp,sh,style,lot:L.id});while(pq.length>14)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}});
+              pq.push({sp,sh,style,lot:L.id});if(ix===ps.length-1){try{const S2=SCR();V.fetchRemote(S2.once(S2.w(pv),fmt(pv))[0],'final');}catch(e){}}while(pq.length>14)pq.shift();try{V.fetchRemote(sp,style);}catch(e){}});
             pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
           if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
