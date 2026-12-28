@@ -2414,3 +2414,5 @@ html:not([data-theme=dark]) .da.hallmode .da-btn{background:#6a1a30;color:#fff}
 .da-heart.pop{animation:daPop .35s ease}@keyframes daPop{50%{transform:scale(1.25)}}
 
 .da-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.da-3 .da-btn{padding:10px 4px;font-size:13px}.da-sbar{display:flex;gap:8px;margin:10px 0}.da-search{flex:1;min-width:0;border:2px solid #d8a93c;border-radius:12px;padding:12px;font-size:16px;background:#fff;color:#1a1a1a}
+
+.dd-t{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px!important}.dd-t svg{display:block}.dd-tl{line-height:1.1}

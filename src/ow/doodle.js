@@ -92,8 +92,10 @@ const OWDoodle=(()=>{
     const bLayer=btn('dd-b wide','Line',()=>layerDlg(),'Layers');
     function syncBtns(){bUndo.disabled=!hist.length;bRedo.disabled=!redo.length;bLayer.textContent='\u2630 '+lyr().name;}
     const tools=[['p1','Pen 1'],['p2','Pen 2'],['er','Eraser'],['bucket','Bucket'],['lasso','Lasso'],['pick','Pick color'],['line','Line'],['circle','Circle'],['mirror','Mirror'],['sm','Smoothing 1']];
+const IC={p1:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>',p2:'<path d="M4 20l4-1 11-11-3-3L5 16z" fill="currentColor" fill-opacity=".25"/><path d="M14 7l3 3"/>',er:'<path d="M8 20h11M5 15l9-9 5 5-6 6H8z"/><path d="M9 10l5 5"/>',bucket:'<path d="M5 12l7-7 7 7-6 6a2 2 0 0 1-3 0z"/><path d="M19 15c1.5 2 1.5 3 0 4-1.500-1-1.500-2 0-4z" fill="currentColor"/>',lasso:'<ellipse cx="12" cy="9" rx="8" ry="5" stroke-dasharray="3 2.500"/><path d="M8 13c-1 3 0 5 3 6"/>',pick:'<path d="M14 5l5 5M5 19l1-4 9-9 3 3-9 9z"/><path d="M15 4l5 5"/>',line:'<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.800" fill="currentColor"/><circle cx="19" cy="5" r="1.800" fill="currentColor"/>',circle:'<circle cx="12" cy="12" r="8"/>',mirror:'<path d="M12 3v18" stroke-dasharray="2 2.500"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',sm:'<path d="M3 15c3-8 6-8 9 0s6 8 9 0"/>'};
+    const ico=id=>{const sp=document.createElementNS('http://www.w3.org/2000/svg','svg');sp.setAttribute('viewBox','0 0 24 24');sp.setAttribute('width','22');sp.setAttribute('height','22');sp.setAttribute('fill','none');sp.setAttribute('stroke','currentColor');sp.setAttribute('stroke-width','1.8');sp.setAttribute('stroke-linecap','round');sp.setAttribute('stroke-linejoin','round');sp.innerHTML=IC[id]||'';return sp;};
     const tb={};const grid=E('div',{class:'dd-tools'});
-    tools.forEach(([id,name])=>{const b=E('button',{class:'dd-t',onclick:()=>choose(id)},name);tb[id]=b;grid.append(b);});
+    tools.forEach(([id,name])=>{const b=E('button',{class:'dd-t',onclick:()=>choose(id)},ico(id),E('span',{class:'dd-tl'},name));tb[id]=b;grid.append(b);});
     function choose(id){
       if(id==='mirror'){mirror=!mirror;sync();return;}
       if(id==='sm'){sm=(sm+1)%4;sync();return;}
@@ -107,7 +109,7 @@ const OWDoodle=(()=>{
     const bZi=btn('dd-b','+',()=>zoomBy(1.4),'Zoom in'),bZo=btn('dd-b','\u2212',()=>zoomBy(1/1.4),'Zoom out');
     const sws=E('div',{class:'dd-pal'});PAL.forEach(c=>sws.append(E('button',{class:'dd-c','data-c':c,style:'background:'+c,'aria-label':c,onclick:()=>{prevColor=color;color=c;sync();}})));
     sws.append(E('button',{class:'dd-c rainbow','aria-label':'More colours',onclick:()=>cin.click()}));
-    function sync(){tools.forEach(([id])=>{const on=id===tool||(id==='mirror'&&mirror)||(id==='sm'&&sm>0);tb[id].classList.toggle('on',on);});tb.sm.textContent='Smoothing '+sm;
+    function sync(){tools.forEach(([id])=>{const on=id===tool||(id==='mirror'&&mirror)||(id==='sm'&&sm>0);tb[id].classList.toggle('on',on);});tb.sm.lastChild.textContent='Smoothing '+sm;
       sw0.style.background=color;[...sws.children].forEach(b=>b.classList.toggle('on',b.dataset.c===color));sizes.forEach((b,i)=>b.classList.toggle('on',size===[4,9,16][i]));cin.value=/^#[0-9a-f]{6}$/i.test(color)?color:'#1d1d1d';syncBtns();}
     /* dialogs */
     const dlg=(title,...body)=>{const d=E('div',{class:'dd-dlg'},E('div',{class:'dd-card'},E('h3',null,title),...body));ov.append(d);return d;};
