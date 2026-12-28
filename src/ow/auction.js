@@ -66,7 +66,7 @@ const OWAuction=(()=>{
       if(me.gift)toast('Daily gift: +'+fmt(me.gift)+' coins!','ok');
       const wm=/^auction\/wall\/([0-9a-f-]{36})/i.exec(path||'');if(wm){wall(wm[1]);return;}
       const m=/^auction\/(\w+)(?:\/(\d+))?/.exec(path||'');const pg=m?m[1]:'home';
-      if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
+      if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='mygallery')mygallery();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
     /* ---- the first-time name ---- */
     function gate(fn){let ok=false;try{ok=localStorage.getItem('ow_da_named')==='1';}catch(e){}
       /* an account's username is not the auction name: if the name is still just the username, ask for a real nickname */
@@ -103,7 +103,8 @@ const OWAuction=(()=>{
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/rich')},h('b',null,'Expensive walls'),h('small',null,'Collectors with the priciest art')),
             h('button',{class:'da-lrow',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){toast(friendlyError(e),'err');}}},h('b',null,'My wall'),h('small',null,'Everything you have won or kept')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/gallery')},h('b',null,'Sold doodles'),h('small',null,'Highest price and newest')),
-            h('button',{class:'da-lrow',onclick:()=>go('#/auction/mine')},h('b',null,'My doodles and queue'),h('small',null,'Your place in line'))),
+            h('button',{class:'da-lrow',onclick:()=>go('#/auction/mine')},h('b',null,'My doodles and queue'),h('small',null,'Your place in line')),
+            h('button',{class:'da-lrow',onclick:()=>go('#/auction/mygallery')},h('b',null,'My gallery'),h('small',null,'Drawings you liked'))),
           h('ol',{class:'da-how'},h('li',null,'Draw a doodle, or let the app make one.'),h('li',null,'Doodles go up in the order they arrive. Nobody skips the line.'),h('li',null,'The fox auctions it. The top bidder wins and it hangs on their wall.')),
           h('p',{class:'da-fine'},'The hall takes 10% of each sale. When art is resold, the artist gets 5%. Coins only exist in this game and cannot be exchanged for money. Some bidders are friendly house guests, so doodles can sell even when it is quiet.'),
           h('p',{class:'da-fine'},h('a',{href:'privacy.html'},'Privacy'),' \u00b7 ',h('a',{href:'terms.html'},'Terms'),' \u00b7 ',h('a',{href:'mailto:hello@openwalls.app'},'Contact'))));
@@ -190,17 +191,18 @@ const OWAuction=(()=>{
     /* ---- the gallery of everything sold ---- */
     async function gallery(){cur='gallery';let sort='top',q='';const grid=h('div',{class:'da-gg'}),tabs=h('div',{class:'da-3'}),inp=h('input',{type:'search',class:'da-search',placeholder:'Title, note or artist',maxlength:'40'}),go_=h('button',{class:'da-btn gold',onclick:()=>{q=inp.value.trim();load();}},'Search');
       inp.addEventListener('keydown',e=>{if(e.key==='Enter'){q=inp.value.trim();load();}});
-      const likedBtn=h('button',{class:'da-btn block',onclick:()=>likedView()},'Drawings you liked');
-      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Sold doodles'),h('div',{class:'da-sbar'},inp,go_),tabs,likedBtn,grid));
+            root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Sold doodles'),h('div',{class:'da-sbar'},inp,go_),tabs,grid));
       const card=a=>h('button',{class:'da-gc',onclick:()=>detail(a)},h('img',{src:pub(a.path),alt:a.title,loading:'lazy'}),h('b',null,a.title),h('em',null,fmt(a.paid)+' coins'),h('small',null,'Art: '+a.artist+(a.likes?'  \u2665'+a.likes:'')));
       const load=async()=>{[...tabs.children].forEach((b,k)=>b.classList.toggle('on',['top','new','liked'][k]===sort));grid.replaceChildren(h('p',null,'\u2026'));try{const l=await rpc('da_gallery_q',{p_sort:sort,p_limit:40,p_off:0,p_q:q});grid.replaceChildren(...(l.length?l.map(card):[h('p',null,q?'No doodles match "'+q+'".':'Nothing has sold yet.')]));}catch(e){grid.textContent=friendlyError(e);}};
       tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'),h('button',{class:'da-btn',onclick:()=>{sort='liked';load();}},'Most liked'));load();
-      async function likedView(){let all=[],f='all';const g2=h('div',{class:'da-gg'}),t2=h('div',{class:'da-3'});
-        root.replaceChildren(bar('#/auction/gallery'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'Drawings you liked'),t2,g2));
-        const show=()=>{const m=all.filter(a=>f==='all'||(f==='mine'&&a.mine)||(f==='bought'&&a.bought));[...t2.children].forEach((b,k)=>b.classList.toggle('on',['all','mine','bought'][k]===f));g2.replaceChildren(...(m.length?m.map(card):[h('p',null,'Nothing here yet. Tap the heart on a doodle in the hall to like it.')]));};
+}
+    const gcard=a=>h('button',{class:'da-gc',onclick:()=>detail(a)},h('img',{src:pub(a.path),alt:a.title,loading:'lazy'}),h('b',null,a.title),h('em',null,fmt(a.paid)+' coins'),h('small',null,'Art: '+a.artist+(a.likes?'  \u2665'+a.likes:'')));
+      async function mygallery(){cur='mygallery';let all=[],f='all';const g2=h('div',{class:'da-gg'}),t2=h('div',{class:'da-3'});
+        root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'My gallery'),h('p',{class:'da-fine'},'Drawings you liked.'),t2,g2));
+        const show=()=>{const m=all.filter(a=>f==='all'||(f==='mine'&&a.mine)||(f==='bought'&&a.bought));[...t2.children].forEach((b,k)=>b.classList.toggle('on',['all','mine','bought'][k]===f));g2.replaceChildren(...(m.length?m.map(gcard):[h('p',null,'Nothing here yet. Tap the heart on a doodle in the hall to like it.')]));};
         try{all=await rpc('da_liked');}catch(e){g2.textContent=friendlyError(e);return;}
         const n=k=>all.filter(a=>k==='all'||(k==='mine'&&a.mine)||(k==='bought'&&a.bought)).length;
-        t2.append(h('button',{class:'da-btn on',onclick:()=>{f='all';show();}},'All '+n('all')),h('button',{class:'da-btn',onclick:()=>{f='mine';show();}},'Your drawing '+n('mine')),h('button',{class:'da-btn',onclick:()=>{f='bought';show();}},'Bought '+n('bought')));show();}}
+        t2.append(h('button',{class:'da-btn on',onclick:()=>{f='all';show();}},'All '+n('all')),h('button',{class:'da-btn',onclick:()=>{f='mine';show();}},'Your drawing '+n('mine')),h('button',{class:'da-btn',onclick:()=>{f='bought';show();}},'Bought '+n('bought')));show();}
     function detail(a){const sh=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,a.title),h('button',{onclick:()=>sh.remove()},'\u00d7')),h('div',{class:'da-dt'},h('img',{src:pub(a.path),alt:a.title}),h('h2',null,fmt(a.paid)+' coins'),h('p',null,a.descr||''),h('p',{class:'da-fine'},(madeTag(a)?madeTag(a)+' \u00b7 ':'')+'Art: '+a.artist+' \u00b7 bought by '+a.buyer+' \u00b7 '+a.bids+' bids'+(a.sales>1?' \u00b7 resold '+(a.sales-1)+' time(s)':'')),h('button',{class:'da-btn',onclick:()=>shareCard(a,'sold')},'Share')));root.append(sh);}
     /* ---- the hall ---- */
     function hall(id){cur='hall';stop();SK='ow_da_snd';OWHall.A.hallOn=true;OWHall.A.owner=inst;const HW=OWHall,A=HW.A,V=HW.V,words=HW.words;A.init();A.applyMix();A.ambience();root.classList.add('hallmode');addEventListener('pointerdown',()=>A.resume(),{once:true});T(()=>{if(!document.hidden)A.keepAlive();},2500);['touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(alive&&cur==='hall'&&!document.hidden)A.keepAlive();},{passive:true}));V.hooks.speak=(on_,wave)=>og.speak(on_,wave);
