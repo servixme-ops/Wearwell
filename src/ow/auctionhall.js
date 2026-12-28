@@ -142,7 +142,7 @@ const OWHall=(()=>{
   if(window.speechSynthesis){V.load();try{speechSynthesis.addEventListener('voiceschanged',()=>V.load());}catch(e){}}
   /* ---- the owl ---- */
   const LSG=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
-  const animal=()=>LSG('ow_da_animal')||'fox';
+  const animal=()=>'fox';
   const FOX='<svg viewBox="0 0 220 240" aria-hidden="true"><g class="o-all">'+
     '<path d="M146 176 Q218 168 206 96 Q192 132 144 142 Z" fill="#e0702f"/><path d="M206 96 Q199 118 186 128 Q200 124 207 108 Z" fill="#fbf1e0"/>'+
     '<g class="o-body">'+
@@ -200,7 +200,7 @@ const OWHall=(()=>{
           const sc=Math.max(.85,Math.min(1.25,W/380))*Math.max(.62,Math.min(1,H/150)),frontY=H-34*1.14*sc+3,backY=13*.78*sc+1;
           for(let ri=0;ri<5;ri++){F.forEach(f=>{if(f.r!==ri)return;if(t>f.na){f.ae=t;f.na=t+rnd(3,10);}const k=t-f.ae,bob=f.occ&&k<.5?Math.sin(k/.5*Math.PI)*2.6:0,ab=f.occ&&cl?Math.abs(Math.sin(t*9+f.ph))*5:0,x=f.x*W,y0=backY+(f.r/4)*(frontY-backY),y=y0-bob-ab,s=f.s*sc;f.yy=y0;
             g.globalAlpha=f.occ?1:.2;g.fillStyle=f.c;body(x,y,s,f.t);g.globalAlpha=1;});}
-          pad=pad.filter(p=>t-p.t<p.hold+.7);pad.forEach(p=>{const a=t-p.t,e=a<.25?1-Math.pow(1-a/.25,3):a>p.hold?Math.max(0,1-(a-p.hold)/.35):1,f=p.f,s=f.s*sc,x=f.x*W,H0=34*s,y=(f.yy||f.y)-e*H0-14*s,bw=30*s,bh=24*s;
+          pad=pad.filter(p=>t-p.t<p.hold+.7);pad.forEach(p=>{const a=t-p.t,e=a<.25?1-Math.pow(1-a/.25,3):a>p.hold?Math.max(0,1-(a-p.hold)/.35):1,f=p.f,s=f.s*Math.max(.85,Math.min(1.25,W/380)),x=f.x*W,H0=34*f.s*sc,y=(f.yy||f.y)-e*H0-14*s,bw=30*s,bh=24*s;
             g.fillStyle='#8a5a2a';g.fillRect(x-1.6*s,y+bh-3,3.2*s,e*H0+10*s);g.fillStyle='#f6ecd9';g.strokeStyle='#d9a62e';g.lineWidth=2.4;g.beginPath();g.roundRect?g.roundRect(x-bw/2,y,bw,bh,4):g.rect(x-bw/2,y,bw,bh);g.fill();g.stroke();g.fillStyle='#7a1428';g.font='900 '+Math.round(14*s)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(p.no||''),x,y+bh/2+1);g.textBaseline='alphabetic';});};
         loop();},
       stop(){cancelAnimationFrame(raf);}};

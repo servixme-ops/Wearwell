@@ -220,7 +220,7 @@ const OWAuction=(()=>{
       const voiceRow=()=>{const vs=V.list();if(!vs.length)return h('p',{class:'da-fine'},'No English voices found on this phone. In your phone settings, open Text-to-speech and install an English (UK) voice, then reopen the app.');
         const sel=h('select',{class:'da-in'},h('option',{value:''},'Best match'),...vs.map(v=>h('option',{value:v.voiceURI,selected:v===V.voice&&LS_('ow_da_voice')===v.voiceURI},v.name+' ('+v.lang+')')));
         sel.onchange=()=>{V.choose(sel.value);V.cancel();setTimeout(()=>V.say('Ladies and gentlemen, welcome. Our next lot is ready.','welcome',5),150);};
-        return h('label',{class:'da-mx'},h('span',null,'Owl voice on this phone'),sel,h('small',{class:'da-fine'},'Pick the most natural English voice. A UK voice sounds best.'));};
+        return h('label',{class:'da-mx'},h('span',null,'Fox voice on this phone'),sel,h('small',{class:'da-fine'},'Pick the most natural English voice. A UK voice sounds best.'));};
       const LS_=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
       const aniRow=()=>{const sel=h('select',{class:'da-in'},h('option',{value:'fox',selected:HW.animal()==='fox'},'Fox'),h('option',{value:'owl',selected:HW.animal()==='owl'},'Owl'));sel.onchange=()=>{try{localStorage.setItem('ow_da_animal',sel.value);}catch(e){}toast('Auctioneer changed. Re-enter the hall to see them.');};return h('label',{class:'da-mx'},h('span',null,'Auctioneer'),sel);};
       const vlRow=()=>{const cur_=OWHall.vlang(),sel=h('select',{class:'da-in'},...[['en','English'],['ja','\u65e5\u672c\u8a9e (energetic)'],['fr','Fran\u00e7ais']].map(([v,n])=>h('option',{value:v,selected:v===cur_},n)));
@@ -231,10 +231,10 @@ const OWAuction=(()=>{
         fr:[['fr-FR-HenriNeural','Henri'],['fr-FR-RemyMultilingualNeural','Remy'],['fr-FR-AlainNeural','Alain'],['fr-FR-ClaudeNeural','Claude'],['fr-FR-DeniseNeural','Denise (woman)'],['fr-FR-EloiseNeural','Eloise (girl)']]};
       const fvRow=()=>{const lg=OWHall.vlang(),cur_=LS_('ow_da_v_'+lg)||(lg==='en'?'en-GB-RyanNeural':FV[lg][0][0]),sel=h('select',{class:'da-in'},...FV[lg].map(([v,n])=>h('option',{value:v,selected:v===cur_},n)));
         const play=()=>{V.cancel();V.remoteOK=null;V.fails=0;V.offUntil=0;const S=OWHall.script();setTimeout(()=>V.say(S.welcome[0],'welcome',5),150);};
-        sel.onchange=()=>{try{localStorage.setItem('ow_da_v_'+lg,sel.value);}catch(e){}toast('Loading the voice\u2026');play();};
-        return h('label',{class:'da-mx'},h('span',null,'Fox voice (pick one, you will hear it)'),sel,h('button',{class:'da-big',type:'button',onclick:(e)=>{e.preventDefault();play();}},'\u25b6 Play sample'));};
+        sel.onchange=()=>{try{localStorage.setItem('ow_da_v_'+lg,sel.value);}catch(e){}toast('Voice changed');};
+        return h('label',{class:'da-mx'},h('span',null,'Fox voice'),sel);};
       const mixer=()=>{const row=(k,lab)=>{const r=h('input',{type:'range',min:'0',max:'1',step:'0.05',value:String(HW.mix[k])});r.oninput=()=>A.setMix(k,+r.value);return h('label',{class:'da-mx'},h('span',null,lab),r);};
-        const sh=modal(h('div',{class:'da-sh'},h('b',null,'Hall sound'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt left'},row('voice','Owl voice'),row('amb','Background ambience'),row('sfx','Sound effects'),row('mus','Music'),aniRow(),vlRow(),fvRow(),h('p',{class:'da-fine'},'The speaker icon turns everything on or off.')));};
+        const sh=modal(h('div',{class:'da-sh'},h('b',null,'Hall sound'),h('button',{onclick:()=>sh.remove()},'\u00d7')));sh.append(h('div',{class:'da-dt left'},row('voice','Fox voice'),row('amb','Background ambience'),row('sfx','Sound effects'),row('mus','Music'),vlRow(),fvRow(),h('p',{class:'da-fine'},'The speaker icon turns everything on or off.')));};
       const modal=(el)=>{const sh=h('div',{class:'da-sheet'},el);root.append(sh);return sh;};
       /* what the owl says: the words he speaks, and the text shown in the bubble */
       const say=(spoken,shown,style,prio,key)=>{if(!L)return;if(key){if(L.said[key])return;L.said[key]=1;}bubble.textContent=shown||spoken;og.say(Math.max(1600,spoken.length*68));V.say(spoken,style,prio);};
