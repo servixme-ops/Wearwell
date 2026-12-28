@@ -129,7 +129,7 @@ const OWHall=(()=>{
     say(text,style,prio,done,valid){if(!on()||!mix.voice){done&&done();return false;}if(!this.ready)this.load();
       if(this.active&&(this.prio>(prio||1)||((prio||1)>=3&&this.prio===(prio||1)))){/* a more important line is speaking: wait for it instead of losing this one */
         const q=this.q||(this.q=[]);q.push({text,style,prio,done,valid,at:Date.now()});while(q.length>8)q.shift();return true;}
-      this.halt();const tok=++this.tok;this.prio=prio||1;this.active=true;this.speaking(false);
+      this.halt();this.since=Date.now();const tok=++this.tok;this.prio=prio||1;this.active=true;this.speaking(false);
       const finish=()=>{if(tok!==this.tok)return;this.active=false;this.prio=0;this.src=null;this.speaking(false);done&&done();const q=this.q;while(q&&q.length){const n=q.shift();if(Date.now()-n.at>15000){n.done&&n.done();continue;}if(n.valid&&!n.valid()){n.done&&n.done();continue;}this.say(n.text,n.style,n.prio,n.done,n.valid);break;}};
       /* no robot voice: if the ElevenLabs voice is not available the owl stays quiet (the speech bubble still shows the words) */
       const tts=()=>{finish();};
