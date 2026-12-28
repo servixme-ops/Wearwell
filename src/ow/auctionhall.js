@@ -109,7 +109,7 @@ const OWHall=(()=>{
     cancel(){this.q=[];this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     down(){if(this.remoteOK===false&&Date.now()>this.offUntil){this.remoteOK=null;this.fails=0;}return this.remoteOK===false;},
-    fetchRemote(text,style0){const style=style0==='fast'?'hot':style0,lang=vlang(),vo=LSv('ow_da_v_'+lang)||(lang==='en'?'en-GB-RyanNeural':''),key=lang+'|'+vo+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
+    fetchRemote(text,style){const lang=vlang(),vo=LSv('ow_da_v_'+lang)||(lang==='en'?'en-GB-RyanNeural':''),key=lang+'|'+vo+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
       const p=(async()=>{if(this.down()||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
           const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang,voice:vo})});
@@ -129,7 +129,7 @@ const OWHall=(()=>{
       if(this.down()||!A.ctx){tts();return true;}
       let late=false;const to=setTimeout(()=>{late=true;tts();},7000);
       this.fetchRemote(text,style).then(buf=>{if(late||tok!==this.tok)return;clearTimeout(to);if(valid&&!valid()){finish();return;}if(!buf){tts();return;}
-        try{const s=A.ctx.createBufferSource();s.buffer=buf;try{if(style==='fast')s.playbackRate.value=1.15;}catch(e){}s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);setTimeout(finish,Math.min(30000,(buf.duration||4)*1000+2500));}catch(e){tts();}});
+        try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);setTimeout(finish,Math.min(30000,(buf.duration||4)*1000+2500));}catch(e){tts();}});
       return true;}
   };
   if(window.speechSynthesis){V.load();try{speechSynthesis.addEventListener('voiceschanged',()=>V.load());}catch(e){}}
