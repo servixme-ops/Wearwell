@@ -257,7 +257,7 @@ const OWAuction=(()=>{
         if(!L)return;
         if(ph==='intro'&&a&&!L.said.intro){L.said.intro=1;A.stopMusic();dim.classList.add('on');spot.classList.add('on');pic.classList.remove('rv');void pic.offsetWidth;pic.classList.add('rv');A.chime();
           const S=SCR(),tt=String(a.title||'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().slice(0,36),ln=S.intro(tt);
-          bubble.textContent=ln[1];og.say(2800);clearTimeout(L.introT);L.introT=setTimeout(()=>{if(L)L.introDone=1;},7000);setTimeout(()=>{V.say(ln[0],'intro',3,()=>{if(L)L.introDone=1;});},250);}
+          bubble.textContent=ln[1];og.say(2800);try{V.cancel();pq.length=0;pqBusy=false;clearTimeout(fuT.t);}catch(e){}clearTimeout(L.introT);L.introT=setTimeout(()=>{if(L)L.introDone=1;},7000);setTimeout(()=>{V.say(ln[0],'intro',3,()=>{if(L)L.introDone=1;});},250);}
         if(ph==='open'){if(!L.openAt)L.openAt=now;dim.classList.remove('on');spot.classList.remove('on');
           if(Array.isArray(st.ladder)){try{const S3=SCR(),L3=OWHall.vlang(),sf=L3==='fr'?' pi\u00e8ces !':L3==='ja'?'\uff01':'!';st.ladder.slice(0,3).forEach(pv=>{const t=S3.w(pv)+sf;if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'fast');}});
             const t0=st.ladder[0];if(t0){S3.fu.forEach(f=>{const t=typeof f==='function'?f(S3.w,t0):f;if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'bid');}});}}catch(e){}}
@@ -270,13 +270,13 @@ const OWAuction=(()=>{
             ps.forEach((pv,ix)=>{const cnt=st.bids-ps.length+1+ix,nx=ix<ps.length-1?ps[ix+1]:st.next,fst=prev===0&&ix===0;
               const[[sp,sh],style,raw,suf]=shortAck(pv);
               if(ix===ps.length-1)L.said['b'+st.bids]=1;
-              pq.push({sp,sh,style,lot:L.id,fast:style==='fast',raw,suf});if(ix===ps.length-1){try{const S2=SCR();V.fetchRemote(S2.once(S2.w(pv),fmt(pv))[0],'final');}catch(e){}}while(pq.length>60)pq.shift();if(style!=='fast'){try{V.fetchRemote(sp,style);}catch(e){}}});
+              pq.push({sp,sh,style,lot:L.id,fast:style==='fast',raw,suf});if(ix===ps.length-1){}while(pq.length>60)pq.shift();if(style!=='fast'){try{V.fetchRemote(sp,style);}catch(e){}}});
             pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
           if(st.bids>0&&left<=7){try{const S4=SCR();for(let k=0;k<3;k++){const t=S4.detail(S4.who(st.bidder_no,st.mine_high,a_=>a_[k%a_.length]),S4.w(st.price));if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'sold');}}V.fetchRemote(S4.sold,'sold');}catch(e){}}
           if(st.bids>0){if(left>7.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
-            else if(left<=3.6&&!L.said.g2){L.said.g3=L.said.g2=L.said.g1=1;bubble.textContent=SCR().twice[1];og.say(1400);V.say(SCR().twice[0],'final',4);A.countdown(2);}
-            else if(left<=6.2&&left>3.6&&!L.said.g1){L.said.g1=1;const S=SCR(),o=S.once(S.w(st.price),fmt(st.price));bubble.textContent=o[1];og.say(2200);V.say(o[0],'final',4);A.countdown(1);}}}
+            else if(left<=3.6&&!L.said.g2){L.said.g3=L.said.g2=L.said.g1=1;A.countdown(2);}
+            else if(left<=6.2&&left>3.6&&!L.said.g1){L.said.g1=1;A.countdown(1);}}}
         if(ph==='sold'&&!L.said.sold){L.said.sold=1;pq.length=0;try{V.dropLow(5);}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
           if(!L.gav){L.gav=true;
             const S=SCR(),who=S.who(st.bidder_no,st.mine_high,pick_);
@@ -307,7 +307,7 @@ const OWAuction=(()=>{
           h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
       let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();st=s;me.coins=s.me.coins;paint();}}catch(e){}busy=false;};
       resumeHall=()=>{busy=false;if(L){L.said.g1=L.said.g2=L.said.g3=1;}poll();};
-      poll();T(poll,650);T(paint,250);}
+      poll();T(poll,650);T(()=>{if(V.active&&V.since&&Date.now()-V.since>14000){V.cancel();pqBusy=false;pump();}},3000);T(paint,250);}
     boot();
   }
   return{view,card,fmt};
