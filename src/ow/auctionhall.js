@@ -70,7 +70,7 @@ const OWHall=(()=>{
     applyMix(){if(!this.ctx)return;const t=this.ctx.currentTime,o=on()?1:0;this.master.gain.setTargetAtTime(o,t,.05);this.bus.amb.gain.setTargetAtTime(mix.amb,t,.05);this.bus.sfx.gain.setTargetAtTime(mix.sfx,t,.05);this.bus.mus.gain.setTargetAtTime(mix.mus,t,.05);this.bus.voice.gain.setTargetAtTime(mix.voice,t,.05);},
     setMix(k,v){mix[k]=v;SV('ow_da_mix',JSON.stringify(mix));this.applyMix();},
     /* the hall murmur loops forever: overlapping pieces cross-fade into each other, each starting from a different place */
-    async ambience(){if(this.ambOn||!this.init())return;this.ambOn=true;await this.ready;const b=this.buf.amb,c=this.ctx;if(!b||!this.ambOn)return;const X=Math.min(3,b.duration/5);let first=true;
+    async ambience(){if(this.ambOn||document.hidden||!this.init())return;this.ambOn=true;await this.ready;const b=this.buf.amb,c=this.ctx;if(!b||!this.ambOn)return;const X=Math.min(3,b.duration/5);let first=true;
       const piece=t0=>{if(!this.ambOn)return;const off=first?0:rnd(0,Math.min(10,b.duration*.25)),len=b.duration-off,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.connect(g);g.connect(this.duck);
         if(first){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+1.5);}else{g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+X);}
         g.gain.setValueAtTime(1,t0+len-X);g.gain.linearRampToValueAtTime(0,t0+len);s.start(t0,off);s.stop(t0+len+.05);first=false;this.ambEnd=t0+len;
@@ -95,7 +95,7 @@ const OWHall=(()=>{
     stopAll(){this.ambOn=false;clearTimeout(this.ambT);this.susOff();try{this.ctx&&this.ctx.close();}catch(e){}this.ctx=null;this.buf={};this.active={};this.ready=null;V.cache.clear();},
     suspend(){try{this.ctx&&this.ctx.suspend();}catch(e){}},resume(){try{this.ctx&&this.ctx.resume();}catch(e){}},
     /* called every few seconds while the hall is open: wakes a sleeping audio engine and revives the crowd murmur if it has stopped */
-    keepAlive(){if(!on()||!this.hallOn)return;try{if(!this.ctx||this.ctx.state==='closed'){this.ambOn=false;clearTimeout(this.ambT);this.ctx=null;this.buf={};this.init();}
+    keepAlive(){if(!on()||!this.hallOn||document.hidden)return;try{if(!this.ctx||this.ctx.state==='closed'){this.ambOn=false;clearTimeout(this.ambT);this.ctx=null;this.buf={};this.init();}
       else if(this.ctx.state!=='running')this.ctx.resume();
       const dead=this.ambOn&&this.ctx&&this.ambEnd&&this.ctx.state==='running'&&this.ctx.currentTime>this.ambEnd+1.5;
       if(dead){this.ambOn=false;clearTimeout(this.ambT);}

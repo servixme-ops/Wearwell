@@ -18,7 +18,7 @@ const OWAuction=(()=>{
     glitter(){const S_=S();if(!this.ctx())return;try{S_.gold();[2637,3136,3520,4186,3136,4699].forEach((f,i)=>S_.beep(f,.18,'sine',.1,0,.25+i*.09));}catch(e){}},
     gavel(){const S_=S();if(!this.ctx())return;try{S_.beep(150,.09,'square',.25,70,0);S_.beep(150,.09,'square',.25,70,.2);}catch(e){}},
     calmT:null,
-    calm(){if(this.calmT||!snOn())return;try{if(!this.theme){this.theme=new Audio('assets/audio/home-theme.mp3');this.theme.loop=true;this.theme.preload='auto';}this.theme.volume=.4;const p=this.theme.play();if(p&&p.catch)p.catch(()=>{});this.calmT=1;}catch(e){}},
+    calm(){if(this.calmT||!snOn()||document.hidden)return;try{if(!this.theme){this.theme=new Audio('assets/audio/home-theme.mp3');this.theme.loop=true;this.theme.preload='auto';}this.theme.volume=.4;const p=this.theme.play();if(p&&p.catch)p.catch(()=>{});this.calmT=1;}catch(e){}},
     calmStop(){if(this.calmT){this.calmT=null;try{this.theme&&this.theme.pause();}catch(e){}}},
     last:0,
     say(t){return;if(!snOn()||!window.speechSynthesis||Date.now()-this.last<1100)return;this.last=Date.now();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/\u201c|\u201d/g,'')),vs=speechSynthesis.getVoices(),v=vs.find(x=>/^en[-_](US|GB)/i.test(x.lang)&&/female|samantha|zira|google/i.test(x.name))||vs.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=1.85;u.rate=1.08;u.volume=.9;speechSynthesis.speak(u);}catch(e){}}
@@ -50,6 +50,7 @@ const OWAuction=(()=>{
       if(document.hidden){DS.stop();DS.calmStop();try{c&&c.suspend();OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}
       else{try{c&&c.resume();OWHall.A.resume();}catch(e){}if(cur==='hall'&&resumeHall)resumeHall();if(cur==='hall'&&snOn())OWHall.A.ambience();else if(cur==='home'&&snOn())DS.calm();}};
     document.addEventListener('visibilitychange',onVis);addEventListener('pagehide',()=>{DS.stop();DS.calmStop();try{OWHall.A.stopAll();OWHall.V.cancel();}catch(e){}});
+    const bgW=setInterval(()=>{if(!alive){clearInterval(bgW);return;}if(document.hidden){/* app in the background or screen off: everything goes quiet, whatever started it */DS.stop();DS.calmStop();try{const c=S().c();c&&c.suspend();}catch(e){}try{OWHall.A.suspend();OWHall.V.cancel();}catch(e){}}},800);
     const watch=setInterval(()=>{if(!v.isConnected){alive=false;stop();clearInterval(watch);document.removeEventListener('visibilitychange',onVis);}},700);
     const root=h('div',{class:'da'});v.append(root);let me=null;
     const bar=(back)=>{const snd=h('button',{class:'da-snd','aria-label':'Sound on or off',onclick:()=>{try{localStorage.setItem('ow_da_snd',snOn()?'0':'1');}catch(e){}if(!snOn()){DS.stop();try{OWHall.V.cancel();}catch(e){}}else if(cur==='hall')OWHall.A.ambience();try{OWHall.A.applyMix();}catch(e){}if(snOn()&&0)0;else if(cur==='home')calmOn();snd.textContent=snOn()?'\u{1F50A}':'\u{1F507}';}},snOn()?'\u{1F50A}':'\u{1F507}');
