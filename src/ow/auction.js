@@ -267,10 +267,11 @@ const OWAuction=(()=>{
               pq.push({sp,sh,style,lot:L.id,fast:style==='fast',raw,suf});if(ix===ps.length-1){try{const S2=SCR();V.fetchRemote(S2.once(S2.w(pv),fmt(pv))[0],'final');}catch(e){}}while(pq.length>60)pq.shift();if(style!=='fast'){try{V.fetchRemote(sp,style);}catch(e){}}});
             pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
+          if(st.bids>0&&left<=7){try{const S4=SCR();for(let k=0;k<3;k++){const t=S4.detail(S4.who(st.bidder_no,st.mine_high,a_=>a_[k%a_.length]),S4.w(st.price));if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'sold');}}V.fetchRemote(S4.sold,'sold');}catch(e){}}
           if(st.bids>0){if(left>6.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
             else if(left<=2.6&&!L.said.g2){L.said.g3=L.said.g2=L.said.g1=1;bubble.textContent=SCR().twice[1];og.say(1400);V.say(SCR().twice[0],'final',4);A.countdown(2);}
             else if(left<=4.4&&left>2.6&&!L.said.g1){L.said.g1=1;const S=SCR(),o=S.once(S.w(st.price),fmt(st.price));bubble.textContent=o[1];og.say(2200);V.say(o[0],'final',4);A.countdown(1);}}}
-        if(ph==='sold'&&!L.said.sold){L.said.sold=1;pq.length=0;try{V.dropLow();}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
+        if(ph==='sold'&&!L.said.sold){L.said.sold=1;pq.length=0;try{V.dropLow(5);}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
           if(!L.gav){L.gav=true;
             const S=SCR(),who=S.who(st.bidder_no,st.mine_high,pick_);
             bubble.textContent=S.soldB(st.bidder_no,fmt(st.price));og.say(3500);
