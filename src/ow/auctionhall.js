@@ -20,15 +20,15 @@ const OWHall=(()=>{
   const fr1000=(n,last)=>{const h=Math.floor(n/100),r=n%100;let t='';if(h===1)t='cent';else if(h>1)t=FO[h]+' cent'+(r===0&&last?'s':'');if(r)t+=(t?' ':'')+fr100(r);return t;};
   const frW=n=>{n=Math.round(+n||0);if(n<=0)return 'z\u00e9ro';const o=[];for(const[v,nm]of[[1e12,'billion'],[1e9,'milliard'],[1e6,'million'],[1e3,'mille']]){if(n>=v){const q=Math.floor(n/v);if(nm==='mille')o.push(q===1?'mille':fr1000(q,false)+' mille');else o.push(fr1000(q,true)+' '+nm+(q>1?'s':''));n-=q*v;}}if(n>0)o.push(fr1000(n,true));return o.join(' ');};
   const SC={
-    en:{w:words,welcome:['Ladies and gentlemen, welcome. We are delighted to have you with us today.','Ladies and gentlemen, welcome.'],moveOn:'Let us move on to our next lot.',
-      line2:['Our next lot is now ready for your consideration. And here we have a rather remarkable piece.','A rather remarkable piece\u2026'],begin:['Let us begin the bidding. Who will start us off?','Let us begin the bidding!'],
-      nobid:['I have yet to see an opening offer. Surely someone would like to start us off?','Surely someone would like to start us off?'],last:'Last chance, ladies and gentlemen!',twice:['Going twice.','Going twice\u2026'],
-      once:(w,f)=>[w+'! Going once.',f+'! Going once\u2026'],sold:'SOLD!',soldB:(no,f)=>'SOLD! No. '+no+', '+f+'!',
-      who:(no,me,pk)=>'paddle number '+no+(me?', and that is you':', '+pk([ 'the gentleman in the front row','the lady in the middle row','the distinguished bidder at the back'])),detail:(who,w)=>'To '+who+', for '+w+' coins!',
+    en:{w:words,welcome:['Ladies and gentlemen, welcome to the OpenWalls auction! Are you ready for some bidding?!','Ladies and gentlemen, welcome!'],moveOn:'Let us move on to our next lot.',
+      line2:['Our next lot is now ready for your consideration. And here we have a rather remarkable piece.','A rather remarkable piece\u2026'],begin:['Let the bidding begin! Who will start us off?!','Let the bidding begin!'],
+      nobid:['Come on, ladies and gentlemen! Somebody give me an opening bid!','Come on! An opening bid!'],last:'Last chance, ladies and gentlemen! Do not miss it!',twice:['Going twice!','Going twice!'],
+      once:(w,f)=>[w+'! Going once!',f+'! Going once!'],sold:'SOLD!',soldB:(no,f)=>'SOLD! No. '+no+', '+f+'!',
+      who:(no,me,pk)=>'paddle number '+no+(me?', and that is you':', '+pk([ 'the gentleman in the front row','the lady in the middle row','the distinguished bidder at the back'])),detail:(who,w)=>'To '+who+', for '+w+' coins! Congratulations!',
       unsold:['No bids at this time. We shall move on to our next lot. Thank you, ladies and gentlemen.','No bids at this time. We shall move on to our next lot.'],
-      first:(w)=>'We have an opening bid of '+w+'. Thank you!',
-      norm:[(w,p,n)=>w(p)+'. Do I hear '+w(n)+'?',(w,p)=>w(p)+'! Excellent!',(w,p)=>w(p)+'. Thank you!',(w,p,n)=>w(p)+'. Do we have '+w(n)+'?'],
-      hot:[(w,p,n)=>w(p)+'! Do we have '+w(n)+'?',(w,p)=>w(p)+'! Very good!',(w,p)=>'We are seeing some excellent interest in this piece. '+w(p)+'!',(w,p)=>w(p)+'. A splendid offer!']},
+      first:(w)=>'We have an opening bid of '+w+'! Wonderful!',
+      norm:[(w,p,n)=>w(p)+'! Do I hear '+w(n)+'?!',(w,p)=>w(p)+'! Excellent!',(w,p)=>w(p)+'! Thank you!',(w,p,n)=>w(p)+'! Do we have '+w(n)+'?!'],
+      hot:[(w,p,n)=>w(p)+'! Do we have '+w(n)+'?!',(w,p)=>w(p)+'! Fantastic!',(w,p)=>'This is hot! '+w(p)+'!',(w,p)=>w(p)+'! A splendid offer!']},
     ja:{w:jaW,welcome:['\u307f\u306a\u3055\u3093\u3001\u3088\u3046\u3053\u305d\uff01\u4eca\u65e5\u3082\u6700\u9ad8\u306e\u4f5c\u54c1\u3092\u63c3\u3048\u3066\u304a\u5f85\u3061\u3057\u3066\u304a\u308a\u307e\u3057\u305f\uff01','\u307f\u306a\u3055\u3093\u3001\u3088\u3046\u3053\u305d\uff01'],
       moveOn:'\u3055\u3042\u3001\u6b21\u306e\u30ed\u30c3\u30c8\u306b\u53c2\u308a\u307e\u3057\u3087\u3046\uff01',
       line2:['\u6b21\u306e\u4f5c\u54c1\u306e\u3054\u7d39\u4ecb\u3067\u3059\uff01\u3053\u308c\u306f\u3068\u3093\u3067\u3082\u306a\u3044\u4e00\u54c1\u3067\u3059\u3088\uff01','\u3068\u3093\u3067\u3082\u306a\u3044\u4f5c\u54c1\u3067\u3059\uff01'],
@@ -52,8 +52,8 @@ const OWHall=(()=>{
       hot:[(w,p,n)=>w(p)+' ! Avons-nous une offre de '+w(n)+' ?',(w,p)=>w(p)+' ! Tr\u00e8s bien, merci !',(w,p)=>'Nous voyons un int\u00e9r\u00eat formidable pour cette pi\u00e8ce. '+w(p)+' !',(w,p)=>w(p)+'. Une offre splendide !']}};
   const LSv=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
   /* very short introduction (names the artwork) and the follow-up words said after a price when no quick bid follows */
-  SC.en.intro=(t,w,f)=>['Next lot'+(t?': '+t:'')+'. Starting at '+w+' coins.','Next lot'+(t?': '+t:'')+' \u00b7 Starting at '+f+' coins'];
-  SC.en.fu=[(w,n)=>'Do I hear '+w(n)+'?','Excellent!','Anyone else with an offer?','Thank you for the bid!',(w,n)=>'Do we have '+w(n)+'?','Very good bid!','A splendid offer!','We are seeing some excellent interest in this piece.'];
+  SC.en.intro=(t,w,f)=>['Next lot'+(t?': '+t:'')+'! Starting at '+w+' coins!','Next lot'+(t?': '+t:'')+' \u00b7 Starting at '+f+' coins'];
+  SC.en.fu=[(w,n)=>'Do I hear '+w(n)+'?!','Excellent!','Anyone else with an offer?!','Thank you for the bid!',(w,n)=>'Do we have '+w(n)+'?!','Very good bid!','A splendid offer!','Such excellent interest in this piece!'];
   SC.ja.intro=(t,w,f)=>['\u6b21\u306e\u4f5c\u54c1\u306f'+(t||'')+'\u3067\u3059\uff01\u30b9\u30bf\u30fc\u30c8\u306f'+w+'\u30b3\u30a4\u30f3\uff01','\u6b21\u306e\u4f5c\u54c1'+(t?'\uff1a'+t:'')+' \u00b7 '+f+'\u30b3\u30a4\u30f3\u304b\u3089'];
   SC.ja.fu=[(w,n)=>'\u6b21\u306f'+w(n)+'\u3001\u3044\u304b\u304c\u3067\u3059\u304b\uff01','\u3044\u3044\u306d\u3001\u3044\u3044\u306d\uff01\u5165\u672d\u3042\u308a\u304c\u3068\u3046\uff01','\u307b\u304b\u306b\u3044\u304b\u304c\u3067\u3059\u304b\uff1f\u5165\u672d\u3092\u304a\u5f85\u3061\u3057\u3066\u3044\u307e\u3059\uff01','\u7d20\u6674\u3089\u3057\u3044\u5165\u672d\u3067\u3059\uff01',(w,n)=>w(n)+'\u306f\u3044\u304b\u304c\u3067\u3059\u304b\uff01'];
   SC.fr.intro=(t,w,f)=>['Notre prochain lot'+(t?' : '+t:'')+'. Mise \u00e0 prix : '+w+' pi\u00e8ces.','Prochain lot'+(t?' : '+t:'')+' \u00b7 '+f+' pi\u00e8ces'];
