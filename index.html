@@ -12,7 +12,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"OpenWalls","url":"https://openwalls.app/"},{"@type":"Organization","name":"OpenWalls","url":"https://openwalls.app/","logo":"https://openwalls.app/icons/icon-512.png"},{"@type":"WebApplication","name":"OpenWalls","url":"https://openwalls.app/","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","description":"Can you beat the clock? Play Pixel Art Battle, Colour Mixing, Word Duel and Dodge the Darts, draw with someone, or send a Paint Challenge. Free, no sign-up needed."}]}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#6c4bff">
-<script>try{var t=localStorage.getItem('ow_theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').setAttribute('content',t==='dark'?'#0b0f1d':'#ffffff');}catch(e){document.documentElement.dataset.theme='light';}</script>
+<script>try{var q=localStorage.getItem('ow_theme'),t=(q==='dark'||q==='black')?'dark':'light';document.documentElement.dataset.theme=t;if(q==='black')document.documentElement.dataset.black='1';document.querySelector('meta[name=theme-color]').setAttribute('content',t==='dark'?'#0b0f1d':'#ffffff');}catch(e){document.documentElement.dataset.theme='light';}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OpenWalls">

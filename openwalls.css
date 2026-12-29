@@ -2416,3 +2416,115 @@ html:not([data-theme=dark]) .da.hallmode .da-btn{background:#6a1a30;color:#fff}
 .da-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.da-3 .da-btn{padding:10px 4px;font-size:13px}.da-sbar{display:flex;gap:8px;margin:10px 0}.da-search{flex:1;min-width:0;border:2px solid #d8a93c;border-radius:12px;padding:12px;font-size:16px;background:#fff;color:#1a1a1a}
 
 .dd-t{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px!important}.dd-t svg{display:block}.dd-tl{line-height:1.1}
+
+/* black theme: the dark theme on pure black */
+html[data-black]{--paper:#000;--paper2:#0a0a0a;--line:rgba(255,255,255,.12)}
+html[data-black] body{background:#000}
+/* ===== dark theme: the same app on a deep night-blue ground ===== */
+html[data-theme=dark][data-black]{--paper:#000000;--paper2:#050505;--ink:#f1f3ff;--ink2:#a3abc9;--line:rgba(255,255,255,.14);color-scheme:dark}
+html[data-theme=dark][data-black] .dsc-ic{background:#0d0d0d}
+html[data-theme=dark][data-black] .pa-card{background:#080808;border-color:#141414}
+/* badges keep dark text on their yellow in both themes */
+html[data-theme] .piece>.star,html[data-theme=dark][data-black] .piece>.star,.star,html[data-theme=dark][data-black] .star{color:#0d0d0d}
+/* ===== dark theme overrides: generated from the light rules ===== */
+html[data-theme=dark][data-black] .field input,html[data-theme=dark][data-black] .field textarea,html[data-theme=dark][data-black] .field select{background:#0d0d0d}
+html[data-theme=dark][data-black] .dlg{background:#0d0d0d}
+html[data-theme=dark][data-black] .chip{background:#0d0d0d}
+html[data-theme=dark][data-black] .pshot{color:#0d0d0d}
+html[data-theme=dark][data-black] .tcard{background:#0d0d0d}
+html[data-theme=dark][data-black] .me-card{background:#0d0d0d}
+html[data-theme=dark][data-black] .list{background:#0d0d0d}
+html[data-theme=dark][data-black] .room{color:#0d0d0d}
+html[data-theme=dark][data-black] .rbtn{color:#0d0d0d}
+html[data-theme=dark][data-black] .owner{color:#0d0d0d}
+html[data-theme=dark][data-black] .panel{background:#0d0d0d}
+html[data-theme=dark][data-black] .cat{background:#0d0d0d}
+html[data-theme=dark][data-black] .cat img{color:#0d0d0d}
+html[data-theme=dark][data-black] .size-opt{background:#0d0d0d}
+html[data-theme=dark][data-black] .theme{background:#0d0d0d}
+html[data-theme=dark][data-black] .fallback .fb{background:#0d0d0d}
+html[data-theme=dark][data-black] .soon{background:#0d0d0d}
+html[data-theme=dark][data-black] .pop{background:#0d0d0d}
+html[data-theme=dark][data-black] .bub.them{background:#0d0d0d}
+html[data-theme=dark][data-black] .cin input{background:#0d0d0d}
+html[data-theme=dark][data-black] .bookcard{background:#0d0d0d}
+html[data-theme=dark][data-black] .joy .knob{color:#0d0d0d}
+html[data-theme=dark][data-black] .joy.on .knob{background:#0d0d0d}
+html[data-theme=dark][data-black] .av-seg button.on{background:#111111;color:#f1f3ff}
+html[data-theme=dark][data-black] .av-tab.on{background:#111111;color:#f1f3ff}
+html[data-theme=dark][data-black] .av-ed .chip.on{background:#111111;color:#f1f3ff}
+html[data-theme=dark][data-black] .av-gender button.on{background:#111111;color:#f1f3ff}
+html[data-theme=dark][data-black] .av-done{background:#111111}
+html[data-theme=dark][data-black] .sp-tabs button.on{background:#0d0d0d}
+html[data-theme=dark][data-black] .sp-card{background:#0d0d0d}
+html[data-theme=dark][data-black] .sp-seg button.on{background:#0d0d0d}
+html[data-theme=dark][data-black] .sp-reacts button{background:#0d0d0d}
+html[data-theme=dark][data-black] .pshot.plan{background:#111111}
+html[data-theme=dark][data-black] .seg button{background:#0d0d0d}
+html[data-theme=dark][data-black] .seg button.on{background:#0d0d0d}
+html[data-theme=dark][data-black] .av-emb .emb{background:#0d0d0d}
+html[data-theme=dark][data-black] .ds-search{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-logo{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-sr{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-srth{background:#111111}
+html[data-theme=dark][data-black] .ad-hero{color:#0d0d0d}
+html[data-theme=dark][data-black] .ad-c{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-chip{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-chip.ok{background:#111111}
+html[data-theme=dark][data-black] .ad-chip.warn{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-chip.bad{background:#111111}
+html[data-theme=dark][data-black] .ad-note{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-pl{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-pl.on{background:#0d0d0d}
+html[data-theme=dark][data-black] .ad-st{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-cv{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-mini{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-b.on{background:#0d0d0d;color:#f1f3ff}
+html[data-theme=dark][data-black] .pt-view{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-rb{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-gc{background:#0d0d0d;color:#f1f3ff}
+html[data-theme=dark][data-black] .pt-gc img{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-sigc{background:#0d0d0d;color:#f1f3ff}
+html[data-theme=dark][data-black] .fm-row{background:#0d0d0d}
+html[data-theme=dark][data-black] .fm-row.pin{background:#0d0d0d}
+html[data-theme=dark][data-black] .fm-none{color:#0d0d0d}
+html[data-theme=dark][data-black] .fm-back{background:#0d0d0d}
+html[data-theme=dark][data-black] .fm-op,html[data-theme=dark][data-black] .fm-post{background:#0d0d0d}
+html[data-theme=dark][data-black] .fm-ta,html[data-theme=dark][data-black] .fm-topic textarea{background:#0d0d0d}
+html[data-theme=dark][data-black] .sheet textarea{background:#0d0d0d}
+html[data-theme=dark][data-black] .sheet-ov input[type=text],html[data-theme=dark][data-black] .sheet-ov textarea{background:#0d0d0d}
+html[data-theme=dark][data-black] .fm-search{background:#0d0d0d}
+html[data-theme=dark][data-black] .fl-sw{background:#0d0d0d}
+html[data-theme=dark][data-black] .sp-view .sp-chat .cin input{background:#0d0d0d}
+html[data-theme=dark][data-black] .pn-card{background:#0d0d0d}
+html[data-theme=dark][data-black] .pn-none{background:#0d0d0d}
+html[data-theme=dark][data-black] .ph-frame{background:#0d0d0d}
+html[data-theme=dark][data-black] .ft{background:#0d0d0d}
+html[data-theme=dark][data-black] .ft-slot{background:#0d0d0d}
+html[data-theme=dark][data-black] .gbtn{background:#0d0d0d;color:#f1f3ff}
+html[data-theme=dark][data-black] .sc-link{background:#0d0d0d}
+html[data-theme=dark][data-black] .sc-btn.on{background:#111111}
+html[data-theme=dark][data-black] .sp-tip{background:#0d0d0d;color:#f1f3ff}
+html[data-theme=dark][data-black] .pl-card{background:#0d0d0d}
+html[data-theme=dark][data-black] .pl-st.paid{background:#111111}
+html[data-theme=dark][data-black] .pl-st.failed{background:#111111}
+html[data-theme=dark][data-black] .pt-aw{background:#0d0d0d}
+html[data-theme=dark][data-black] .code-row .code-in{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-up{background:#0d0d0d}
+html[data-theme=dark][data-black] .pt-upp{background:#0d0d0d}
+html[data-theme=dark][data-black] .gp-solo .solo-card{background:#0d0d0d}
+html[data-theme=dark][data-black] #inst-bar{background:#0d0d0d}
+html[data-theme=dark][data-black] #inst-bar .inst-no{background:#111111}
+html[data-theme=dark][data-black] .aj-th{background:#0d0d0d}
+html[data-theme=dark][data-black] .ag-cv{background:#0d0d0d}
+html[data-theme=dark][data-black] .ar2-cv{background:#0d0d0d}
+html[data-theme=dark][data-black] .btn:not(.primary):not(.coral):not(.danger){background:#252d52;border:1px solid #333333;color:#f1f3ff;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+html[data-theme=dark][data-black] .in-dot{background:#333333}
+html[data-theme=dark][data-black] .plaque{background:#0d0d0d}
+html[data-theme=dark][data-black] .panel .btn{background:#181818;border-color:rgba(255,255,255,.12)}
+html[data-theme=dark][data-black] .panel .chip{background:#181818}
+html[data-theme=dark][data-black] .tpl-card{background:#0d0d0d;color:var(--ink)}
+html[data-theme=dark][data-black] .seg button.on{color:#fff;border-color:#8a73ff;background:#1c1c1c}
+html[data-theme=dark][data-black] .pub .seg button.on{color:#fff;background:#1c1c1c;border-color:#8a73ff}
+html[data-theme=dark][data-black] .seg button.on{background:#1c1c1c;color:#fff;border-color:#8a73ff}
+html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
