@@ -7,6 +7,8 @@ const OWAuction=(()=>{
   let SK='ow_da_snd_home';/* the homepage and the hall each have their own sound switch */
   const snOn=()=>{try{return localStorage.getItem(SK)!=='0';}catch(e){return true;}};
   /* ---------- sounds: crowd, claps, glitter, gavel, and the owl's voice ---------- */
+  const hush=()=>{try{DS.stop();DS.calmStop();}catch(e){}try{OWHall.A.stopAll();OWHall.V.cancel();}catch(e){}try{document.querySelectorAll('audio,video').forEach(m=>{try{m.pause();}catch(e){}});}catch(e){}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();});addEventListener('pagehide',hush);document.addEventListener('freeze',hush);setInterval(()=>{if(document.hidden)hush();},1500);
   const DS={
     ctx(){const s=S();return s&&snOn()?s.c():null;},
     murmur:null,
@@ -91,7 +93,7 @@ const OWAuction=(()=>{
       const hero=h('div',{class:'da-hero2'},h('div',{class:'da-ht'},h('small',null,'Put a price on your art'),h('h1',null,'Doodle',h('br'),'Auction')),h('div',{class:'da-hf'},h('div',{class:'da-hi'},artEl),h('span',{class:'da-hp'},priceT)));
       const unfinished=OWDoodle.draft.get();
             const tile=(cls,ic,t,sub,fn)=>h('button',{class:'da-tile '+cls,onclick:fn},h('span',{class:'da-ic'},ic),h('b',null,t),h('small',null,sub));
-      const LIVE=L.filter(x=>x.path&&(x.phase==='open'||x.phase==='intro'));const strip=h('div',{class:'da-strip'},...LIVE.map(x=>h('button',{class:'da-sl',onclick:()=>go('#/auction/hall/'+x.id)},h('img',{src:pub(x.path),alt:x.title||''}),h('b',null,fmt(x.price)),h('small',null,x.crowd+' here'))));
+      const LIVE=L.filter(x=>x.path&&(x.phase==='intro'||(x.phase==='open'&&(!x.ends||x.ends+0>(x.now||0)))));const strip=h('div',{class:'da-strip'},...LIVE.map(x=>h('button',{class:'da-sl',onclick:()=>go('#/auction/hall/'+x.id)},h('img',{src:pub(x.path),alt:x.title||''}),h('b',null,fmt(x.price)),h('small',null,x.crowd+' here'))));
       root.replaceChildren(bar('#/auction'),
         h('div',{class:'da-home'},hero,
           unfinished?h('button',{class:'da-resume',onclick:()=>gate(()=>draw())},h('img',{src:unfinished,alt:''}),h('div',null,h('b',null,'You have an unfinished drawing'),h('small',null,'Tap to carry on drawing'))):null,
@@ -111,7 +113,7 @@ const OWAuction=(()=>{
       calmOn();}
     /* ---- every hall, live ---- */
     function live(){cur='live';stop();const grid=h('div',{class:'da-lg'});root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h left'},'Live auctions'),h('p',{class:'da-fine'},'Tap a doodle to enter its hall.'),grid));
-      const load=async()=>{if(!alive||cur!=='live')return;try{const l=await rpc('da_halls_list'),off=l.length?l[0].now-Date.now():0;const act=l.filter(x=>x.path&&(x.phase==='open'||x.phase==='intro'));if(!act.length){grid.replaceChildren(h('p',{class:'da-fine'},'No bidding right now. Check back in a moment, or draw a doodle to start one.'));return;}grid.replaceChildren(...act.map(x=>{const left=x.phase==='open'?Math.max(0,(x.ends+0-(Date.now()+off))/1000):0;
+      const load=async()=>{if(!alive||cur!=='live')return;try{const l=await rpc('da_halls_list'),off=l.length?l[0].now-Date.now():0;const act=l.filter(x=>x.path&&(x.phase==='intro'||(x.phase==='open'&&(!x.ends||x.ends>(x.now||0)))));if(!act.length){grid.replaceChildren(h('p',{class:'da-fine'},'No bidding right now. Check back in a moment, or draw a doodle to start one.'));return;}grid.replaceChildren(...act.map(x=>{const left=x.phase==='open'?Math.max(0,(x.ends+0-(Date.now()+off))/1000):0;
         return h('button',{class:'da-lc',onclick:()=>go('#/auction/hall/'+x.id)},h('div',{class:'da-lf'},x.path&&x.phase!=='idle'?h('img',{src:pub(x.path),alt:x.title||''}):h('span',null,'Waiting for a doodle')),h('div',{class:'da-lb2'},h('i',{class:left<4&&x.phase==='open'?'low':'',style:'width:'+(x.phase==='open'?Math.min(100,left/12*100):0)+'%'})),h('b',null,x.phase==='idle'?x.name:(x.title||x.name)),h('em',null,x.phase==='idle'?'Empty hall':fmt(x.price)+' coins'),h('small',null,x.crowd+' in the hall'+(x.bids?'   '+x.bids+' bids':'')));}));}catch(e){}};
       load();T(load,2500);}
     /* ---- expensive walls ---- */
@@ -261,6 +263,7 @@ const OWAuction=(()=>{
       bid.onclick=()=>send(st.next,false);jump.onclick=()=>send(Math.max(st.next,nice(st.price*3)),true);pick.onclick=pickPrice;
       heart.onclick=async()=>{if(!artId){toast('Nothing to like yet','err');return;}if(heart.dataset.busy)return;heart.dataset.busy='1';const was=heart.firstChild.textContent==='\u2665',cnt=+heart.lastChild.textContent||0;heart.firstChild.textContent=was?'\u2661':'\u2665';heart.lastChild.textContent=Math.max(0,cnt+(was?-1:1));heart.classList.remove('pop');void heart.offsetWidth;heart.classList.add('pop');try{const n=await rpc('da_like',{p_art:artId});heart.lastChild.textContent=n;}catch(e){heart.firstChild.textContent=was?'\u2665':'\u2661';heart.lastChild.textContent=cnt;toast(friendlyError(e),'err');}delete heart.dataset.busy;};
       rep.onclick=async()=>{if(!artId||!confirm('Report this doodle?'))return;try{await rpc('da_report',{p_art:artId});toast('Thanks. We will take a look.','ok');}catch(e){toast(friendlyError(e),'err');}};
+      const rsy=()=>{if(!alive){document.removeEventListener('visibilitychange',rsy);return;}if(!document.hidden){try{V.cancel();}catch(e){}pq.length=0;pqBusy=false;clearTimeout(fuT.t);if(L)L.resync=1;}};document.addEventListener('visibilitychange',rsy);
       /* the lot, event by event */
       function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
         if(a&&(!L||L.id!==a.id)){pq.length=0;pqBusy=false;try{V.dropLow();}catch(e){}L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;L.introDone=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
@@ -268,27 +271,30 @@ const OWAuction=(()=>{
         if(!welcomed){welcomed=true;if(ph!=='intro'&&ph!=='sold'&&ph!=='unsold'){{const S=SCR();bubble.textContent=S.welcome[1];og.say(3000);V.say(S.welcome[1],'welcome',3);}}}
         if(!L)return;
         if(ph==='intro'&&a&&!L.said.intro){L.said.intro=1;A.stopMusic();dim.classList.add('on');spot.classList.add('on');pic.classList.remove('rv');void pic.offsetWidth;pic.classList.add('rv');A.chime();
-          const S=SCR(),tt=String(a.title||'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().slice(0,36),ln=S.intro(tt,S.w(st.price),fmt(st.price));
+          const S=SCR(),tt=String(a.title||'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().slice(0,24),ln=S.intro(tt,S.w(st.price),fmt(st.price));
           bubble.textContent=ln[1];og.say(2800);try{V.cancel();pq.length=0;pqBusy=false;clearTimeout(fuT.t);}catch(e){}clearTimeout(L.introT);L.introT=setTimeout(()=>{if(L)L.introDone=1;},7000);setTimeout(()=>{V.say(ln[0],'intro',3,()=>{if(L)L.introDone=1;});},250);}
+        if(ph==='open'&&!L.introDone&&!L.cut){L.cut=1;L.introDone=1;clearTimeout(L.introT);try{V.cancel();}catch(e){}}
         if(ph==='open'){if(!L.openAt)L.openAt=now;dim.classList.remove('on');spot.classList.remove('on');
           if(Array.isArray(st.ladder)){try{const S3=SCR(),L3=OWHall.vlang(),sf=L3==='fr'?' pi\u00e8ces !':L3==='ja'?'\uff01':'!';st.ladder.slice(0,3).forEach(pv=>{const t=S3.w(pv)+sf;if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'fast');}});
             const t0=st.ladder[0];if(t0){S3.fu.forEach(f=>{const t=typeof f==='function'?f(S3.w,t0):f;if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'bid');}});}}catch(e){}}
           if(!L.said.open){L.said.open=1;A.music();}
           A.music();A.tension=Math.min(1,st.bids/14+(st.bids>0&&left<6?.25:0));
+          if(L.resync){L.resync=0;L.bids=st.bids;clearTimeout(fuT.t);}
           if(st.bids>L.bids){const prev=L.bids,first_=prev===0;L.bids=st.bids;['g1','g2','g3'].forEach(k=>delete L.said[k]);cr.raise(st.bidder_no);A.paddle();A.reaction();if(st.bids>=3)og.mood('excited',3000);
             if(L.said.g1||L.said.g2||L.said.g3){V.cancel();pq.length=0;pqBusy=false;}
             /* every bid since the last look, in order (several can land between two polls) */
-            clearTimeout(fuT.t);const nowB=Date.now(),quick=L.lastBid&&nowB-L.lastBid<4000;L.lastBid=nowB;const k=Math.max(1,st.bids-prev),rec=Array.isArray(st.recent)?st.recent:[];let ps=rec.length>=k?rec.slice(rec.length-k):[st.price];if(!ps.length)ps=[st.price];
+            clearTimeout(fuT.t);const nowB=Date.now(),quick=L.lastBid&&nowB-L.lastBid<4000;L.lastBid=nowB;const k=Math.max(1,st.bids-prev),rec=Array.isArray(st.recent)?st.recent:[];let ps=rec.length>=k?rec.slice(rec.length-k):[st.price];if(!ps.length)ps=[st.price];if(ps.length>3)ps=ps.slice(-3);
             ps.forEach((pv,ix)=>{const cnt=st.bids-ps.length+1+ix,nx=ix<ps.length-1?ps[ix+1]:st.next,fst=prev===0&&ix===0;
               const[[sp,sh],style,raw,suf]=shortAck(pv);
               if(ix===ps.length-1)L.said['b'+st.bids]=1;
-              pq.push({sp,sh,style,lot:L.id,fast:style==='fast',raw,suf});if(ix===ps.length-1){}while(pq.length>60)pq.shift();if(style!=='fast'){try{V.fetchRemote(sp,style);}catch(e){}}});
+              pq.push({sp,sh,style,lot:L.id,fast:style==='fast',raw,suf});if(ix===ps.length-1){}while(pq.length>4)pq.shift();if(style!=='fast'){try{V.fetchRemote(sp,style);}catch(e){}}});
             pump();}
           else if(st.bids===0&&now-L.openAt>9000&&!L.said.nb){L.said.nb=1;{const S=SCR();bubble.textContent=S.nobid[1];og.say(3500);V.say(S.nobid[0],'none',2);}}
           if(st.bids>0&&left<=7){try{const S4=SCR();for(let k=0;k<3;k++){const t=S4.detail(S4.who(st.bidder_no,st.mine_high,a_=>a_[k%a_.length]),S4.w(st.price));if(!pfd.has(t)){pfd.add(t);V.fetchRemote(t,'sold');}}V.fetchRemote(S4.sold,'sold');}catch(e){}}
           if(st.bids>0){if(left>7.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
             else if(left<=3.6&&!L.said.g2){L.said.g3=L.said.g2=L.said.g1=1;A.countdown(2);}
             else if(left<=6.2&&left>3.6&&!L.said.g1){L.said.g1=1;A.countdown(1);}}}
+        if(ph==='sold'&&a&&!L.rv&&(st.mine_high||a.mine)){L.rv=1;const kd=st.mine_high?'won':'sold',pp=st.price;setTimeout(()=>{try{result(a,kd,pp);}catch(e){}},2600);}
         if(ph==='sold'&&!L.said.sold){L.said.sold=1;pq.length=0;try{V.dropLow(5);}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
           if(!L.gav){L.gav=true;
             const S=SCR(),who=S.who(st.bidder_no,st.mine_high,pick_);
@@ -297,7 +303,7 @@ const OWAuction=(()=>{
             let went=false;const seq=()=>{if(went)return;went=true;A.gavel();og.mood('cheer',3200);cr.applaud(4);setTimeout(()=>A.applause(),130);setTimeout(()=>V.say(S.detail(who,S.w(st.price)),'sold',5),1100);};
             if(!V.say(S.sold,'sold',5,seq))seq();else setTimeout(seq,4500);
             const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(st.price>=5e11){A.chime();party(stage,true);}
-            if(a&&st.mine_high&&!won){won=true;setTimeout(()=>result(a,'won'),2600);}else if(a&&a.mine){setTimeout(()=>result(a,'sold'),2600);}}}
+            }}
         if(ph==='unsold'&&!L.said.unsold){L.said.unsold=1;pq.length=0;try{V.dropLow();}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');og.mood('sad',4200);{const S=SCR();bubble.textContent=S.unsold[1];og.say(4500);V.say(S.unsold[0],'none',3);}}
         if(ph==='idle'&&lastPhase&&lastPhase!=='idle'){A.stopMusic();}
         lastPhase=ph;}
@@ -309,12 +315,12 @@ const OWAuction=(()=>{
         price.innerHTML=ph==='open'||ph==='sold'?'<b>'+fmt(st.price)+'</b> coins':ph==='intro'&&a?'<b>'+fmt(st.price)+'</b> coins':'<b>\u2014</b>';
         bidder.textContent=ph==='open'||ph==='sold'?(st.bids?'No. '+st.bidder_no+' '+st.bidder_name:'Starting price'):'\u00a0';
         cd.textContent=ph==='open'?Math.ceil(left):'';prog.style.width=ph==='open'?clamp(left/(st.bids?10:20)*100,0,100)+'%':'0%';prog.className=left<4?'low':'';
-        const introWait=ph==='open'&&L&&!L.introDone&&Date.now()-(L.openAt||Date.now())<5000;const canBid=ph==='open'&&!introWait&&left>0&&a&&!a.mine&&!st.mine_high&&st.me.avail>=st.next;
+        const introWait=false;const canBid=ph==='open'&&!introWait&&left>0&&a&&!a.mine&&!st.mine_high&&st.me.avail>=st.next;
         bid.disabled=!canBid;bid.textContent=ph!=='open'?'Raise paddle':introWait?'Listen to the introduction\u2026':a&&a.mine?'Your own doodle':st.mine_high?'You hold the top bid':st.me.avail<st.next?'Not enough coins':'Bid '+fmt(st.next);
         const late=left<3;jump.disabled=!canBid||late||st.me.jumps<=0||st.me.avail<Math.max(st.next,nice(st.price*3));jump.innerHTML='Jump to '+fmt(Math.max(st.next,nice(st.price*3)))+'<small>('+st.me.jumps+' left)</small>';pick.disabled=!canBid||late;
         hint.textContent=ph==='open'&&late?'In the last seconds, only the next price.':'\u00a0';
         events(left);}
-      const result=(a,kind)=>{const AR={id:a.id,title:a.title,path:a.path,paid:st.price,bids:st.bids,artist:a.artist};const sh=modal(h('div',{class:'da-sh'},h('b',null,kind==='won'?'You won it!':'Your doodle sold!'),h('button',{onclick:()=>sh.remove()},'\u00d7')));
+      const result=(a,kind,pp)=>{const AR={id:a.id,title:a.title,path:a.path,paid:pp||st.price,bids:st.bids,artist:a.artist};const sh=modal(h('div',{class:'da-sh'},h('b',null,kind==='won'?'You won it!':'Your doodle sold!'),h('button',{onclick:()=>sh.remove()},'\u00d7')));
         sh.append(h('div',{class:'da-dt'},h('div',{class:'da-win'},h('img',{src:pub(a.path),alt:a.title}),h('div',null,h('small',null,'\u201c'+a.title+'\u201d'),h('b',null,fmt(st.price)),h('span',null,kind==='won'?'coins \u2013 I won it!':'coins \u2013 sold!'),h('small',null,st.bids+' bids'))),
           h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
       let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();st=s;me.coins=s.me.coins;paint();}}catch(e){}busy=false;};

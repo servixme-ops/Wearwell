@@ -117,17 +117,17 @@ let FLAGS=null,FLAGS_AT=0;
 async function appFlags(){if(FLAGS&&Date.now()-FLAGS_AT<60000)return FLAGS;try{const r=await sb.rpc('app_flags_get');FLAGS=(r.data&&typeof r.data==='object')?r.data:{};}catch(e){FLAGS=FLAGS||{};}FLAGS_AT=Date.now();return FLAGS;}
 /* ---------- appearance: light or dark, remembered on this phone ---------- */
 const Theme={
-  get(){try{return localStorage.getItem('ow_theme')==='dark'?'dark':'light';}catch(e){return 'light';}},
-  apply(t){document.documentElement.dataset.theme=t;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0b0f1d':'#ffffff');}catch(e){}},
+  get(){try{const t=localStorage.getItem('ow_theme');return t==='dark'||t==='black'?t:'light';}catch(e){return 'light';}},
+  apply(t){document.documentElement.dataset.theme=t==='light'?'light':'dark';if(t==='black')document.documentElement.dataset.black='1';else delete document.documentElement.dataset.black;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='black'?'#000000':t==='dark'?'#0b0f1d':'#ffffff');}catch(e){}},
   set(t){try{localStorage.setItem('ow_theme',t);}catch(e){}this.apply(t);},
-  toggle(){const t=this.get()==='dark'?'light':'dark';this.set(t);return t;}
+  toggle(){const c=this.get(),t=c==='light'?'dark':c==='dark'?'black':'light';this.set(t);return t;}
 };
 Theme.apply(Theme.get());
-const themeIcon=t=>h('span',{class:'ic',html:t==='dark'
-  ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>'
-  :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>'});
-function themeButton(cls){const b=h('button',{class:cls||'dsc-ic','aria-label':'Switch light and dark'},themeIcon(Theme.get()==='dark'?'dark':'light'));
-  b.onclick=()=>{const t=Theme.toggle();b.replaceChildren(themeIcon(t));b.setAttribute('aria-label',t==='dark'?'Switch to light theme':'Switch to dark theme');};return b;}
+const SVGI=b=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
+const themeIcon=t=>h('span',{class:'ic',html:t==='black'?SVGI('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'):t==='dark'?SVGI('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>'):SVGI('<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>')});
+const THEME_LBL={light:'Switch to dark theme',dark:'Switch to black theme',black:'Switch to light theme'};
+function themeButton(cls){const b=h('button',{class:cls||'dsc-ic','aria-label':THEME_LBL[Theme.get()]},themeIcon(Theme.get()));
+  b.onclick=()=>{const t=Theme.toggle();b.replaceChildren(themeIcon(t));b.setAttribute('aria-label',THEME_LBL[t]);};return b;}
 
 /* ---------- photo to artwork sample: slide to see the photo and the painting made from it; tap to make your own ---------- */
 
@@ -186,7 +186,7 @@ function settingsSheet(){
         h('button',{class:'btn ghost block',onclick:c},'Keep my account'));
     });
     body.append(h('div',{class:'list'},
-      (()=>{const lab=h('span',{class:'grow'},'Appearance: '+(Theme.get()==='dark'?'Dark':'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+(t==='dark'?'Dark':'Light');}},icon('sliders'),lab);})(),
+      (()=>{const lab=h('span',{class:'grow'},'Appearance: '+({dark:'Dark',black:'Black'}[Theme.get()]||'Light'));return h('button',{onclick:()=>{const t=Theme.toggle();lab.textContent='Appearance: '+({dark:'Dark',black:'Black'}[t]||'Light');}},icon('sliders'),lab);})(),
       h('button',{onclick:()=>msg('suggestion','Suggestion','What would make OpenWalls better?')},icon('sliders'),h('span',{class:'grow'},'Suggestions')),
       h('button',{onclick:()=>msg('complaint','Complaint','Tell us what went wrong')},icon('lock'),h('span',{class:'grow'},'Complaint')),
       Auth.isAdmin?h('button',{onclick:()=>OWMod.adminSheet()},icon('lock'),h('span',{class:'grow'},'Reports (admin)')):null,
