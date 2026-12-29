@@ -2542,3 +2542,5 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 /* v701: tools in two rows, bigger paper */
 .dd-tools{grid-template-columns:repeat(5,1fr)!important;gap:5px!important}.dd-t{padding:6px 1px!important;font-size:11px!important;border-radius:9px!important}.dd-t svg{width:20px;height:20px}.dd-panel{padding:6px 8px 8px!important}.dd-row2{margin:6px 0!important}.dd-pal{gap:5px!important}
 .dd-top{padding-bottom:12px!important}
+/* v702: fox and counter stand in front of the curtains */
+.da .da-owl{z-index:8!important}.da .da-bub{z-index:9!important}
