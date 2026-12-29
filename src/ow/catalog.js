@@ -12,7 +12,8 @@ OW.THEMES={
 OW.CATS=[['activity','Activity items'],['bedroom','Bedroom'],['living','Living'],['gaming','Gaming'],['decor','Decoration'],['interest','Interests'],['wall','Wall decoration']];
 OW.INTERACT_HINT={paint_table:'Tap it to start or join a Chat and paint session in your room',easel:'Friends come here and paint the same picture',mic_stand:'Visitors tap it to listen. Tap it yourself to speak and let people on stage',speaker:'Visitors tap the speaker to play music together',tv:'Add a YouTube or Vimeo link, it plays for visitors',laptop:'Link to a website or project',record_player:'Link a song or album (Spotify, YouTube, SoundCloud, Apple Music) and visitors can listen',book_stack:'Book title, author and a reading link',poster:'Artist, song, player or team + link',music:'Artist or song + a music link',sports:'Player or team + a link',movie:'Movie or show + a trailer link',fashion:'Designer or brand + a link to the shop or page',album:'Song or album + music link',noticeboard:'Pinned notes (one per line)',frame:'Tap shows the full photo',collage:'Add up to 6 photos to the board'};
 OW.FPH={speaker:{t:'Playlist or vibe',d:'What visitors will hear',l:'SoundCloud, YouTube, Spotify or Audiomack link'},tv:{t:'What is on?',d:'About this video',l:'YouTube or Vimeo link'},laptop:{t:'Project or site name',d:'What visitors will find',l:'https://…'},record_player:{t:'Song or album',d:'Artist, why it matters to you',l:'Spotify, Apple Music, YouTube or SoundCloud link'},book_stack:{t:'Book title',d:'Author and what you thought',l:'Link to read or buy'}};
-OW.FRAMES={none:'None',black:'Black',white:'White',wood:'Wood',gold:'Gold',polaroid:'Polaroid'};
+OW.FRAMES={none:'None',black:'Black',white:'White',polaroid:'Polaroid',wood:'Wood',chocolate:'Chocolate',sakura:'Sakura',silver:'Silver',starry:'Starry sky',rainbow:'Rainbow',gold:'Gold',neon:'Neon',royal:'Royal'};
+OW.FRAME_PRICE={wood:30e9,chocolate:50e9,sakura:100e9,silver:150e9,starry:300e9,rainbow:500e9,gold:800e9,neon:2e12,royal:5e12};
 OW.WALLS=['back','left','right','front'];
 (function(){
 const T=THREE,_m={};
@@ -128,7 +129,8 @@ OW.decor=id=>OW.DECOR.find(f=>f.id===id);
 OW.def=id=>OW.furn(id)||OW.decor(id);
 OW.buildFurn=(def,col,theme,props)=>{const g=new T.Group();def.fn(g,col||def.col,theme||OW.THEMES.lagos,props||{});return g;};
 /* ---------- wall decorations ---------- */
-const frameCol={black:'#161616',white:'#f6f3ee',wood:'#8a5a34',gold:'#d4a82e'};
+const frameCol={black:'#161616',white:'#f6f3ee',wood:'#8a5a34',gold:'#d4a82e',chocolate:'#4a2616',sakura:'#f6b6cc',silver:'#c9ced6',starry:'#1c2160',neon:'#2dffa0',royal:'#6a1fa8',rainbow:'#ff4d4d'};
+const frameMat={gold:.6,silver:.85,royal:.5,neon:.1};
 function clockTex(){const c=canvas(128,128),g=c.getContext('2d');g.fillStyle='#fffaf0';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle='#222';for(let i=0;i<12;i++){const a=i*Math.PI/6;g.fillRect(64+Math.sin(a)*50-2,64-Math.cos(a)*50-2,4,4);}g.strokeStyle='#222';g.lineWidth=4;g.beginPath();g.moveTo(64,64);g.lineTo(64,32);g.moveTo(64,64);g.lineTo(88,72);g.stroke();return tex(c);}
 function neonTex(text,col){const c=canvas(512,170),g=c.getContext('2d');g.font='700 84px "Bricolage Grotesque",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=26;g.fillStyle=col;const t=(text||'OPEN WALLS').slice(0,16);g.fillText(t,256,88,480);g.shadowBlur=6;g.fillStyle='#fff';g.fillText(t,256,88,480);return tex(c);}
 function curtainTex(col){const c=canvas(128,256),g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,128,256);for(let i=0;i<10;i++){g.fillStyle=i%2?'rgba(0,0,0,.16)':'rgba(255,255,255,.12)';g.fillRect(i*13,0,13,256);}return tex(c);}
@@ -144,7 +146,7 @@ OW.buildDecor=(item,def,theme)=>{
   if(def.img){
     const bd=fr==='none'?0:fr==='polaroid'?.03:.035,dep=.03;
     if(fr==='polaroid'){bx(g,w+.06,h+.06+.08,dep,'#fbfaf6',0,-.04,dep/2);}
-    else if(bd){const c=frameCol[fr]||frameCol.wood;bx(g,w+bd*2,bd,dep,c,0,h/2+bd/2,dep/2,{r:.5,m:fr==='gold'?.6:0});bx(g,w+bd*2,bd,dep,c,0,-h/2-bd/2,dep/2);bx(g,bd,h,dep,c,-w/2-bd/2,0,dep/2);bx(g,bd,h,dep,c,w/2+bd/2,0,dep/2);}
+    else if(bd){const c=frameCol[fr]||frameCol.wood,rb=fr==='rainbow'?['#ff4d4d','#ffd23f','#3ddc97','#4d7dff']:[c,c,c,c],bb=fr==='neon'?bd*1.3:bd;bx(g,w+bb*2,bb,dep,rb[0],0,h/2+bb/2,dep/2,{r:.5,m:frameMat[fr]||0});bx(g,w+bb*2,bb,dep,rb[1],0,-h/2-bb/2,dep/2,{r:.5,m:frameMat[fr]||0});bx(g,bb,h,dep,rb[2],-w/2-bb/2,0,dep/2,{r:.5,m:frameMat[fr]||0});bx(g,bb,h,dep,rb[3],w/2+bb/2,0,dep/2,{r:.5,m:frameMat[fr]||0});}
     const al=!!(item.props&&item.props.alpha);
     if(!al&&bd)bx(g,w,h,.006,'#fff',0,0,.003,{cast:false});
     pic=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial(al?{color:'#ffffff',transparent:true,alphaTest:.02,side:T.DoubleSide}:{color:'#ffffff'}));pic.position.z=.014;g.add(pic);
