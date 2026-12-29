@@ -1,6 +1,6 @@
 /* ---------- OWDoodle: the drawing canvas for Doodle Auction. Layers, two pens with their own opacity, eraser, bucket, lasso, colour picker, mirror, smoothing, zoom, clear all, and a draft that is kept on the phone. ---------- */
 const OWDoodle=(()=>{
-  const W=720,H=720,PAPER='#fffdf6',DK='ow_da_draft2';
+  const W=1024,H=1024,KS=W/720,PAPER='#fffdf6',DK='ow_da_draft3';
   const PAL=['#fffdf6','#8fd6f0','#1d1d1d','#b6e08c','#ff8a2a','#ffffff','#8c8c8c','#7a4a24','#e53b3b','#ffd23f','#3aa655','#3b7fdc','#7b45b5','#ff9cc2','#ffd9bd','#1c3a73','#6a1020','#0f6e5c','#c99a2a'];
   const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
   const copy=c=>{const n=mk();n.getContext('2d').drawImage(c,0,0);return n;};
@@ -29,7 +29,7 @@ const OWDoodle=(()=>{
     const pt=e=>{const r=view.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
     const lyr=()=>layers[act];
     function seg(g,a,b,c){g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(b[0],b[1],c[0],c[1]);g.stroke();}
-    function style(g,eraser){g.lineCap='round';g.lineJoin='round';g.strokeStyle=eraser?'#000':color;g.fillStyle=eraser?'#000':color;g.lineWidth=tool==='p2'?size*1.7:size;if(tool==='p2'&&!eraser){g.shadowColor=color;g.shadowBlur=size*.7;}else g.shadowBlur=0;}
+    function style(g,eraser){g.lineCap='round';g.lineJoin='round';g.strokeStyle=eraser?'#000':color;g.fillStyle=eraser?'#000':color;g.lineWidth=(tool==='p2'?size*1.7:size)*KS;if(tool==='p2'&&!eraser){g.shadowColor=color;g.shadowBlur=size*.7*KS;}else g.shadowBlur=0;}
     function dab(g,p){g.beginPath();g.arc(p[0],p[1],g.lineWidth/2,0,7);g.fill();}
     function applyLive(){const l=lyr(),g=l.cv.getContext('2d');g.save();g.globalCompositeOperation='copy';g.drawImage(base,0,0);g.restore();g.save();if(tool==='er'){g.globalCompositeOperation='destination-out';g.drawImage(sc,0,0);}else{g.globalAlpha=op[tool]||1;g.drawImage(sc,0,0);}g.restore();render();}
     function down(e){
