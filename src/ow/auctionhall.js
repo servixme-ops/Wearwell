@@ -8,7 +8,10 @@ const OWHall=(()=>{
   const S1=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],S10=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
   const b100=n=>n<20?S1[n]:S10[Math.floor(n/10)]+(n%10?'-'+S1[n%10]:'');
   const b1000=n=>n>=100?S1[Math.floor(n/100)]+' hundred'+(n%100?' and '+b100(n%100):''):b100(n);
-  function words(n){n=Math.round(+n||0);if(n<=0)return 'nothing';const out=[];for(const[v,nm]of[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']]){if(n>=v){const q=Math.floor(n/v);out.push(b1000(q)+' '+nm);n-=q*v;}}if(n>0)out.push(b1000(n));return out.join(' ');}
+  const DG=['zero','one','two','three','four','five','six','seven','eight','nine'];
+  function words(n){n=Math.round(+n||0);if(n<=0)return 'nothing';const out=[];
+    for(const[v,nm]of[[1e12,'trillion'],[1e9,'billion'],[1e6,'million']]){if(n>=v){if(n%v!==0&&n%(v/1000)===0){const q=Math.floor(n/v),fr=String(Math.round((n-q*v)/(v/1000))).padStart(3,'0').replace(/0+$/,'');return b1000(q)+' point '+fr.split('').map(d=>DG[+d]).join(' ')+' '+nm;}break;}}
+    for(const[v,nm]of[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']]){if(n>=v){const q=Math.floor(n/v);out.push(b1000(q)+' '+nm);n-=q*v;}}if(n>0)out.push(b1000(n));return out.join(' ');}
 
   /* ---- the auctioneer's script, in English, Japanese (loud and energetic) and French ---- */
   const jaW=n=>{n=Math.round(+n||0);const o=[];for(const[v,u]of[[1e12,'\u5146'],[1e8,'\u5104'],[1e4,'\u4e07']]){if(n>=v){const q=Math.floor(n/v);o.push(q+u);n-=q*v;}}if(n>0||!o.length)o.push(String(n));return o.join('');};

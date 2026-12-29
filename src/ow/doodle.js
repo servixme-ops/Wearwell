@@ -86,22 +86,26 @@ const OWDoodle=(()=>{
       g.putImageData(im,0,0);render();}
     /* ---- chrome ---- */
     const tipEl=E('div',{class:'dd-tip'});let tipT=0;
-    function tip(t,sub){tipEl.replaceChildren(E('b',null,t),sub?E('span',null,sub):null);tipEl.classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>tipEl.classList.remove('on'),2600);}
+    function tip(t,sub){tipEl.replaceChildren(E('b',null,t),sub?E('span',null,sub):null);tipEl.classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>tipEl.classList.remove('on'),3600);}
     const btn=(cls,label,fn,title)=>E('button',{class:cls,onclick:fn,'aria-label':title||label},label);
     const bUndo=btn('dd-b','\u21b6',()=>restore(hist,redo),'Undo'),bRedo=btn('dd-b','\u21b7',()=>restore(redo,hist),'Redo');
     const bLayer=btn('dd-b wide','Line',()=>layerDlg(),'Layers');
     function syncBtns(){bUndo.disabled=!hist.length;bRedo.disabled=!redo.length;bLayer.textContent='\u2630 '+lyr().name;}
-    const tools=[['p1','Pen 1'],['p2','Pen 2'],['er','Eraser'],['bucket','Bucket'],['lasso','Lasso'],['pick','Pick color'],['line','Line'],['circle','Circle'],['mirror','Mirror'],['sm','Smoothing 1']];
+    const tools=[['p1','Pen 1'],['p2','Pen 2'],['er','Eraser'],['bucket','Bucket'],['lasso','Lasso'],['pick','Pick color'],['line','Line'],['circle','Circle'],['mirror','Mirror'],['sm','Smooth 1']];
 const IC={p1:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>',p2:'<path d="M4 20l4-1 11-11-3-3L5 16z" fill="currentColor" fill-opacity=".25"/><path d="M14 7l3 3"/>',er:'<path d="M8 20h11M5 15l9-9 5 5-6 6H8z"/><path d="M9 10l5 5"/>',bucket:'<path d="M5 12l7-7 7 7-6 6a2 2 0 0 1-3 0z"/><path d="M19 15c1.5 2 1.5 3 0 4-1.500-1-1.500-2 0-4z" fill="currentColor"/>',lasso:'<ellipse cx="12" cy="9" rx="8" ry="5" stroke-dasharray="3 2.500"/><path d="M8 13c-1 3 0 5 3 6"/>',pick:'<path d="M14 5l5 5M5 19l1-4 9-9 3 3-9 9z"/><path d="M15 4l5 5"/>',line:'<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.800" fill="currentColor"/><circle cx="19" cy="5" r="1.800" fill="currentColor"/>',circle:'<circle cx="12" cy="12" r="8"/>',mirror:'<path d="M12 3v18" stroke-dasharray="2 2.500"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',sm:'<path d="M3 15c3-8 6-8 9 0s6 8 9 0"/>'};
     const ico=id=>{const sp=document.createElementNS('http://www.w3.org/2000/svg','svg');sp.setAttribute('viewBox','0 0 24 24');sp.setAttribute('width','22');sp.setAttribute('height','22');sp.setAttribute('fill','none');sp.setAttribute('stroke','currentColor');sp.setAttribute('stroke-width','1.8');sp.setAttribute('stroke-linecap','round');sp.setAttribute('stroke-linejoin','round');sp.innerHTML=IC[id]||'';return sp;};
     const tb={};const grid=E('div',{class:'dd-tools'});
     tools.forEach(([id,name])=>{const b=E('button',{class:'dd-t',onclick:()=>choose(id)},ico(id),E('span',{class:'dd-tl'},name));tb[id]=b;grid.append(b);});
+    const EXPL={p1:['Pen 1','Draws a smooth line. Tap again to change how solid it is.'],p2:['Pen 2','A second pen with its own solidity. Tap again to change it.'],er:['Eraser','Rub out parts of your drawing.'],bucket:['Bucket','Tap an area to fill it with the colour.'],lasso:['Lasso','Draw around something to pick it up. Then move it, resize it or turn it.'],pick:['Pick color','Tap your drawing to copy a colour from it.'],line:['Line','Drag your finger to draw a straight line.'],circle:['Circle','Drag outwards from the middle to draw a circle.'],mirror:['Mirror','Everything you draw is copied on the other side too. Tap again to turn it off.'],sm:['Smoothing','Makes shaky lines smoother. Tap to change how strong it is.']};
+    const seenT=id=>{try{return localStorage.getItem('ow_dd_tip_'+id)==='1';}catch(e){return true;}},markT=id=>{try{localStorage.setItem('ow_dd_tip_'+id,'1');}catch(e){}};
+    const explain=id=>{if(seenT(id)||!EXPL[id])return;markT(id);tip(EXPL[id][0],EXPL[id][1]);};
     function choose(id){
+      explain(id);
       if(id==='mirror'){mirror=!mirror;sync();return;}
       if(id==='sm'){sm=(sm+1)%4;sync();return;}
       if((id==='p1'||id==='p2')&&tool===id){opDlg(id);return;}
       if(id!=='pick')prevTool=tool==='pick'?prevTool:tool;if(id==='pick')prevTool=tool;
-      tool=id;sync();if(id==='p1')tip('Pen 1','Tap again to change how solid the line is');if(id==='p2')tip('Pen 2','Tap again to change how solid the line is');}
+      tool=id;sync();}
     const sw0=E('button',{class:'dd-cur','aria-label':'Pick any colour'}),cin=E('input',{type:'color',class:'dd-cin',value:'#1d1d1d'});
     cin.oninput=()=>{prevColor=color;color=cin.value;sync();};sw0.append(cin);
     const sizes=[4,9,16].map(n=>E('button',{class:'dd-sz',onclick:()=>{size=n;sl.value=n;sync();}},E('i',{style:'width:'+(5+n*.9)+'px;height:'+(5+n*.9)+'px'})));
@@ -109,7 +113,7 @@ const IC={p1:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>',p2:'<p
     const bZi=btn('dd-b','+',()=>zoomBy(1.4),'Zoom in'),bZo=btn('dd-b','\u2212',()=>zoomBy(1/1.4),'Zoom out');
     const sws=E('div',{class:'dd-pal'});PAL.forEach(c=>sws.append(E('button',{class:'dd-c','data-c':c,style:'background:'+c,'aria-label':c,onclick:()=>{prevColor=color;color=c;sync();}})));
     sws.append(E('button',{class:'dd-c rainbow','aria-label':'More colours',onclick:()=>cin.click()}));
-    function sync(){tools.forEach(([id])=>{const on=id===tool||(id==='mirror'&&mirror)||(id==='sm'&&sm>0);tb[id].classList.toggle('on',on);});tb.sm.lastChild.textContent='Smoothing '+sm;
+    function sync(){tools.forEach(([id])=>{const on=id===tool||(id==='mirror'&&mirror)||(id==='sm'&&sm>0);tb[id].classList.toggle('on',on);});tb.sm.lastChild.textContent='Smooth '+sm;
       sw0.style.background=color;[...sws.children].forEach(b=>b.classList.toggle('on',b.dataset.c===color));sizes.forEach((b,i)=>b.classList.toggle('on',size===[4,9,16][i]));cin.value=/^#[0-9a-f]{6}$/i.test(color)?color:'#1d1d1d';syncBtns();}
     /* dialogs */
     const dlg=(title,...body)=>{const d=E('div',{class:'dd-dlg'},E('div',{class:'dd-card'},E('h3',null,title),...body));ov.append(d);return d;};
