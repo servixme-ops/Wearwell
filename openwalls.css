@@ -2528,3 +2528,17 @@ html[data-theme=dark][data-black] .seg button.on{color:#fff;border-color:#8a73ff
 html[data-theme=dark][data-black] .pub .seg button.on{color:#fff;background:#1c1c1c;border-color:#8a73ff}
 html[data-theme=dark][data-black] .seg button.on{background:#1c1c1c;color:#fff;border-color:#8a73ff}
 html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
+
+/* v701 hall touches */
+.da.hallmode .da-owl{height:min(calc(100cqh - 46px),41cqw);bottom:24px}
+.da .da-heart{min-width:58px;height:64px;box-sizing:border-box;justify-content:center;overflow:visible}.da-heart b{line-height:1}
+.da-fly{position:absolute;left:50%;top:6px;font-size:24px;color:#ff6a8a;pointer-events:none;animation:daFly 1s ease-out forwards}@keyframes daFly{0%{opacity:1;transform:translate(-50%,0) scale(.8)}100%{opacity:0;transform:translate(-50%,-80px) scale(1.5)}}
+.da-pic img,.da-pic canvas,.da-gc canvas,.da-gc img,.da-dt canvas,.da-dt img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}.da-pic img,.da-pic canvas{pointer-events:none}
+.da-lq{display:block;width:100%;height:100%;object-fit:contain}.da-gc .da-lq{height:auto;aspect-ratio:4/5}.da-dt .da-lq{width:100%;height:auto}
+.da-stage.hot:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(255,214,102,.42),rgba(255,170,60,.12) 55%,transparent 75%);animation:daHot 2.4s ease-out forwards}@keyframes daHot{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.da-allin{display:block;width:100%;margin-top:8px;border:0;border-radius:14px;padding:12px;font-size:18px;font-weight:900;letter-spacing:.04em;color:#3a1c00;background:linear-gradient(135deg,#fff3b0,#ffd23f 35%,#e8a200 65%,#fff0a0);box-shadow:0 0 0 2px #b8860b inset,0 4px 14px #ffb30088}.da-allin:disabled{opacity:.45;filter:grayscale(.4)}
+.da-bids .da-3b{display:grid;grid-template-columns:1.1fr 1fr .9fr;gap:6px}.da-3b .da-allin{margin:0;padding:6px 4px;font-size:14px;border-radius:12px;height:auto}.da-3b .da-jump,.da-3b .da-pick{font-size:13px;padding:6px 4px}
+
+/* v701: tools in two rows, bigger paper */
+.dd-tools{grid-template-columns:repeat(5,1fr)!important;gap:5px!important}.dd-t{padding:6px 1px!important;font-size:11px!important;border-radius:9px!important}.dd-t svg{width:20px;height:20px}.dd-panel{padding:6px 8px 8px!important}.dd-row2{margin:6px 0!important}.dd-pal{gap:5px!important}
+.dd-top{padding-bottom:12px!important}
