@@ -2571,3 +2571,5 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 /* v711: lower support (artwork in front of it), thicker gold frame */
 .da.hallmode .da-pic{bottom:calc(24px + 8px)!important;height:min(calc(100cqh - 24px - 8px - 14px),38cqw)!important;padding:15px!important}
 .da.hallmode .da-pic:after{top:calc(100% - 10px)!important;height:18px!important;left:5%!important;right:5%!important}
+/* v712: like button sits beside the artwork, level with its lower half */
+.da.hallmode .da-heart{top:auto!important;bottom:calc(24px + 70px)!important;right:5px!important}
