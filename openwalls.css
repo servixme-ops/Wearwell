@@ -2544,3 +2544,4 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 .dd-top{padding-bottom:12px!important}
 /* v702: fox and counter stand in front of the curtains */
 .da .da-owl{z-index:8!important}.da .da-bub{z-index:9!important}
+.da-pg h3{margin:14px 0 6px}.da-hist{list-style:none;padding:0;margin:0 0 8px}.da-hist li{padding:6px 0;border-bottom:1px solid #ffffff22;font-size:13px}.da-hist span{opacity:.7}.da-btn.on{opacity:.75}
