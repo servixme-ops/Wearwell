@@ -61,7 +61,7 @@ const OWHall=(()=>{
   const vlang=()=>{const v=LSv('ow_da_vlang');if(v==='en'||v==='ja'||v==='fr')return v;let c='en';try{c=OWLang.get();}catch(e){}return c==='ja'||c==='fr'?c:'en';};
   const script=()=>SC[vlang()];
   /* ---- the audio engine: real recordings, four volume groups, automatic mixing ---- */
-  const DIR='assets/audio/auction/',FILES={amb:'crowd-ambience.mp3',clap:'crowd-applause.mp3',gavel:'gavel-hit.mp3',reveal:'artwork-reveal.mp3',paddle:'paddle-raise.mp3',sus:'suspense.mp3'};
+  const DIR='assets/audio/auction/',FILES={amb:'crowd-ambience.mp3',clap:'crowd-applause.mp3',gavel:'gavel-hit-1.mp3',reveal:'artwork-reveal.mp3',paddle:'paddle-raise.mp3',sus:'suspense.mp3'};
   const A={ctx:null,bus:{},buf:{},ready:null,tension:0,ambOn:false,active:{},mus:null,
     init(){if(this.ctx){try{this.ctx.resume();}catch(e){}return this.ctx;}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;const c=this.ctx=new AC(),M=c.createGain(),lim=c.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=10;lim.ratio.value=8;M.connect(lim);lim.connect(c.destination);this.master=M;
       ['amb','sfx','mus','voice'].forEach(k=>{const g=c.createGain();g.connect(M);this.bus[k]=g;});
@@ -119,7 +119,7 @@ const OWHall=(()=>{
     cancel(){this.q=[];this.tok++;this.halt();this.active=false;this.prio=0;this.speaking(false);},
     /* a line is fetched once, decoded, and kept for the rest of the visit */
     down(){if(this.remoteOK===false&&Date.now()>this.offUntil){this.remoteOK=null;this.fails=0;}return this.remoteOK===false;},
-    fetchRemote(text,style0){const style=style0==='fast'?'bid':style0,lang=vlang(),vo=LSv('ow_da_v_'+lang)||(lang==='en'?'en-GB-RyanNeural':''),key=lang+'|'+vo+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
+    fetchRemote(text,style0){const style=style0==='fast'?'bid':style0,lang=vlang(),vo=LSv('ow_da_v_'+lang)||({en:'en-GB-Ollie:DragonHDLatestNeural',ja:'ja-JP-Masaru:DragonHDLatestNeural',fr:'fr-FR-Remy:DragonHDLatestNeural'})[lang],key=lang+'|'+vo+'|'+style+'|'+text;if(this.cache.has(key))return Promise.resolve(this.cache.get(key));if(this.pend.has(key))return this.pend.get(key);
       const p=(async()=>{if(this.down()||typeof sb==="undefined"||!sb||!sb.functions||!A.ctx)return null;
         try{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
           const rs=await fetch(sb.supabaseUrl+'/functions/v1/owl-voice',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:JSON.stringify({text,style,lang,voice:vo})});
@@ -189,8 +189,8 @@ const OWHall=(()=>{
   function crowd(cv){const rows=[{y:26,n:15,s:.78},{y:50,n:14,s:.86},{y:74,n:13,s:.95},{y:98,n:12,s:1.04},{y:122,n:11,s:1.14}],F=[];
     rows.forEach((r,ri)=>{for(let k=0;k<r.n;k++){F.push({r:ri,x:(k+.5+(ri%2?.5:0)*.0)/r.n,y:r.y,s:r.s,t:Math.floor(rnd(0,5)),c:pick(COL),sc:0,ph:rnd(0,6.28),na:rnd(0,6),ae:0,occ:false});}});
     F.forEach(f=>{f.sc=Math.abs(f.x-.5)*1.3+(4-f.r)*.16+Math.random()*.55;});
-    const order=[...F].sort((a,b)=>a.sc-b.sc);let count=-1,pad=[],clap=0,raf=0;
-    const set=n=>{n=Math.max(0,Math.min(F.length,Math.round(n)));if(n===count)return;count=n;F.forEach(f=>f.occ=false);order.slice(0,n).forEach(f=>f.occ=true);};
+    const order=[...F].sort((a,b)=>a.sc-b.sc);let count=-1,pad=[],clap=0,raf=0;let me=null;
+    const set=n=>{n=Math.max(0,Math.min(F.length,Math.round(n)));if(n===count)return;count=n;F.forEach(f=>f.occ=false);order.slice(0,n).forEach(f=>f.occ=true);me=F.filter(f=>f.occ&&f.r===3).sort((a,b)=>Math.abs(a.x-.5)-Math.abs(b.x-.5))[0]||order[0]||null;};
     const api={setCount:set,
       raise(no){const c=F.filter(f=>f.occ&&f.r>=2);const f=c.length?pick(c):pick(F.filter(q=>q.occ)||F);if(!f)return;pad=pad.filter(p=>p.f!==f);pad.push({f,t:performance.now()/1000,no,hold:rnd(1.5,2.2)});},
       applaud(sec){clap=performance.now()/1000+sec;},
@@ -202,7 +202,7 @@ const OWHall=(()=>{
         const loop=()=>{if(!alive())return;raf=requestAnimationFrame(loop);const w=cv.clientWidth||360,hh=Math.max(60,cv.clientHeight||150);if(cv.width!==w)cv.width=w;if(cv.height!==hh)cv.height=hh;const W=cv.width,H=cv.height,t=performance.now()/1000,cl=t<clap;g.clearRect(0,0,W,H);
           const sc=Math.max(.85,Math.min(1.25,W/380))*Math.max(.62,Math.min(1,H/150)),frontY=H-34*1.14*sc+3,backY=13*.78*sc+1;
           for(let ri=0;ri<5;ri++){F.forEach(f=>{if(f.r!==ri)return;if(t>f.na){f.ae=t;f.na=t+rnd(3,10);}const k=t-f.ae,bob=f.occ&&k<.5?Math.sin(k/.5*Math.PI)*2.6:0,ab=f.occ&&cl?Math.abs(Math.sin(t*9+f.ph))*5:0,x=f.x*W,y0=backY+(f.r/4)*(frontY-backY),y=y0-bob-ab,s=f.s*sc;f.yy=y0;
-            g.globalAlpha=f.occ?1:.2;g.fillStyle=f.c;body(x,y,s,f.t);g.globalAlpha=1;});}
+            g.globalAlpha=f.occ?1:.2;g.fillStyle=f.c;if(f===me&&f.occ){g.shadowColor='#ffd23f';g.shadowBlur=16*s;}body(x,y,s,f.t);g.shadowBlur=0;g.shadowColor='transparent';g.globalAlpha=1;});}
           pad=pad.filter(p=>t-p.t<p.hold+.7);pad.forEach(p=>{const a=t-p.t,e=a<.25?1-Math.pow(1-a/.25,3):a>p.hold?Math.max(0,1-(a-p.hold)/.35):1,f=p.f,s=f.s*Math.max(.85,Math.min(1.25,W/380)),x=f.x*W,H0=34*f.s*sc,y=(f.yy||f.y)-e*H0-14*s,bw=30*s,bh=24*s;
             g.fillStyle='#8a5a2a';g.fillRect(x-1.6*s,y+bh-3,3.2*s,e*H0+10*s);g.fillStyle='#f6ecd9';g.strokeStyle='#d9a62e';g.lineWidth=2.4;g.beginPath();g.roundRect?g.roundRect(x-bw/2,y,bw,bh,4):g.rect(x-bw/2,y,bw,bh);g.fill();g.stroke();g.fillStyle='#7a1428';g.font='900 '+Math.round(14*s)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(p.no||''),x,y+bh/2+1);g.textBaseline='alphabetic';});};
         loop();},
