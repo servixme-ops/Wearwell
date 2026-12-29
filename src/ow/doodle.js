@@ -1,6 +1,6 @@
 /* ---------- OWDoodle: the drawing canvas for Doodle Auction. Layers, two pens with their own opacity, eraser, bucket, lasso, colour picker, mirror, smoothing, zoom, clear all, and a draft that is kept on the phone. ---------- */
 const OWDoodle=(()=>{
-  const W=640,H=800,PAPER='#fffdf6',DK='ow_da_draft';
+  const W=720,H=720,PAPER='#fffdf6',DK='ow_da_draft2';
   const PAL=['#fffdf6','#8fd6f0','#1d1d1d','#b6e08c','#ff8a2a','#ffffff','#8c8c8c','#7a4a24','#e53b3b','#ffd23f','#3aa655','#3b7fdc','#7b45b5','#ff9cc2','#ffd9bd','#1c3a73','#6a1020','#0f6e5c','#c99a2a'];
   const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
   const copy=c=>{const n=mk();n.getContext('2d').drawImage(c,0,0);return n;};

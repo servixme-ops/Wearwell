@@ -150,7 +150,7 @@ const OWAuction=(()=>{
         if(!d){d=OWDoodleGen.make();toast('Made a quick doodle instead.');}
         show(d);busyA=false;[use,more,over].forEach(b=>b.disabled=false);};
       /* "Draw on it" needs the portrait drawing canvas: place the square picture on it without stretching */
-      const onCanvas=c=>{if(c.width===640&&c.height===800)return c.toDataURL('image/jpeg',.9);const o=document.createElement('canvas');o.width=640;o.height=800;const g=o.getContext('2d');g.fillStyle='#fffdf6';g.fillRect(0,0,640,800);const k=Math.min(640/c.width,800/c.height),w=c.width*k,hh=c.height*k;g.drawImage(c,(640-w)/2,(800-hh)/2,w,hh);return o.toDataURL('image/jpeg',.9);};
+      const onCanvas=c=>{if(c.width===720&&c.height===720)return c.toDataURL('image/jpeg',.9);const o=document.createElement('canvas');o.width=720;o.height=720;const g=o.getContext('2d');g.fillStyle='#fffdf6';g.fillRect(0,0,720,720);const k=Math.min(720/c.width,720/c.height),w=c.width*k,hh=c.height*k;g.drawImage(c,(720-w)/2,(720-hh)/2,w,hh);return o.toDataURL('image/jpeg',.9);};
       use.onclick=()=>cur_&&finished(cur_.canvas,cur_.title,cur_.key,cur_.secs);more.onclick=next;over.onclick=()=>cur_&&draw(onCanvas(cur_.canvas));/* drawing on it makes it hand-drawn: no AI tag, and the clock starts from zero */
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is a brand new idea. Nobody else gets the same one.'),prev,nm,use,more,over));next();}
     /* ---- after drawing ---- */
