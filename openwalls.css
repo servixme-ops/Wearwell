@@ -2573,3 +2573,14 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 .da.hallmode .da-pic:after{top:calc(100% - 10px)!important;height:18px!important;left:5%!important;right:5%!important}
 /* v712: like button sits beside the artwork, level with its lower half */
 .da.hallmode .da-heart{top:auto!important;bottom:calc(24px + 70px)!important;right:5px!important}
+/* v713: no saving by press-and-hold, no text selecting or pinch-zoom in the hall */
+img,canvas,picture,video{-webkit-touch-callout:none;-webkit-user-drag:none;user-drag:none}
+.da img,.da canvas,.da-gc img,.da-gc canvas{-webkit-user-select:none;user-select:none}
+.da.hallmode,.da.hallmode *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.da.hallmode input,.da.hallmode textarea{-webkit-user-select:text;user-select:text}
+/* thinner stage frame, support behind the art, heart level with the top of the art */
+.da.hallmode{--ph:min(calc(100cqh - 24px - 8px - 14px),38cqw)}
+.da.hallmode .da-pic{padding:11px!important;isolation:isolate}
+.da.hallmode .da-pic:after{z-index:-1!important}
+.da.hallmode .da-heart{bottom:calc(24px + 8px + var(--ph) - 46px)!important;top:auto!important}
+.da-gc img,.da-gc canvas{pointer-events:none}
