@@ -201,7 +201,7 @@ const OWAuction=(()=>{
       host.querySelector('.da-fine')&&host.querySelector('.da-fine').remove();
       const grid=()=>h('div',{class:'da-gg'},...(items.length?items.map(i=>h('div',{class:'da-gi'},h('img',{src:pub(i.image_path),alt:i.title||'Doodle',loading:'lazy'}),h('b',null,i.title||'Doodle'))):[h('p',null,'Nothing on this wall yet.')]));
       let ok=false;try{ok=typeof OWRoom!=='undefined'&&OWRoom.supported();}catch(e){}
-      if(ok){try{wallR&&wallR.destroy();wallR=new OWRoom(card,{edit:false,zoomUI:true,onOpen:()=>{},onToast:t=>toast(t)});wallR.load(d.room,d.items);host.append(h('p',{class:'da-fine'},'Pinch and drag to look around. '+items.length+' doodle'+(items.length===1?'':'s')+' on this wall.'));}catch(e){ok=false;}}
+      if(ok){try{wallR&&wallR.destroy();wallR=new OWRoom(card,{edit:false,zoomUI:true,onOpen:it=>{const id=it&&it.props&&it.props.da;if(!id){return;}detail({id,title:it.title,path:it.image_path,image_path:it.image_path,bought:!!d.is_me,mine:false,status:'sold'},d.is_me?'mine':'sold');},onToast:t=>toast(t)});wallR.load(d.room,d.items);host.append(h('p',{class:'da-fine'},'Pinch and drag to look around. '+items.length+' doodle'+(items.length===1?'':'s')+' on this wall.'));}catch(e){ok=false;}}
       if(!ok){card.remove();host.append(grid());}}
     function queue(){cur='queue';const box=h('div',{class:'da-pad'});root.replaceChildren(bar('#/auction'),box);
       const load=async()=>{if(!alive)return;try{const q=await rpc('da_queue_info');if(!q.length){box.replaceChildren(h('h2',null,'Nothing waiting'),h('p',null,'All your doodles have had their turn.'),h('button',{class:'da-btn',onclick:()=>go('#/auction/mine')},'See my doodles'));return;}
