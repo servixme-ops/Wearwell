@@ -2566,3 +2566,5 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 /* v709: stage art stands on the floor with a support block under it */
 .da.hallmode .da-pic{top:auto!important;bottom:calc(24px + 26px)!important;height:min(calc(100cqh - 24px - 26px - 14px),38cqw)!important}
 .da.hallmode .da-pic:after{display:block!important;content:"";position:absolute;left:6%;right:6%;top:100%;height:26px;background:linear-gradient(#6a4020,#3a200c);border-top:3px solid #2a1608;z-index:-1;box-shadow:0 4px 8px #0006}
+/* v709: slimmer like button */
+.da .da-heart{min-width:38px!important;width:38px;height:46px!important;padding:3px 4px!important;border-radius:11px!important}.da .da-heart span,.da .da-heart i{font-size:18px!important;line-height:1}.da .da-heart b{font-size:12px!important}
