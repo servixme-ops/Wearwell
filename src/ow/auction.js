@@ -152,7 +152,7 @@ const OWAuction=(()=>{
           if(!r.ok)throw new Error('status '+r.status);const blob=await r.blob();if(blob.size<2000)throw new Error('empty');
           const title=decodeURIComponent(r.headers.get('X-Title')||'New doodle'),cid=r.headers.get('X-Concept')||String(Date.now());
           const url=URL.createObjectURL(blob),img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
-          const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
+          const c=document.createElement('canvas');c.width=1024;c.height=1024;const cg=c.getContext('2d'),sq=Math.min(img.naturalWidth,img.naturalHeight);cg.fillStyle='#fffdf6';cg.fillRect(0,0,1024,1024);cg.drawImage(img,(img.naturalWidth-sq)/2,(img.naturalHeight-sq)/2,sq,sq,0,0,1024,1024);URL.revokeObjectURL(url);
           return{canvas:c,title:title.slice(0,40),key:'ai-'+cid+'-'+Math.random().toString(36).slice(2,8),secs:Math.round((Date.now()-t0)/1000)};}finally{clearTimeout(to);}};
       const show=d=>{cur_=d;d.canvas.style.cssText='display:block;width:100%';prev.replaceChildren(d.canvas);nm.textContent=d.title;};
       const next=async()=>{if(busyA)return;busyA=true;const my=++tok;[use,more,over].forEach(b=>b.disabled=true);

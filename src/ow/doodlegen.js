@@ -1,6 +1,6 @@
 /* ---------- OWDoodleGen: makes a new hand-drawn looking doodle every time. Every picture mixes a random animal or creature, colours, face, extras and wobble, and carries a one-off key so the same picture is never listed twice. ---------- */
 const OWDoodleGen=(()=>{
-  const W=640,H=800,INK='#1d1d1d';
+  const W=640,H=640,INK='#1d1d1d';
   const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
   const hsl=(h,s,l)=>'hsl('+Math.round(h)+','+Math.round(s)+'%,'+Math.round(l)+'%)';
   function make(){
