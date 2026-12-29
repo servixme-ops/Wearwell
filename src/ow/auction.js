@@ -49,6 +49,18 @@ const OWAuction=(()=>{
   function party(host,gold){const cv=document.createElement('canvas');cv.className='da-fx';cv.width=host.clientWidth;cv.height=host.clientHeight;host.append(cv);const g=cv.getContext('2d'),P=[],n=gold?170:90,cols=['#ff5a3c','#ffd23f','#2bb673','#2f7de1','#ff7ab0','#fff'];
     for(let i=0;i<n;i++)P.push({x:Math.random()*cv.width,y:-Math.random()*cv.height*.6,vx:(Math.random()-.5)*2,vy:1.5+Math.random()*3,r:gold?2+Math.random()*4:3+Math.random()*4,c:gold?['#ffd23f','#fff3b0','#ffffff','#f4b400'][i%4]:cols[i%6],a:Math.random()*6,s:gold});
     let t0=performance.now();(function f(t){const dt=t-t0;g.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=.15;g.globalAlpha=clamp(1-dt/4200,0,1);g.fillStyle=p.c;if(p.s){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.globalAlpha*=.5+.5*Math.sin(p.a*3);g.fillRect(-p.r,-p.r/3,p.r*2,p.r*.66);g.fillRect(-p.r/3,-p.r,p.r*.66,p.r*2);g.restore();}else g.fillRect(p.x,p.y,p.r,p.r*.6);});if(dt<4300&&cv.isConnected)requestAnimationFrame(f);else cv.remove();})(t0);}
+  /* v705: full-screen glitter rain + celebrations */
+  function rain(ms){const cv=document.createElement('canvas');cv.className='da-rain';cv.width=innerWidth;cv.height=innerHeight;document.body.append(cv);const g=cv.getContext('2d'),P=[],N=520,cols=['#ffd23f','#fff3b0','#ffffff','#f4b400','#ffe9a0'];
+    for(let i=0;i<N;i++)P.push({x:Math.random()*cv.width,y:-Math.random()*cv.height*(ms/1800),vy:2.2+Math.random()*3.6,vx:(Math.random()-.5)*.6,r:.8+Math.random()*1.7,c:cols[i%5],a:Math.random()*6,tw:Math.random()*5});
+    const t0=performance.now();(function f(t){const dt=t-t0;g.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx+Math.sin(p.a)*.25;p.y+=p.vy;p.a+=.06;const al=clamp(1-Math.max(0,dt-ms)/900,0,1)*(.55+.45*Math.sin(p.a*p.tw+p.tw));if(p.y<cv.height+4&&al>0){g.globalAlpha=al;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();}});if(dt<ms+1000&&cv.isConnected)requestAnimationFrame(f);else cv.remove();})(t0);}
+  function burst(cx,cy,col,n,sz){const cv=document.createElement('canvas');cv.className='da-rain';cv.width=innerWidth;cv.height=innerHeight;document.body.append(cv);const g=cv.getContext('2d'),P=[];for(let i=0;i<n;i++){const a=Math.random()*6.283,sp=(sz||4)*(.3+Math.random());P.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,c:col[i%col.length]});}
+    const t0=performance.now();(function f(t){const dt=t-t0;g.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy=p.vy*.985+.06;g.globalAlpha=clamp(1-dt/1700,0,1);g.fillStyle=p.c;g.fillRect(p.x,p.y,2.4,2.4);});if(dt<1700&&cv.isConnected)requestAnimationFrame(f);else cv.remove();})(t0);}
+  function celebrate(kind,name){const W=innerWidth,H=innerHeight,C=[['#ff5a3c','#ffd23f'],['#2f7de1','#fff'],['#2bb673','#ffd23f'],['#ff7ab0','#fff3b0']];
+    const one=()=>burst(W*(.15+Math.random()*.7),H*(.15+Math.random()*.4),C[Math.random()*4|0],70,5);
+    if(kind==='firework'){one();setTimeout(one,350);}
+    else if(kind==='barrage'){for(let i=0;i<9;i++)setTimeout(one,i*330);}
+    else{for(let i=0;i<16;i++)setTimeout(one,i*300);rain(5200);try{OWHall.A.chime();}catch(e){}}
+    const b=h('div',{class:'da-cheer'},h('b',null,kind==='finale'?'GRAND FINALE!':kind==='barrage'?'Barrage!':'Fireworks!'),h('span',null,(name||'Someone')+' is celebrating'));document.body.append(b);setTimeout(()=>b.remove(),4200);}
   /* ---------- the view ---------- */
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
@@ -308,12 +320,12 @@ const OWAuction=(()=>{
             /* the owl says SOLD, the gavel falls straight after the word, then the applause, then the details */
             let went=false;const seq=()=>{if(went)return;went=true;A.gavel();og.mood('cheer',3200);cr.applaud(4);setTimeout(()=>A.applause(),130);setTimeout(()=>V.say(S.detail(who,S.w(st.price)),'sold',5),1100);};
             if(!V.say(S.sold,'sold',5,seq))seq();else setTimeout(seq,4500);
-            const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(st.price>=5e11){A.chime();party(stage,true);}
+            const ov=h('div',{class:'da-sold'},h('b',null,fmt(st.price)),h('span',null,'coins \u2013 SOLD!'));stage.append(ov);setTimeout(()=>ov.remove(),6000);party(stage,false);if(st.price>=5e11){A.chime();rain(4200);}
             }}
         if(ph==='unsold'&&!L.said.unsold){L.said.unsold=1;pq.length=0;try{V.dropLow();}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');og.mood('sad',4200);{const S=SCR();bubble.textContent=S.unsold[1];og.say(4500);V.say(S.unsold[0],'none',3);}}
         if(ph==='idle'&&lastPhase&&lastPhase!=='idle'){A.stopMusic();}
         lastPhase=ph;}
-      function paint(){if(!st)return;const now=Date.now()+off,a=st.art,left=st.ends?Math.max(0,(st.ends-now)/1000):0;cr.setCount(st.crowd);hl.textContent=st.crowd+' in the hall';padd.lastChild.textContent=st.me.no;bar.co&&(bar.co.textContent=fmt(st.me.coins)+' coins');
+      function paint(){if(!st)return;if(st.cheer){if(cheerId===null)cheerId=st.cheer.id;else if(st.cheer.id!==cheerId){cheerId=st.cheer.id;celebrate(st.cheer.kind,st.cheer.name);}}else if(cheerId===null)cheerId=0;const now=Date.now()+off,a=st.art,left=st.ends?Math.max(0,(st.ends-now)/1000):0;cr.setCount(st.crowd);hl.textContent=st.crowd+' in the hall';padd.lastChild.textContent=st.me.no;bar.co&&(bar.co.textContent=fmt(st.me.coins)+' coins');
         const ph=st.phase;
         if(a&&a.id!==artId){artId=a.id;pic.replaceChildren(a.mine?h('img',{src:pub(a.path),alt:a.title,draggable:'false',onerror:function(){this.replaceWith(h('div',{class:'da-noimg'},a.title));}}):lowQ(a.path,a.title));hi.textContent=a.liked?'\u2665':'\u2661';}
         if(!a){artId=null;pic.replaceChildren();}pic.style.display=a?'':'none';
@@ -328,8 +340,8 @@ const OWAuction=(()=>{
         events(left);}
       const result=(a,kind,pp)=>{const AR={id:a.id,title:a.title,path:a.path,paid:pp||st.price,bids:st.bids,artist:a.artist};const sh=modal(h('div',{class:'da-sh'},h('b',null,kind==='won'?'You won it!':'Your doodle sold!'),h('button',{onclick:()=>sh.remove()},'\u00d7')));
         sh.append(h('div',{class:'da-dt'},h('div',{class:'da-win'},h('img',{src:pub(a.path),alt:a.title}),h('div',null,h('small',null,'\u201c'+a.title+'\u201d'),h('b',null,fmt(st.price)),h('span',null,kind==='won'?'coins \u2013 I won it!':'coins \u2013 sold!'),h('small',null,st.bids+' bids'))),
-          h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
-      let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();st=s;me.coins=s.me.coins;paint();}}catch(e){}busy=false;};
+          h('p',null,kind==='won'?'It is hanging on your wall now.':'Nice! The coins are in your wallet.'),kind==='won'?h('div',{class:'da-cel'},h('b',null,'Celebrate your win'),...[['firework','Firework',30e9],['barrage','Barrage',200e9],['finale','Grand finale',1e12]].map(([k,l,pr])=>{const b=h('button',{class:'da-btn',onclick:async()=>{b.disabled=true;try{const c=await rpc('da_celebrate',{p_hall:id,p_kind:k});me.coins=c;toast(l+'!','ok');poll();}catch(e){toast(e.message||'Could not celebrate','err');b.disabled=false;}}},l+' \u00b7 '+fmt(pr));return b;})):null,h('button',{class:'da-big gold',onclick:()=>shareCard(AR,kind)},'Share on X'),kind==='won'?h('button',{class:'da-big light',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){}}},'See it on my wall'):null,h('button',{class:'da-btn',onclick:()=>sh.remove()},'Back to the hall')));};
+      let cheerId=null;let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();st=s;me.coins=s.me.coins;paint();}}catch(e){}busy=false;};
       resumeHall=()=>{busy=false;if(L){L.said.g1=L.said.g2=L.said.g3=1;}poll();};
       poll();T(poll,650);T(()=>{if(V.active&&V.since&&Date.now()-V.since>14000){V.cancel();pqBusy=false;pump();}},3000);T(paint,250);}
     boot();

@@ -2547,3 +2547,7 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 .da-pg h3{margin:14px 0 6px}.da-hist{list-style:none;padding:0;margin:0 0 8px}.da-hist li{padding:6px 0;border-bottom:1px solid #ffffff22;font-size:13px}.da-hist span{opacity:.7}.da-btn.on{opacity:.75}
 
 .da-pic img,.da .da-pic img,.da-pic canvas{object-fit:contain!important}.da-lq{object-fit:contain}
+.da-rain{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99999}
+.da-cheer{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:100000;text-align:center;color:#fff;text-shadow:0 2px 10px #000a;animation:daChr 4.2s ease-out forwards;pointer-events:none}.da-cheer b{display:block;font:900 34px system-ui;color:#ffd23f}.da-cheer span{font-weight:800}
+@keyframes daChr{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.1)}85%{opacity:1}100%{opacity:0}}
+.da-cel{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.da-cel b{width:100%}
