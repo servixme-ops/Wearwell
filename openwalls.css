@@ -2584,3 +2584,20 @@ img,canvas,picture,video{-webkit-touch-callout:none;-webkit-user-drag:none;user-
 .da.hallmode .da-pic:after{z-index:-1!important}
 .da.hallmode .da-heart{bottom:calc(24px + 8px + var(--ph) - 46px)!important;top:auto!important}
 .da-gc img,.da-gc canvas{pointer-events:none}
+/* v714: no visible support block: the framed art stands straight on the floor */
+.da.hallmode .da-pic:after{display:none!important}
+.da.hallmode .da-pic{bottom:24px!important;height:min(calc(100cqh - 24px - 14px),38cqw)!important}
+.da.hallmode{--ph:min(calc(100cqh - 24px - 14px),38cqw)}
+.da.hallmode .da-heart{bottom:calc(24px + var(--ph) - 46px)!important}
+/* v714: gallery details, countdowns, viewer */
+.da-3.da-4{grid-template-columns:repeat(4,1fr)}.da-3.da-4 .da-btn{font-size:12px;padding:8px 2px}
+.da-gw{display:flex;flex-direction:column;gap:6px}
+.da-cdn{font-style:normal;font-weight:800;color:#d9a62e}
+.da-mq{margin:6px 12px;padding:7px 10px;border-radius:10px;background:#ffffff14;color:#ffe9a0;font-weight:800;text-align:center;font-size:14px}
+.da-mq.on{background:#b3202f;color:#fff}
+.da-resume.da-on{background:#b3202f;color:#fff}
+.da-fr{position:relative;display:block}.da-fr.fr-gold img,.da-fr.fr-gold canvas{border:10px solid #d4a82e}
+.da-fr img,.da-fr canvas{width:100%;height:auto;display:block;box-sizing:border-box}
+.da-stamp{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-14deg);border:5px solid #b3202f;color:#b3202f;font:900 44px system-ui;padding:2px 14px;border-radius:6px;background:#fff8;pointer-events:none}
+.da-act{display:flex;flex-direction:column;gap:8px;margin:12px 0}.da-btn.danger{color:#b3202f;border-color:#b3202f}
+.da-viewer{position:fixed;inset:0;z-index:99998;background:#000d;display:flex;align-items:center;justify-content:center}.da-viewer img,.da-viewer canvas{max-width:96vw;max-height:90vh;object-fit:contain}.da-vx{position:absolute;top:14px;right:14px;font-size:28px;color:#fff;background:#0008;border:0;border-radius:50%;width:44px;height:44px}
