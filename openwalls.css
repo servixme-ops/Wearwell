@@ -2563,3 +2563,6 @@ html[data-theme=dark][data-black] .vs-promo{background:#0d0d0d;color:#f1f3ff}
 .dd-fs .dd-panel{padding:4px 6px 6px!important}.dd-fs .dd-tl{display:none}.dd-fs .dd-t{padding:4px 1px!important}.dd-fs .dd-t svg{width:22px;height:22px}.dd-fs .dd-tools{gap:4px!important}.dd-fs .dd-row2{margin:4px 0!important}.dd-fs .dd-pal{gap:4px!important}.dd-fs .dd-sz,.dd-fs .dd-cur{height:38px;width:38px}.dd-fs .dd-top{padding:4px 6px 6px!important}
 .da.hallmode .da-pic{left:48%;height:min(calc(100cqh - 56px),38cqw);width:auto;aspect-ratio:1}
 .da .da-floor{z-index:7}
+/* v709: stage art stands on the floor with a support block under it */
+.da.hallmode .da-pic{top:auto!important;bottom:calc(24px + 26px)!important;height:min(calc(100cqh - 24px - 26px - 14px),38cqw)!important}
+.da.hallmode .da-pic:after{display:block!important;content:"";position:absolute;left:6%;right:6%;top:100%;height:26px;background:linear-gradient(#6a4020,#3a200c);border-top:3px solid #2a1608;z-index:-1;box-shadow:0 4px 8px #0006}
