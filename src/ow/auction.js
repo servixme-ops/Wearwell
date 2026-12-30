@@ -452,7 +452,7 @@ const OWAuction=(()=>{
       /* the lot, event by event */
       function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
         if(a&&(!L||L.id!==a.id)){pq.length=0;pqBusy=false;try{V.dropLow();}catch(e){}L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;L.introDone=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
-        if(!a&&ph==='idle'){bubble.textContent='Waiting for guests';}
+        if(!a&&ph==='idle'){if(!welcomed){welcomed=true;const S=SCR();bubble.textContent=S.welcome[1];og.say(3000);V.say(S.welcome[1],'welcome',3);}else if(!bubble.textContent)bubble.textContent='Waiting for guests';}
         if(!welcomed&&ph==='open'&&a){welcomed=true;{const S=SCR(),wt=(OWHall.vlang()==='en')?'Welcome, take your seat.':S.welcome[1];bubble.textContent=wt;og.say(3000);V.say(wt,'welcome',3);}}else if(!welcomed&&(ph==='intro'||ph==='sold'||ph==='unsold'))welcomed=true;
         if(!L)return;
         if(ph==='intro'&&a&&!L.said.intro){L.said.intro=1;A.stopMusic();dim.classList.add('on');spot.classList.add('on');pic.classList.remove('rv');void pic.offsetWidth;pic.classList.add('rv');A.chime();
