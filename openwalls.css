@@ -2601,3 +2601,10 @@ img,canvas,picture,video{-webkit-touch-callout:none;-webkit-user-drag:none;user-
 .da-stamp{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-14deg);border:5px solid #b3202f;color:#b3202f;font:900 44px system-ui;padding:2px 14px;border-radius:6px;background:#fff8;pointer-events:none}
 .da-act{display:flex;flex-direction:column;gap:8px;margin:12px 0}.da-btn.danger{color:#b3202f;border-color:#b3202f}
 .da-viewer{position:fixed;inset:0;z-index:99998;background:#000d;display:flex;align-items:center;justify-content:center}.da-viewer img,.da-viewer canvas{max-width:96vw;max-height:90vh;object-fit:contain}.da-vx{position:absolute;top:14px;right:14px;font-size:28px;color:#fff;background:#0008;border:0;border-radius:50%;width:44px;height:44px}
+
+/* v716 badges */
+.da-bd{width:64px;height:64px;flex:none}.da-bd.sm{width:34px;height:34px}.da-bd.big{width:84px;height:84px}.da-bdrow{display:flex;gap:6px;margin:6px 0}
+.da-bdc{display:flex;gap:12px;align-items:center;padding:12px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.06)}.da-bdc>div:last-child{flex:1;display:flex;flex-direction:column;gap:4px}.da-bdc small{opacity:.75}
+.da-pbar{height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}.da-pbar i{display:block;height:100%;background:#f2c14e}
+.da-claim{position:fixed;inset:0;z-index:99;background:rgba(10,6,30,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:20px}.da-claim .da-bd{width:150px;height:150px}.da-bd.pop{animation:dapop .7s cubic-bezier(.2,1.6,.4,1)}@keyframes dapop{from{transform:scale(.1) rotate(-30deg)}to{transform:none}}
+.da-promo{display:flex;flex-direction:column;gap:8px;margin:12px 0}.da-pcard{display:flex;gap:12px;align-items:center;text-align:left;border:0;border-radius:16px;padding:12px;color:#2a1f4d;cursor:pointer}.da-pcard.gold{background:linear-gradient(135deg,#ffe08a,#f2b33d)}.da-pcard.rose{background:linear-gradient(135deg,#ffc2d4,#ff8fb0)}.da-pcard i{font-style:normal;font-size:30px}.da-pcard small{display:block;opacity:.8}

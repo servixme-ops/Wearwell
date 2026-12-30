@@ -89,7 +89,7 @@ const OWAuction=(()=>{
       if(me.gift)toast('Daily gift: +'+fmt(me.gift)+' coins!','ok');
       const wm=/^auction\/wall\/([0-9a-f-]{36})/i.exec(path||'');if(wm){wall(wm[1]);return;}
       const m=/^auction\/(\w+)(?:\/(\d+))?/.exec(path||'');const pg=m?m[1]:'home';
-      if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='mygallery')mygallery();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
+      if(pg==='hall')gate(()=>hall(+m[2]||1));else if(pg==='live')live();else if(pg==='rich')rich();else if(pg==='auto')auto();else if(pg==='gallery')gallery();else if(pg==='mine')mine();else if(pg==='mygallery')mygallery();else if(pg==='badges')badges();else if(pg==='draw')gate(()=>draw());else if(pg==='queue')queue();else home();}
     /* ---- the first-time name ---- */
     function gate(fn){let ok=false;try{ok=localStorage.getItem('ow_da_named')==='1';}catch(e){}
       /* an account's username is not the auction name: if the name is still just the username, ask for a real nickname */
@@ -130,7 +130,9 @@ const OWAuction=(()=>{
             h('button',{class:'da-lrow',onclick:async()=>{try{{await rpc('da_my_room');go('#/edit');};}catch(e){toast(friendlyError(e),'err');}}},h('b',null,'My wall'),h('small',null,'Everything you have won or kept')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/gallery')},h('b',null,'Sold doodles'),h('small',null,'Highest price and newest')),
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/mine')},h('b',null,'My doodles and queue'),h('small',null,'Your place in line')),
-            h('button',{class:'da-lrow',onclick:()=>go('#/auction/mygallery')},h('b',null,'My gallery'),h('small',null,'Everything you drew or bought'))),
+            h('button',{class:'da-lrow',onclick:()=>go('#/auction/mygallery')},h('b',null,'My gallery'),h('small',null,'Everything you drew or bought')),
+            h('button',{class:'da-lrow',onclick:()=>go('#/auction/badges')},h('b',null,'Badges'),h('small',null,'Earn badges, win coins, show them on your wall'))),
+          promoCards(),
           h('ol',{class:'da-how'},h('li',null,'Draw a doodle, or let the app make one.'),h('li',null,'Doodles go up in the order they arrive. Nobody skips the line.'),h('li',null,'The fox auctions it. The top bidder wins and it hangs on their wall.')),
           h('p',{class:'da-fine'},'The hall takes 10% of each sale. When art is resold, the artist gets 5%. Coins only exist in this game and cannot be exchanged for money. Some bidders are friendly house guests, so doodles can sell even when it is quiet.'),
           h('p',{class:'da-fine'},h('a',{href:'privacy.html'},'Privacy'),' \u00b7 ',h('a',{href:'terms.html'},'Terms'),' \u00b7 ',h('a',{href:'mailto:hello@openwalls.app'},'Contact'))));
@@ -197,12 +199,40 @@ const OWAuction=(()=>{
       let d=null;try{d=await rpc('da_wall',{p_room:rid});}catch(e){}
       if(!alive||cur!=='wall')return;
       if(!d){host.replaceChildren(h('p',null,'This wall could not be found.'),h('button',{class:'da-btn',onclick:()=>go('#/auction/rich')},'Expensive walls'));return;}
-      title.textContent=(d.is_me?'My wall':d.nick+'\u2019s wall');const items=(d.items||[]).filter(i=>i.image_path);
+      title.textContent=(d.is_me?'My wall':d.nick+'\u2019s wall');try{rpc('da_wall_badges',{p_room:rid}).then(bs=>{if(bs&&bs.length&&cur==='wall')title.parentNode.after(h('div',{class:'da-bdrow'},...bs.map(b=>badgeEl(b.key,b.tier,true))));}).catch(()=>{});}catch(e){}const items=(d.items||[]).filter(i=>i.image_path);
       host.querySelector('.da-fine')&&host.querySelector('.da-fine').remove();
       const grid=()=>h('div',{class:'da-gg'},...(items.length?items.map(i=>h('div',{class:'da-gi'},h('img',{src:pub(i.image_path),alt:i.title||'Doodle',loading:'lazy'}),h('b',null,i.title||'Doodle'))):[h('p',null,'Nothing on this wall yet.')]));
       let ok=false;try{ok=typeof OWRoom!=='undefined'&&OWRoom.supported();}catch(e){}
       if(ok){try{wallR&&wallR.destroy();wallR=new OWRoom(card,{edit:false,zoomUI:true,onOpen:it=>{const id=it&&it.props&&it.props.da;if(!id){return;}detail({id,title:it.title,path:it.image_path,image_path:it.image_path,bought:!!d.is_me,mine:false,status:'sold'},d.is_me?'mine':'sold');},onToast:t=>toast(t)});wallR.load(d.room,d.items);host.append(h('p',{class:'da-fine'},'Pinch and drag to look around. '+items.length+' doodle'+(items.length===1?'':'s')+' on this wall.'));}catch(e){ok=false;}}
       if(!ok){card.remove();host.append(grid());}}
+
+    const BD={draw:['Doodler','\u270e','hex','Draw doodles',['First doodle','5 doodles','25 doodles','100 doodles']],sell:['Seller','\u{1F4B0}','shield','Sell your doodles',['First sale','5 sales','25 sales']],buy:['Collector','\u{1F5BC}','pin','Buy doodles at auction',['First win','5 wins','25 wins']],pop:['Popular','\u2661','flower','Get likes on your doodles',['10 likes','100 likes','1000 likes']],watch:['Regular','\u{1F441}','gem','Watch auctions to the end',['8 auctions','40 auctions','200 auctions']],streak:['Keep coming','\u{1F525}','drop','Open the app day after day',['3 days','7 days','30 days']],next:['Next time!','?','clover','A secret badge',['Secret']]};
+    const TC=['#c98a4b','#aeb8c4','#f2c14e','#7fe0f5'];
+    function badgeSvg(k,tier,off){const d=BD[k]||BD.draw,c=off?'#8a8f9c':TC[Math.min(tier,3)],c2=off?'#555a66':'#2a1f4d',sh=d[2];
+      const P={hex:'<polygon points="50,6 90,28 90,72 50,94 10,72 10,28"/>',shield:'<path d="M50 5 L90 18 V50 C90 74 72 88 50 96 C28 88 10 74 10 50 V18 Z"/>',pin:'<circle cx="50" cy="50" r="42"/>',flower:'<path d="M50 4 L61 24 L84 16 L78 40 L98 52 L78 62 L84 86 L61 78 L50 96 L39 78 L16 86 L22 62 L2 52 L22 40 L16 16 L39 24 Z"/>',gem:'<polygon points="50,4 94,40 50,96 6,40"/>',drop:'<path d="M50 4 C62 28 88 42 88 64 C88 82 70 96 50 96 C30 96 12 82 12 64 C12 42 38 28 50 4 Z"/>',clover:'<g><circle cx="35" cy="35" r="22"/><circle cx="65" cy="35" r="22"/><circle cx="35" cy="65" r="22"/><circle cx="65" cy="65" r="22"/></g>'}[sh];
+      return '<svg viewBox="0 0 100 100" width="100%" height="100%"><g fill="'+c+'" stroke="'+c2+'" stroke-width="5" stroke-linejoin="round">'+P+'</g><g fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" transform="translate(50 50) scale(.72) translate(-50 -50)">'+P+'</g><text x="50" y="62" text-anchor="middle" font-size="34" fill="'+c2+'">'+d[1]+'</text>'+(tier>0&&!off?'<text x="50" y="92" text-anchor="middle" font-size="14" font-weight="800" fill="'+c2+'">'+'\u2605'.repeat(Math.min(tier,3))+'</text>':'')+'</svg>';}
+    function badgeEl(k,tier,small){const e=h('div',{class:'da-bd'+(small?' sm':''),title:(BD[k]||[k])[0]});e.innerHTML=badgeSvg(k,tier,false);return e;}
+    function promoCards(){const pay=()=>{const m=h('div',{class:'da-sheet'},h('div',{class:'da-sh'},h('b',null,'Crypto payment'),h('button',{onclick:()=>m.remove()},'\u00d7')),h('div',{class:'da-dt'},h('p',null,'Payments are made with crypto. The payment link is being set up and will be here very soon.')));root.append(m);};
+      return h('div',{class:'da-promo'},
+        h('button',{class:'da-pcard gold',onclick:pay},h('i',null,'\u{1F98A}\u2B50'),h('div',null,h('b',null,'Skip the long wait!'),h('small',null,'$2 a month: no limit on listings and extra coins every month'))),
+        h('button',{class:'da-pcard rose',onclick:pay},h('i',null,'\u{1F98A}\u2764'),h('div',null,h('b',null,'Servers and AI cost real money!'),h('small',null,'Help keep this game free'))));}
+    async function badges(){cur='badges';const box=h('div',{class:'da-pad'});root.replaceChildren(bar('#/auction'),box);
+      const load=async()=>{let B;try{B=await rpc('da_badges');}catch(e){box.replaceChildren(h('p',null,friendlyError(e)));return;}if(!alive||cur!=='badges')return;
+        const done=new Set((B.claimed||[]).map(c=>c.key+':'+c.tier)),picks=new Set(B.picks||[]);
+        const wd=B.watched%8;
+        const rows=Object.keys(BD).map(k=>{const d=BD[k],df=B.defs[k],m=+B.m[k]||0;let nt=df.t.findIndex((t,i)=>!done.has(k+':'+i));const top=nt<0;const ti=top?df.t.length-1:nt;
+          const got=[...done].filter(x=>x.startsWith(k+':')).length,ready=!top&&m>=df.t[nt];
+          const secret=k==='next'&&!got&&m<1;
+          const bar_=h('div',{class:'da-pbar'},h('i',{style:{width:Math.min(100,100*m/df.t[ti])+'%'}}));
+          const claim=h('button',{class:'da-btn gold'},'Claim +'+df.r[ti]+'B');
+          claim.onclick=async()=>{claim.disabled=true;try{const r=await rpc('da_claim_badge',{p_key:k,p_tier:ti});cheer_(k,ti,r.reward);load();}catch(e){toast(friendlyError(e),'err');claim.disabled=false;}};
+          const pk=got?h('button',{class:'da-btn'+(picks.has(k)?' on':'')},picks.has(k)?'On my wall page':'Show on my wall page'):null;
+          if(pk)pk.onclick=async()=>{const n=new Set(picks);if(n.has(k))n.delete(k);else{if(n.size>=3){toast('Pick up to 3 badges','err');return;}n.add(k);}try{await rpc('da_badge_pick',{p_keys:[...n]});load();}catch(e){toast(friendlyError(e),'err');}};
+          const bd=h('div',{class:'da-bd big'});bd.innerHTML=badgeSvg(k,got?Math.max(0,got-1):0,!got);
+          return h('div',{class:'da-bdc'+(got?' got':'')},bd,h('div',null,h('b',null,secret?'Secret badge':d[0]+(got?' \u00b7 level '+got:'')),h('small',null,secret?'Keep playing to find it':d[3]+' \u00b7 '+(top?'all done':d[4][ti])),top?null:h('small',null,Math.min(m,df.t[ti])+' / '+df.t[ti]),top?null:bar_,ready?claim:null,pk));});
+        box.replaceChildren(h('h1',{class:'da-h'},'Badges'),h('p',{class:'da-fine'},'Watch '+(8-wd)+' more auction'+(8-wd===1?'':'s')+' to be given 10B coins. Choose up to 3 badges to show on your wall page.'),...rows);};
+      load();}
+    function cheer_(k,t,rw){const m=h('div',{class:'da-claim'},h('div',{class:'da-bd big pop'}),h('b',null,'Badge claimed!'),h('p',null,'+'+(rw/1e9)+'B coins'),h('button',{class:'da-btn gold',onclick:()=>m.remove()},'Great'));m.firstChild.innerHTML=badgeSvg(k,t,false);root.append(m);try{const C=new (window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.0001,C.currentTime+i*.1);g.gain.exponentialRampToValueAtTime(.25,C.currentTime+i*.1+.03);g.gain.exponentialRampToValueAtTime(.0001,C.currentTime+i*.1+.5);o.connect(g).connect(C.destination);o.start(C.currentTime+i*.1);o.stop(C.currentTime+i*.1+.55);});}catch(e){}try{burst&&burst(m);}catch(e){}}
     function queue(){cur='queue';const box=h('div',{class:'da-pad'});root.replaceChildren(bar('#/auction'),box);
       const load=async()=>{if(!alive)return;try{const q=await rpc('da_queue_info');if(!q.length){box.replaceChildren(h('h2',null,'Nothing waiting'),h('p',null,'All your doodles have had their turn.'),h('button',{class:'da-btn',onclick:()=>go('#/auction/mine')},'See my doodles'));return;}
         box.replaceChildren(h('h1',{class:'da-h'},'Your place in line'),h('p',{class:'da-fine'},'First come, first served. Your place is kept even if you close the app, and nobody can jump ahead of you.'),...q.map(a=>h('div',{class:'da-q'},h('img',{src:pub(a.path),alt:''}),h('div',null,h('b',null,a.title),a.status==='live'?h('div',null,h('span',{class:'da-live-dot'},'Live now in Hall '+a.hall),h('button',{class:'da-btn small gold',onclick:()=>go('#/auction/hall/'+a.hall)},'Watch your auction')):h('div',null,'Place #'+a.pos+' \u00b7 about '+Math.max(1,Math.round(a.eta/60))+' min')))));}catch(e){}};
@@ -351,6 +381,7 @@ const OWAuction=(()=>{
           if(st.bids>0){if(left>7.5){['g1','g2','g3'].forEach(k=>delete L.said[k]);}
             else if(left<=3.6&&!L.said.g2){L.said.g3=L.said.g2=L.said.g1=1;A.countdown(2);}
             else if(left<=6.2&&left>3.6&&!L.said.g1){L.said.g1=1;A.countdown(1);}}}
+        if((ph==='sold'||ph==='unsold')&&a&&L.openAt&&!L.wd){L.wd=1;rpc('da_watched',{p_art:a.id}).then(r=>{if(!r)return;if(r.gift)toast('You watched 8 auctions: +10B coins!','ok');else if(r.togo&&r.togo<=3)toast('Watch '+r.togo+' more auction'+(r.togo>1?'s':'')+': +10B coins','ok');}).catch(()=>{});}
         if(ph==='sold'&&a&&!L.rv&&(st.mine_high||a.mine)){L.rv=1;const kd=st.mine_high?'won':'sold',pp=st.price;setTimeout(()=>{try{result(a,kd,pp);}catch(e){}},2600);}
         if(ph==='sold'&&!L.said.sold){L.said.sold=1;pq.length=0;try{V.dropLow(5);}catch(e){}A.stopMusic();dim.classList.remove('on');spot.classList.remove('on');
           if(!L.gav){L.gav=true;
