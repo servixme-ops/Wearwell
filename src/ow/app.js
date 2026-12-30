@@ -117,7 +117,7 @@ let FLAGS=null,FLAGS_AT=0;
 async function appFlags(){if(FLAGS&&Date.now()-FLAGS_AT<60000)return FLAGS;try{const r=await sb.rpc('app_flags_get');FLAGS=(r.data&&typeof r.data==='object')?r.data:{};}catch(e){FLAGS=FLAGS||{};}FLAGS_AT=Date.now();return FLAGS;}
 /* ---------- appearance: light or dark, remembered on this phone ---------- */
 const Theme={
-  get(){try{const t=localStorage.getItem('ow_theme');return t==='dark'||t==='black'?'dark':'light';}catch(e){return 'light';}},
+  get(){try{const t=localStorage.getItem('ow_theme');return t==='light'?'light':'dark';}catch(e){return 'dark';}},
   apply(t){document.documentElement.dataset.theme=t==='light'?'light':'dark';if(t==='black')document.documentElement.dataset.black='1';else delete document.documentElement.dataset.black;try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='black'?'#000000':t==='dark'?'#0b0f1d':'#ffffff');}catch(e){}},
   set(t){try{localStorage.setItem('ow_theme',t);}catch(e){}this.apply(t);},
   toggle(){const c=this.get(),t=c==='light'?'dark':'light';this.set(t);return t;}
