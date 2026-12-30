@@ -381,7 +381,7 @@ async function editorView(cslug){
   const hist=()=>{undoB.disabled=!R.canUndo();redoB.disabled=!R.canRedo();};hist();
   const tabs={};let active=null;
   const dock=h('div',{class:'dock'},h('div',{class:'bar'},
-    ...[['hang','Paintings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your wall first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
+    ...[['hang','Drawings','frame',()=>paintingPicker()],['furn','Furniture','sofa',()=>catalogue('living')],['col','Colours','palette',()=>colourSheet()],['share','Share','share',async()=>{await save();if(!room.id){toast('Save your wall first','err');return;}shareRoom(Auth.profile.username,room.name,room.visibility);}]].map(([k,l,ic,fn])=>h('button',{class:'dk',onclick:fn},icon(ic),h('span',null,l)))));
   host.append(dock,h('div',{class:'hint'},'Tap Paintings to hang one · drag it where you want it'));
   setTimeout(()=>{const x=host.querySelector('.hint');x&&x.remove();},6000);
   /* ----- catalogue ----- */
@@ -404,14 +404,14 @@ async function editorView(cslug){
       toast('Poster added. Drag it where you want it.','ok');});
   }
   function paintingPicker(swapId){
-    sheet(swapId?'Choose another painting':'Hang a painting',async(body,close)=>{
+    sheet(swapId?'Choose another drawing':'Hang a drawing',async(body,close)=>{
       body.append(spinner());
-      let r;try{r=await sb.from('paint_artworks').select('id,image_path,title,space_title,created_at').eq('user_id',Auth.user.id).order('created_at',{ascending:false}).limit(60);}catch(e){r={error:e};}
-      if(r.error||!(r.data||[]).length){body.replaceChildren(empty('No paintings yet','Draw a doodle or win one at the auction, then hang it here.'),h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>{close();(async()=>{try{await save();}catch(e){}go('#/auction/draw');})();}},'Draw one'),h('button',{class:'btn block',style:{marginTop:'8px'},onclick:()=>{close();(async()=>{try{await save();}catch(e){}go('#/auction/live');})();}},'Bid for one'));return;}
-      const hang=a=>{const im=new Image();im.onload=()=>{const asp=(im.naturalWidth||4)/(im.naturalHeight||5),hh=+Math.sqrt(.63/asp).toFixed(3),w=+(hh*asp).toFixed(3);close();
-          if(swapId)R.update(swapId,{image_path:a.image_path,width:w,height:hh,props:Object.assign({},(R.get(swapId)||{}).props,{art:true,adj:undefined})});else R.addDecor('artwork',{image_path:a.image_path,width:w,height:hh,props:{art:true}});};
-        im.onerror=()=>toast('Could not load that painting','err');im.src=publicUrl('room-images',a.image_path);};
-      body.replaceChildren(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Tap a painting to hang it on the wall you are facing.'),h('div',{class:'pt-gg pt-scroll'},r.data.map(a=>h('button',{class:'pt-gc',style:{padding:0,position:'relative'},'aria-label':a.title||'Painting',onclick:()=>hang(a)},h('img',{src:publicUrl('room-images',a.image_path),alt:a.title||'Painting',loading:'lazy'}),OWCountry.xTile(a,()=>{close();paintingPicker(swapId);})))));
+      let r;try{r=await sb.rpc('da_my_gallery');}catch(e){r={error:e};}
+      const list=(r.data||[]).filter(a=>a.path&&(a.mine||a.bought)&&a.status!=='queued'&&a.status!=='live');
+      if(r.error||!list.length){body.replaceChildren(empty('No drawings yet','Draw a doodle or win one at the auction, then hang it here.'),h('button',{class:'btn coral block',style:{marginTop:'12px'},onclick:()=>{close();(async()=>{try{await save();}catch(e){}go('#/auction/draw');})();}},'Draw one'));return;}
+      const hang=a=>{close();const w=.95,pr=Object.assign({},(swapId&&(R.get(swapId)||{}).props)||{},{art:true,da:a.id,adj:undefined});
+        if(swapId)R.update(swapId,{image_path:a.path,width:w,height:w,frame:a.frame||'none',props:pr});else R.addDecor('artwork',{image_path:a.path,width:w,height:w,frame:a.frame||'none',props:{art:true,da:a.id}});};
+      body.replaceChildren(h('p',{class:'f-hint',style:{margin:'0 0 8px'}},'Tap a drawing from your gallery to hang it on the wall you are facing.'),h('div',{class:'pt-gg pt-scroll'},list.map(a=>h('button',{class:'pt-gc',style:{padding:0,position:'relative'},'aria-label':a.title||'Drawing',onclick:()=>hang(a)},h('img',{src:publicUrl('room-images',a.path),alt:a.title||'Drawing',loading:'lazy',draggable:'false'})))));
     });
   }
   function catalogue(start,only){
@@ -483,11 +483,7 @@ async function editorView(cslug){
     const sc=h('input',{type:'range',min:'40',max:'220',step:'1',value:String(Math.round((it.scale||1)*100))});sc.addEventListener('input',()=>R.update(it.id,{scale:sc.value/100}));
     const rows=h('div',{class:'rows'},h('label',null,'Rotate'),rs,h('label',null,'Size'),sc);
     const acts=h('div',{class:'acts'});
-    if(it.kind==='decor'&&def.img){acts.append(h('button',{class:'btn',onclick:()=>paintingPicker(it.id)},icon('image'),'Choose another painting'));
-      if(it.image_path){const ad=Object.assign({z:1,x:0,y:0},it.props&&it.props.adj);let raf=0;const ap=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>R.update(it.id,{props:Object.assign({},it.props,{adj:Object.assign({},ad)})}));};
-        const sl=(l,k,mn,mx,st)=>{const i=h('input',{type:'range',min:mn,max:mx,step:st,value:String(ad[k])});i.addEventListener('input',()=>{ad[k]=+i.value;ap();});return[h('label',null,l),i];};
-        const box=h('div',{class:'rows',style:{display:'none'}},...sl('Zoom','z','1','3','.05'),...sl('Left / right','x','-1','1','.05'),...sl('Up / down','y','-1','1','.05'),h('button',{class:'btn',onclick:()=>{ad.z=1;ad.x=0;ad.y=0;ap();box.querySelectorAll('input').forEach((i,n)=>i.value=[1,0,0][n]);}},'Reset'));
-        acts.append(h('button',{class:'btn',onclick:()=>{box.style.display=box.style.display==='none'?'':'none';}},'Adjust picture'),box);}
+    if(it.kind==='decor'&&def.img){acts.append(h('button',{class:'btn',onclick:()=>paintingPicker(it.id)},icon('image'),'Choose another drawing'));
       const fr=h('div',{class:'chips'});let own=null;const fm=n=>{n=+n;for(const[v,t]of[[1e12,'T'],[1e9,'B']])if(n>=v)return(n/v)+t;return String(n);};const hasDa=it.props&&it.props.da;
       const pf=()=>fr.replaceChildren(...Object.entries(OW.FRAMES).filter(([k])=>!OW.FRAME_PRICE[k]||k===it.frame||true).map(([k,l])=>{const pr=OW.FRAME_PRICE[k],lock=pr&&!(own||[]).includes(k)&&(it.frame||'none')!==k;return h('button',{class:'chip'+((it.frame||'none')===k?' on':''),onclick:async()=>{if(lock){if(!confirm('Buy the '+l+' frame for '+fm(pr)+' coins?'))return;try{const r=await sb.rpc('da_buy_frame',{p_key:k});if(r.error)throw r.error;own=r.data.frames;toast('Frame bought','ok');}catch(e){toast(e.message||'Could not buy','err');return;}}R.update(it.id,{frame:k});if(hasDa)sb.rpc('da_set_art_frame',{p_art:it.props.da,p_key:k});pf();}},l+(lock?' \u00b7 '+fm(pr):''));}));pf();acts.append(fr);
       sb.rpc('da_frames').then(r=>{if(r&&Array.isArray(r.data)){own=r.data;pf();}});
