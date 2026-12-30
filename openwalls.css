@@ -2637,3 +2637,29 @@ img,canvas,picture,video{-webkit-touch-callout:none;-webkit-user-drag:none;user-
 .da.hallmode .da-pic{bottom:calc(24px + 22px)!important;height:min(calc(100cqh - 24px - 22px - 14px),38cqw)!important}
 .da.hallmode .da-pic:after{display:block!important;content:"";position:absolute;left:12%;right:12%;top:calc(100% - 6px)!important;height:28px!important;background:linear-gradient(#7a4a24,#3a200c);border-top:3px solid #2a1608;border-radius:0 0 4px 4px;z-index:-1!important;box-shadow:0 5px 8px #0007}
 .ow-zoom.min .ow-zb:not(:last-child){display:none}
+
+/* v720: finer frames. One material per frame, used on the stage, cards, pages and the picker */
+.fr-wood{--fb:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px),linear-gradient(135deg,#c08a52,#8a5a34 38%,#b17b46 62%,#6a4122);--fe:0 0 0 3px #4a2b12}
+.fr-chocolate{--fb:linear-gradient(rgba(0,0,0,.28) 2px,transparent 2px) 0 0/16px 16px,linear-gradient(90deg,rgba(0,0,0,.28) 2px,transparent 2px) 0 0/16px 16px,linear-gradient(135deg,#7a4630,#4a2616 55%,#5e3220);--fe:0 0 0 3px #2a1208}
+.fr-sakura{--fb:radial-gradient(circle at 22% 30%,#fff 0 3px,transparent 3.5px) 0 0/26px 26px,radial-gradient(circle at 70% 68%,#e85d8a 0 3px,transparent 3.5px) 0 0/26px 26px,linear-gradient(135deg,#ffd6e4,#f6a9c3);--fe:0 0 0 3px #e0809f}
+.fr-silver{--fb:linear-gradient(135deg,#f7f9fc,#a4acb8 28%,#f2f4f8 50%,#8e97a5 74%,#e9ecf1);--fe:0 0 0 3px #7a828f}
+.fr-starry{--fb:radial-gradient(circle,#fff 0 1px,transparent 1.6px) 0 0/20px 20px,radial-gradient(circle,#ffe58a 0 1px,transparent 1.6px) 7px 11px/31px 31px,linear-gradient(135deg,#2c33a3,#12154a);--fe:0 0 0 3px #0a0c30,0 0 16px #6a7bff99}
+.fr-rainbow{--fb:linear-gradient(135deg,#ff4d4d,#ffb33d,#fff04d,#3ddc97,#4d9dff,#b04dff);--fe:0 0 0 3px #fff}
+.fr-gold{--fb:linear-gradient(135deg,#f8de86,#b8860b 40%,#f5d77a 60%,#8a6508);--fe:0 0 0 3px #7a5508}
+.fr-neon{--fb:linear-gradient(135deg,#10101c,#050509);--fe:0 0 0 3px #2de5ff,0 0 14px #2de5ff,0 0 30px #ff4dd8aa}
+.fr-royal{--fb:repeating-linear-gradient(45deg,#8c1d2b 0 6px,#f2c14e 6px 12px);--fe:0 0 0 3px #b8860b,0 0 14px #ffd23f66}
+.fr-black{--fb:linear-gradient(135deg,#3a3a3a,#111 45%,#2a2a2a);--fe:0 0 0 2px #000}
+.fr-white{--fb:linear-gradient(135deg,#ffffff,#e9e4da 55%,#fbf9f4);--fe:0 0 0 2px #cfc8ba}
+.fr-polaroid{--fb:#fbfaf6;--fe:0 0 0 2px #d8d2c4}
+.da-fr[class*=" fr-"]:not(.fr-nof),.da .da-pic[class*=" fr-"]:not(.fr-nof){background:var(--fb);box-shadow:var(--fe),inset 0 0 0 1px rgba(255,255,255,.5),inset 0 0 0 4px rgba(0,0,0,.12),0 8px 16px #0006}
+.da-fr:not(.fr-nof):not(.sw){padding:9px;box-sizing:border-box}.da-fr:not(.fr-nof) img,.da-fr:not(.fr-nof) canvas{border:0!important;border-image:none!important;box-shadow:inset 0 0 8px #0007,0 0 0 2px rgba(0,0,0,.4);background:#fffdf6}
+.da-fr.fr-polaroid:not(.sw){padding:9px 9px 26px}
+.da-fr.fr-nof{background:#fff}.da-fr.fr-nof img,.da-fr.fr-nof canvas{border:0!important}
+.da-gc .da-fr{margin-bottom:4px}.da-gc.fr-gold img,.da-gc.fr-gold canvas{border:0!important}
+/* picker */
+.da-fg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.da-fsw{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:2px solid #2a1f1a;border-radius:14px;background:#fff;color:#2a1f1a;cursor:pointer}.da-fsw.on{outline:3px solid #f2c14e;background:#fff8e1}.da-fsw b{font-size:15px}.da-fsw small{font-weight:700;opacity:.8}
+.da-fr.sw{width:74px;height:74px;padding:11px;box-sizing:border-box;display:grid;place-items:stretch;margin:0}.da-fr.sw i{background:#fff;box-shadow:inset 0 0 6px #0007,0 0 0 2px rgba(0,0,0,.4);display:block}.da-fr.sw.fr-nof{background:#fff;border:2px dashed #b9b2a4}.da-fr.sw.fr-nof i{box-shadow:none}
+.da-fr.sw.fr-polaroid{padding:9px 9px 20px}
+.da .da-pic[class*=" fr-"] img,.da .da-pic[class*=" fr-"] canvas{border:0!important;border-image:none!important}
+.da-fr.sw,.da-fr.sw i{border-radius:4px!important}
