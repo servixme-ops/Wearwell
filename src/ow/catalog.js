@@ -139,6 +139,26 @@ function boardTex(kind,notes){const c=canvas(256,170),g=c.getContext('2d');g.fil
 function wrapText(g,t,x,y,mw,lh){let line='',yy=y;String(t).split(' ').forEach(w=>{const test=line+w+' ';if(g.measureText(test).width>mw&&line){g.fillText(line,x,yy);line=w+' ';yy+=lh;}else line=test;});g.fillText(line,x,yy);}
 function placeholderTex(){const c=canvas(128,160),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,128,160);gr.addColorStop(0,'#ffe7d6');gr.addColorStop(1,'#d9ccff');g.fillStyle=gr;g.fillRect(0,0,128,160);g.fillStyle='rgba(60,40,90,.55)';g.beginPath();g.arc(64,66,22,0,7);g.fill();g.fillRect(40,98,48,8);g.fillRect(48,112,32,6);return tex(c);}
 OW.placeholder=placeholderTex;
+
+const _ft={};
+function frameTex(k){if(_ft[k])return _ft[k];const S=128,c=canvas(S,S),g=c.getContext('2d');
+ const lin=st=>{const gr=g.createLinearGradient(0,0,S,S);st.forEach(q=>gr.addColorStop(q[0],q[1]));g.fillStyle=gr;g.fillRect(0,0,S,S);};
+ if(k==='wood'){lin([[0,'#c08a52'],[.38,'#8a5a34'],[.62,'#b17b46'],[1,'#6a4122']]);g.fillStyle='rgba(0,0,0,.09)';for(let x=0;x<S;x+=9)g.fillRect(x,0,2,S);}
+ else if(k==='chocolate'){lin([[0,'#7a4630'],[.55,'#4a2616'],[1,'#5e3220']]);g.fillStyle='rgba(0,0,0,.35)';for(let x=0;x<S;x+=32){g.fillRect(x,0,3,S);g.fillRect(0,x,S,3);}g.fillStyle='rgba(255,255,255,.12)';for(let x=0;x<S;x+=32)for(let y=0;y<S;y+=32)g.fillRect(x+4,y+4,10,3);}
+ else if(k==='sakura'){lin([[0,'#ffd6e4'],[1,'#f6a9c3']]);for(let i=0;i<7;i++)for(let j=0;j<7;j++){g.fillStyle=(i+j)%2?'#fff':'#e85d8a';g.beginPath();g.arc(i*20+(j%2)*10+6,j*20+8,3.6,0,7);g.fill();}}
+ else if(k==='silver'){lin([[0,'#f7f9fc'],[.28,'#a4acb8'],[.5,'#f2f4f8'],[.74,'#8e97a5'],[1,'#e9ecf1']]);}
+ else if(k==='starry'){lin([[0,'#2c33a3'],[1,'#12154a']]);for(let i=0;i<34;i++){g.fillStyle=i%3?'#fff':'#ffe58a';g.beginPath();g.arc((i*53)%S,(i*37+11)%S,i%4?1.3:2.2,0,7);g.fill();}}
+ else if(k==='rainbow'){lin([[0,'#ff4d4d'],[.2,'#ffb33d'],[.4,'#fff04d'],[.6,'#3ddc97'],[.8,'#4d9dff'],[1,'#b04dff']]);}
+ else if(k==='gold'){lin([[0,'#f8de86'],[.4,'#b8860b'],[.6,'#f5d77a'],[1,'#8a6508']]);}
+ else if(k==='neon'){g.fillStyle='#07070f';g.fillRect(0,0,S,S);g.strokeStyle='#2de5ff';g.lineWidth=14;g.strokeRect(7,7,S-14,S-14);g.strokeStyle='#ff4dd8';g.lineWidth=3;g.strokeRect(28,28,S-56,S-56);}
+ else if(k==='royal'){g.fillStyle='#8c1d2b';g.fillRect(0,0,S,S);g.fillStyle='#f2c14e';for(let i=-S;i<S*2;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i+16,0);g.lineTo(i+16-S,S);g.lineTo(i-S,S);g.fill();}}
+ else if(k==='black'){lin([[0,'#3a3a3a'],[.45,'#111'],[1,'#2a2a2a']]);}
+ else if(k==='white'){lin([[0,'#ffffff'],[.55,'#e9e4da'],[1,'#fbf9f4']]);}
+ else return null;
+ g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(0,0,S,S);
+ return _ft[k]=tex(c);}
+const _fm={};
+function fmat(k){if(k in _fm)return _fm[k];const t=frameTex(k);if(!t)return _fm[k]=null;const o={map:t,roughness:k==='neon'?.55:.35,metalness:frameMat[k]||0};if(k==='neon'){o.emissive=new T.Color('#2de5ff');o.emissiveMap=t;o.emissiveIntensity=1.2;}return _fm[k]=new T.MeshStandardMaterial(o);}
 /* returns {group (face = +z), pic (mesh to put the picture on), w, h} in wall metres, already scaled */
 OW.buildDecor=(item,def,theme)=>{
   const s=item.scale||1,w=(item.width||def.w)*s,h=(item.height||def.h)*s,g=new T.Group();let pic=null,tiles=null;const id=def.id;
@@ -146,7 +166,7 @@ OW.buildDecor=(item,def,theme)=>{
   if(def.img){
     const bd=fr==='none'?0:fr==='polaroid'?.03:.035,dep=.03;
     if(fr==='polaroid'){bx(g,w+.06,h+.06+.08,dep,'#fbfaf6',0,-.04,dep/2);}
-    else if(bd){const c=frameCol[fr]||frameCol.wood,rb=fr==='rainbow'?['#ff4d4d','#ffd23f','#3ddc97','#4d7dff']:[c,c,c,c],bb=fr==='neon'?bd*1.3:bd;bx(g,w+bb*2,bb,dep,rb[0],0,h/2+bb/2,dep/2,{r:.5,m:frameMat[fr]||0});bx(g,w+bb*2,bb,dep,rb[1],0,-h/2-bb/2,dep/2,{r:.5,m:frameMat[fr]||0});bx(g,bb,h,dep,rb[2],-w/2-bb/2,0,dep/2,{r:.5,m:frameMat[fr]||0});bx(g,bb,h,dep,rb[3],w/2+bb/2,0,dep/2,{r:.5,m:frameMat[fr]||0});}
+    else if(bd){const c=frameCol[fr]||frameCol.wood,fm=fmat(fr),o=fm?{mat:fm}:{r:.5,m:frameMat[fr]||0},bb=bd*1.5,dp=.045;bx(g,w+bb*2,bb,dp,c,0,h/2+bb/2,dp/2,o);bx(g,w+bb*2,bb,dp,c,0,-h/2-bb/2,dp/2,o);bx(g,bb,h,dp,c,-w/2-bb/2,0,dp/2,o);bx(g,bb,h,dp,c,w/2+bb/2,0,dp/2,o);}
     const al=!!(item.props&&item.props.alpha);
     if(!al&&bd)bx(g,w,h,.006,'#fff',0,0,.003,{cast:false});
     pic=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial(al?{color:'#ffffff',transparent:true,alphaTest:.02,side:T.DoubleSide}:{color:'#ffffff'}));pic.position.z=.014;g.add(pic);

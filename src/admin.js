@@ -113,6 +113,16 @@ async function auction(main){
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const day=x=>x?new Date(x).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}):'';
   const sec=(t,sub)=>[h('h3',{style:{marginTop:'22px'}},t),sub?h('p',{class:'muted small-t',style:{margin:'0 0 8px'}},sub):null].filter(Boolean);
+  /* payment chat */
+  const chatBox=h('div',{class:'tbl'});
+  const loadChats=async()=>{let th;try{th=await rpc('admin_pay_chat_threads');}catch(e){chatBox.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
+    chatBox.replaceChildren(...(th.length?th.map(t=>h('div',{class:'rowc'},h('div',{class:'grow'},h('div',{class:'row-flex'},h('b',null,t.nick),t.waiting?h('span',{class:'chipS s-pending'},'Waiting for reply'):null,h('span',{class:'muted small-t'},day(t.at))),h('div',{class:'muted small-t'},String(t.last||'').slice(0,120))),h('div',{class:'acts'},h('button',{class:'btn primary',onclick:()=>openChat(t)},'Open')))):[empty('No payment chats yet.')]));};
+  const openChat=t=>sheet('Chat with '+t.nick,(body,close)=>{const list=h('div',{style:{maxHeight:'45vh',overflow:'auto',display:'flex',flexDirection:'column',gap:'6px',marginBottom:'10px'}}),inp=h('input',{type:'text',maxlength:'500',placeholder:'Reply\u2026'});
+    const paint=async()=>{try{const l=await rpc('admin_pay_chat_thread',{p_user:t.user});list.replaceChildren(...l.map(x=>h('div',{style:{alignSelf:x.admin?'flex-end':'flex-start',background:x.admin?'#ffd23f':'#e8ecf6',color:'#0e1b3a',padding:'6px 10px',borderRadius:'10px',maxWidth:'85%'}},x.body)));list.scrollTop=list.scrollHeight;}catch(e){}};
+    const go_=async()=>{const v=inp.value.trim();if(!v)return;inp.value='';try{await rpc('admin_pay_chat_reply',{p_user:t.user,p_body:v});await paint();loadChats();}catch(e){toast(errMsg(e),'err');}};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')go_();});const iv=setInterval(()=>{if(!list.isConnected){clearInterval(iv);return;}paint();},4000);
+    body.append(list,inp,h('button',{class:'btn primary block',onclick:go_},'Send'));paint();});
+  box.append(...sec('Payment chat','People who paid with crypto write here. Check the payment, then give them membership below.'),chatBox);loadChats();setInterval(()=>{if(chatBox.isConnected)loadChats();},15000);
   /* membership */
   const q=h('input',{type:'search',placeholder:'Auction name, paddle number or email',maxlength:'60'}),res=h('div',{class:'tbl'});
   const find=async()=>{res.replaceChildren(spinner());let rows;try{rows=await rpc('admin_da_find',{p_q:q.value.trim()||null});}catch(e){res.replaceChildren(h('p',{class:'err-t'},errMsg(e)));return;}
