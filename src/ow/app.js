@@ -226,9 +226,9 @@ async function meView(){
       Auth.isAdmin?h('button',{onclick:()=>{location.href='admin.html';}},icon('lock'),h('span',{class:'grow'},'Admin')):null,
       h('button',{onclick:async()=>{try{await Auth.signOut();OWTv.stopMusic();}catch(e){}toast('Signed out');go('#/');}},icon('lock'),h('span',{class:'grow'},'Sign out')),
     null));
-  sb.rpc('da_me').then(r=>{const n=r&&r.data&&r.data.nick;const e=v.querySelector('.me-nm');if(n&&e&&v.isConnected)e.textContent=n+'  \u00b7  @'+(p.username||'');}).catch(()=>{});
+  sb.rpc('da_me').then(r=>{const n=r&&r.data&&r.data.nick;const e=v.querySelector('.me-nm');if(n&&e&&v.isConnected)e.textContent=n;}).catch(()=>{});
   sb.rpc('da_follow_lists').then(r=>{const d=r&&r.data,box=v.querySelector('.me-fol');if(!d||!box||!v.isConnected)return;
-    const list=(t,a)=>sheet(t,body=>{body.append(a.length?h('div',{class:'list'},...a.map(x=>h('div',{class:'row-i'},h('span',{class:'grow'},x)))):h('p',{class:'muted'},'Nobody yet.'));});
+    const list=(t,a)=>sheet(t,(body,close)=>{body.append(a.length?h('div',null,...a.map(x=>{const nm=typeof x==='string'?{nick:x}:x;const b=h('button',{class:'fol-row'},avatarEl({username:nm.username,display_name:nm.nick,avatar_url:nm.avatar_url},'sm'),h('div',null,h('b',null,nm.nick||'someone'),nm.username?h('small',null,'@'+nm.username):null));b.onclick=()=>{if(!nm.username){toast('No wall yet','err');return;}close();go('#/@'+nm.username);};return b;})):h('p',{class:'muted'},'Nobody yet.'));});
     box.append(h('button',{class:'fol-b',onclick:()=>list('Followers',d.followers||[])},h('b',null,(d.followers||[]).length),' Followers'),h('button',{class:'fol-b',onclick:()=>list('Following',d.following||[])},h('b',null,(d.following||[]).length),' Following'));}).catch(()=>{});
 }
 
