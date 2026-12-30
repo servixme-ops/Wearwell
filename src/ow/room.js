@@ -74,7 +74,7 @@ class OWRoom{
     const mk=(len,ry,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),wallM);m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);};
     
     /* invisible pick planes in front of each wall (decorations slide along them) */
-    const wf=WALLF(W,D);this.picks=[];['back'].forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshBasicMaterial({visible:false}));
+    const wf=WALLF(W,D);this.picks=[];['back'].forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len+6,H+4),new THREE.MeshBasicMaterial({visible:false}));
       p.position.set(f.o[0]+f.n[0]*.002,H/2,f.o[2]+f.n[2]*.002);p.rotation.y=Math.atan2(f.n[0],f.n[2]);p.userData.wall=k;g.add(p);this.picks.push(p);});
     /* floor */
     /* glossy marble-style tiles in any colour (same look as the OpenWalls gallery floor) */
@@ -166,7 +166,7 @@ class OWRoom{
   fp(it){const d=OW.furn(it.type),c=Math.abs(Math.cos(it.rot||0)),s=Math.abs(Math.sin(it.rot||0)),k=it.scale||1;return{hw:(c*d.w+s*d.d)/2*k,hd:(s*d.w+c*d.d)/2*k};}
   clampF(it){const{hw,hd}=this.fp(it);it.x=Math.max(-this.W/2+hw+.04,Math.min(this.W/2-hw-.04,it.x));it.z=Math.max(-this.D/2+hd+.04,Math.min(this.D/2-hd-.04,it.z));}
   clampD(it){const n=this.nodes.get(it.id),k=this.wf()[it.wall||'back'];if(!k)return;const c=Math.abs(Math.cos(it.rot||0)),s=Math.abs(Math.sin(it.rot||0)),w=n?n.w:.5,h=n?n.h:.5,hw=(c*w+s*h)/2,hh=(s*w+c*h)/2;
-    it.x=Math.max(-k.len/2+hw+.03,Math.min(k.len/2-hw-.03,it.x));it.y=Math.max(hh+.05,Math.min(this.H-hh-.03,it.y));}
+    it.x=Math.max(-k.len/2+hw+.01,Math.min(k.len/2-hw-.01,it.x));it.y=Math.max(hh+.05,Math.min(this.H-hh-.03,it.y));}
   collides(it,x,z){const d=OW.furn(it.type);if(d.surface||d.floor)return false;const t={...it,x,z},a=this.fp(t);
     return this.items.some(o=>{if(o===it||o.kind!=='furniture')return false;const od=OW.furn(o.type);if(!od||od.surface||od.floor)return false;const b=this.fp(o);return Math.abs(x-o.x)<a.hw+b.hw-.01&&Math.abs(z-o.z)<a.hd+b.hd-.01;});}
   supportY(it,x,z){const d=OW.furn(it.type);if(!d.surface)return 0;let y=0;this.items.forEach(o=>{if(o===it||o.kind!=='furniture')return;const od=OW.furn(o.type);if(!od||!od.top)return;const b=this.fp(o);if(Math.abs(x-o.x)<=b.hw&&Math.abs(z-o.z)<=b.hd)y=Math.max(y,od.top*(o.scale||1));});return y;}

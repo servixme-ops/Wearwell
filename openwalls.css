@@ -2698,3 +2698,36 @@ img,canvas,picture,video{-webkit-touch-callout:none;-webkit-user-drag:none;user-
 .da-tag .da-fstamp{position:static;width:30px;height:30px;margin-top:4px}.da-tagsp{display:block;height:34px}
 .da-fstamp svg{width:100%;height:100%;display:block}
 .da-gain{color:#ffd23f!important}
+
+/* v724 */
+.me-fol{display:flex;gap:18px;justify-content:center;margin:4px 0 6px}.fol-b{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:4px 2px}.fol-b b{font-size:18px}.row-i{padding:12px 4px;border-bottom:1px solid rgba(128,128,128,.25);font-weight:700}
+.room .da-bdrow.wallb{position:absolute;top:58px;left:0;right:0;justify-content:center;z-index:6;pointer-events:none;flex-wrap:wrap}
+.da-lg{grid-template-columns:repeat(2,minmax(0,1fr))}.da-lc{min-width:0}.da-lf img,.da-lf canvas{width:100%;height:100%;object-fit:contain;display:block}.da-lf{width:100%}
+.da-cel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.da-cel b{grid-column:1/-1;width:auto}.da-cel .da-btn{padding:9px 2px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}
+.da-h2{font-size:20px;margin:22px 0 8px}.da-resl{display:flex;flex-direction:column;gap:8px}.da-rr{display:flex;align-items:center;background:#f6edd6;color:#2a1f1a;border-radius:10px;border-left:6px solid #9a9486;overflow:hidden}.da-rr.sold{border-left-color:#d4a82e}.da-rb{flex:1;display:flex;gap:12px;align-items:center;background:none;border:0;text-align:left;padding:8px;color:inherit;min-width:0}.da-rb img{width:64px;height:64px;object-fit:cover;background:#fff;border-radius:4px;flex:none}.da-rb div{display:flex;flex-direction:column;min-width:0}.da-rb b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.da-rb strong{font-size:17px;color:#6a6458}.da-rr.sold .da-rb strong{color:#b22a2a}.da-rb small{opacity:.75}.da-rx{background:none;border:0;font-size:28px;line-height:1;padding:10px 14px;color:#5a5448;cursor:pointer}
+html[data-theme=dark] .da-rr{background:#1b2540;color:#fff}html[data-theme=dark] .da-rb strong{color:#aeb6cc}html[data-theme=dark] .da-rr.sold .da-rb strong{color:#ffd23f}html[data-theme=dark] .da-rx{color:#aeb6cc}
+
+/* v724: the hall wears our navy and gold */
+html .da.hallmode,html:not([data-theme=dark]) .da.hallmode{background:#0e1424}
+html .da.hallmode .da-bar,html:not([data-theme=dark]) .da.hallmode .da-bar{background:#1a2c52}
+html .da.hallmode .da-snd,html .da.hallmode .dw-lang,html:not([data-theme=dark]) .da.hallmode .da-snd,html:not([data-theme=dark]) .da.hallmode .dw-lang{background:#2a4379;color:#fff}
+html .da.hallmode .da-wall{background:radial-gradient(ellipse at 66% 42%,#34518f 0,#22386b 40%,#14234a 80%,#0e1730 100%)}
+html .da.hallmode .da-cur{background:repeating-linear-gradient(90deg,#1b2d58 0 8px,#26407a 8px 16px,#142247 16px 24px)}
+html .da.hallmode .da-val{background:#14234a;border-bottom:4px solid #ffd23f}
+html .da.hallmode .da-stage{border-bottom-color:#ffd23f}
+html .da.hallmode .da-crowd,html:not([data-theme=dark]) .da.hallmode .da-crowd{background:linear-gradient(#0e1424,#16203a)}
+html .da.hallmode .da-prog,html:not([data-theme=dark]) .da.hallmode .da-prog{background:#1b2742}
+html .da.hallmode .da-bid,html:not([data-theme=dark]) .da.hallmode .da-bid{background:#2c4c92;color:#fff;box-shadow:0 5px 0 #15275a}
+html .da.hallmode .da-bid:disabled,html:not([data-theme=dark]) .da.hallmode .da-bid:disabled{background:#1b2b52;color:#8f9bbd;box-shadow:0 5px 0 #0f1a36}
+html .da.hallmode .da-info,html .da.hallmode .da-oh,html .da.hallmode .da-pad-no,html .da.hallmode .da-jump,html .da.hallmode .da-pick{background:#f2f5fb;color:#0e1b3a}
+html .da.hallmode .da-info span,html .da.hallmode .da-t{color:#0e1b3a}
+html .da.hallmode .da-btn{background:#2a4379}html .da.hallmode .da-sheet{background:#0e1424f2}html .da.hallmode .da-sh{background:#1a2c52}
+html .da.hallmode .da-big.gold{color:#0e1b3a}html .da.hallmode .da-big.light{color:#0e1b3a}
+html .da.hallmode .da-hl small,html .da.hallmode .da-hint{color:#aab6d3}
+/* the countdown: yellow while the price climbs, red while time runs out */
+html .da.hallmode .da-prog i{background:#ffd23f;transition:width .5s linear,background .3s}
+html .da.hallmode .da-prog i.low,html:not([data-theme=dark]) .da.hallmode .da-prog i.low{background:#e0453a}
+html .da.hallmode .da-pr.up,html .da.hallmode .da-pr.up b{color:#ffd23f}html .da.hallmode .da-pr.low,html .da.hallmode .da-pr.low b{color:#ff6a5e}
+
+.da-paybox{background:#1a2c52;color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;border:2px solid #ffd23f}.da-payamt{font-size:34px;color:#ffd23f}.da-payaddr{word-break:break-all;background:#0e1424;color:#f6e7a8;padding:10px;border-radius:10px;font-size:14px;user-select:all}.da-paybox .da-2{display:flex;gap:8px;width:100%}.da-paybox .da-2 .da-btn{flex:1}
+.da-cm{height:260px;overflow:auto;background:#ffffff14;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.da-cmm{align-self:flex-end;max-width:82%;background:#ffd23f;color:#0e1b3a;padding:8px 12px;border-radius:14px 14px 4px 14px;display:flex;flex-direction:column;word-break:break-word}.da-cmm.adm{align-self:flex-start;background:#2a4379;color:#fff;border-radius:14px 14px 14px 4px}.da-cmm small{opacity:.7;font-size:11px}.da-cmi{display:flex;gap:8px;margin:10px 0 30px}.da-cmi .da-in{flex:1;margin:0}

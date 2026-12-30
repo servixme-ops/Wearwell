@@ -139,7 +139,7 @@
   A('Report','Denunciar|Signaler|Denunciar|Melden|रिपोर्ट|Laporkan|إبلاغ|Ripoti|Bildir|通報|举报');
   A('Finished!','¡Listo!|Terminé !|Pronto!|Fertig!|हो गया!|Selesai!|انتهى!|Imekamilika!|Bitti!|完成！|完成！');
   A('Put it up for auction','Ponerlo en subasta|Mettre aux enchères|Colocar em leilão|Zur Auktion stellen|नीलामी में डालो|Lelang sekarang|اعرضه في المزاد|Weka kwenye mnada|Açık artırmaya koy|オークションに出す|拿去拍卖');
-  A('Just hang it in my room','Solo colgarlo en mi sala|L\'accrocher dans ma salle|Só pendurar no meu quarto|Nur in meinem Raum aufhängen|बस मेरे कमरे में टांगो|Pajang saja di ruanganku|علّقه في غرفتي فقط|Tuliweke chumbani kwangu|Sadece odama as|自分の部屋に飾るだけ|只挂在我的房间');
+  A('Just hang it on my wall','Solo colgarlo en mi sala|L\'accrocher dans ma salle|Só pendurar no meu quarto|Nur in meinem Raum aufhängen|बस मेरे कमरे में टांगो|Pajang saja di ruanganku|علّقه في غرفتي فقط|Tuliweke chumbani kwangu|Sadece odama as|自分の部屋に飾るだけ|只挂在我的房间');
   A('Keep drawing','Seguir dibujando|Continuer à dessiner|Continuar desenhando|Weiter zeichnen|चित्र बनाते रहो|Lanjut menggambar|تابع الرسم|Endelea kuchora|Çizmeye devam|描き続ける|继续画');
   A('Going on right now','En este momento|En ce moment|Acontecendo agora|Gerade live|अभी चल रहा है|Sedang berlangsung|يحدث الآن|Inaendelea sasa|Şu anda|いま開催中|正在进行');
   A('You have an unfinished drawing','Tienes un dibujo sin terminar|Vous avez un dessin inachevé|Você tem um desenho inacabado|Du hast eine unfertige Zeichnung|आपका एक अधूरा चित्र है|Kamu punya gambar belum selesai|لديك رسم غير مكتمل|Una mchoro ambao haujakamilika|Bitmemiş bir çizimin var|描きかけの絵があります|你有一幅未完成的画');
