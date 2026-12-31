@@ -2745,3 +2745,10 @@ html[data-theme=dark] .room .rtitle b{color:#f1f2f7}
 .da-chatfab{position:fixed;right:16px;bottom:calc(20px + var(--sab,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:2px solid #f2c14e;background:#1f2f63;font-size:26px;display:grid;place-items:center;box-shadow:0 8px 20px #0008;cursor:pointer}
 .da-chatfab i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px sans-serif;text-align:center;font-style:normal;padding:0 4px}
 .da-cform{display:grid;gap:8px;margin-top:8px}
+/* v738: stage edges light up as the price climbs (10B, 20B, 50B, 100B, 500B, 1T) */
+.da-stage{--gl:transparent;transition:box-shadow .6s}
+.da-stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;border-radius:inherit;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 28px 6px var(--gl),inset 0 0 70px 10px var(--gl)}
+.da-stage[data-glow]:not([data-glow="0"])::after{opacity:1;animation:dagl 1.6s ease-in-out infinite}
+.da-stage[data-glow="1"]{--gl:#f2c14e66}.da-stage[data-glow="2"]{--gl:#ffb02ecc}.da-stage[data-glow="3"]{--gl:#ff7a2ecc}.da-stage[data-glow="4"]{--gl:#ff3d81d9}.da-stage[data-glow="5"]{--gl:#b24dffe6}.da-stage[data-glow="6"]{--gl:#37e6ffff}
+.da-stage[data-glow="4"]::after,.da-stage[data-glow="5"]::after,.da-stage[data-glow="6"]::after{animation-duration:.9s}
+@keyframes dagl{0%,100%{filter:brightness(.8)}50%{filter:brightness(1.4)}}
