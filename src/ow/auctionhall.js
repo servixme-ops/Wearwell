@@ -139,7 +139,15 @@ const OWHall=(()=>{
       if(this.down()||!A.ctx){tts();return true;}
       let late=false;const to=setTimeout(()=>{late=true;tts();},(prio||1)>=3?13000:7000);
       this.fetchRemote(text,style).then(buf=>{if(late||tok!==this.tok)return;clearTimeout(to);if(valid&&!valid()){finish();return;}if(!buf){tts();return;}
-        try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);setTimeout(finish,Math.min(30000,(buf.duration||4)*1000+2500));}catch(e){tts();}});
+        const play=()=>{try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);setTimeout(finish,Math.min(30000,(buf.duration||4)*1000+2500));}catch(e){tts();}};
+        /* a phone keeps sound locked until the first tap: say the line as soon as it is unlocked instead of losing it */
+        if(A.ctx.state==='running'){play();return;}
+        let done1=false;const evs=['pointerdown','touchend','click','keydown'];
+        const go1=()=>{if(done1)return;done1=true;evs.forEach(e=>document.removeEventListener(e,wake,true));clearTimeout(gt);if(tok!==this.tok)return;if(valid&&!valid()){finish();return;}play();};
+        const wake=()=>{try{const r=A.ctx.resume();r&&r.then?r.then(go1,go1):go1();}catch(e){go1();}};
+        evs.forEach(e=>document.addEventListener(e,wake,true));
+        const gt=setTimeout(()=>{if(done1)return;done1=true;evs.forEach(e=>document.removeEventListener(e,wake,true));finish();},25000);
+        try{const r=A.ctx.resume();r&&r.then&&r.then(()=>{if(A.ctx.state==='running')go1();},()=>{});}catch(e){}});
       return true;}
   };
   if(window.speechSynthesis){V.load();try{speechSynthesis.addEventListener('voiceschanged',()=>V.load());}catch(e){}}
