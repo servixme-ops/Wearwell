@@ -137,7 +137,7 @@ const OWHall=(()=>{
       /* no robot voice: if the ElevenLabs voice is not available the owl stays quiet (the speech bubble still shows the words) */
       const tts=()=>{finish();};
       if(this.down()||!A.ctx){tts();return true;}
-      let late=false;const to=setTimeout(()=>{late=true;tts();},7000);
+      let late=false;const to=setTimeout(()=>{late=true;tts();},(prio||1)>=3?13000:7000);
       this.fetchRemote(text,style).then(buf=>{if(late||tok!==this.tok)return;clearTimeout(to);if(valid&&!valid()){finish();return;}if(!buf){tts();return;}
         try{const s=A.ctx.createBufferSource();s.buffer=buf;s.connect(A.bus.voice);s.onended=finish;this.src=s;s.start();this.speaking(true,true);setTimeout(finish,Math.min(30000,(buf.duration||4)*1000+2500));}catch(e){tts();}});
       return true;}

@@ -164,7 +164,7 @@ class OWRoom{
     if(n.helper)n.helper.update();this.markDirty(true);
   }
   fp(it){const d=OW.furn(it.type),c=Math.abs(Math.cos(it.rot||0)),s=Math.abs(Math.sin(it.rot||0)),k=it.scale||1;return{hw:(c*d.w+s*d.d)/2*k,hd:(s*d.w+c*d.d)/2*k};}
-  clampF(it){const{hw,hd}=this.fp(it);it.x=Math.max(-this.W/2+hw+.04,Math.min(this.W/2-hw-.04,it.x));it.z=Math.max(-this.D/2+hd+.04,Math.min(this.D/2-hd-.04,it.z));}
+  clampF(it){const{hw,hd}=this.fp(it);it.x=Math.max(-this.W/2+hw+.01,Math.min(this.W/2-hw-.01,it.x));it.z=Math.max(-this.D/2+hd+.01,Math.min(this.D/2-hd-.01,it.z));}
   clampD(it){const n=this.nodes.get(it.id),k=this.wf()[it.wall||'back'];if(!k)return;const c=Math.abs(Math.cos(it.rot||0)),s=Math.abs(Math.sin(it.rot||0)),w=n?n.w:.5,h=n?n.h:.5,hw=(c*w+s*h)/2,hh=(s*w+c*h)/2;
     it.x=Math.max(-k.len/2+hw+.01,Math.min(k.len/2-hw-.01,it.x));it.y=Math.max(hh+.05,Math.min(this.H-hh-.03,it.y));}
   collides(it,x,z){const d=OW.furn(it.type);if(d.surface||d.floor)return false;const t={...it,x,z},a=this.fp(t);
@@ -276,7 +276,7 @@ class OWRoom{
     if(this.camT&&(!this.walkOn||this.wTarget)){const c=this.camT;c.t=Math.min(1,c.t+.06);const k=c.t*c.t*(3-2*c.t);this.setCam(this.az+(c.az-this.az)*(k>.99?1:.16),this.el+(c.el-this.el)*.16,this.dist+(c.dist-this.dist)*.16);if(Math.abs(c.az-this.az)<.004&&Math.abs(c.el-this.el)<.004&&Math.abs(c.dist-this.dist)<.02){this.setCam(c.az,c.el,c.dist);this.camT=null;}}
     if(this.dirty){this.dirty=false;if(this.shadowDirty&&now-(this.shT||0)<=90)this.dirty=true;if(this.shadowDirty&&now-(this.shT||0)>90){this.r.shadowMap.needsUpdate=true;this.shadowDirty=false;this.shT=now;}this.r.render(this.scene,this.cam);}
   }
-  destroy(){this.alive=false;if(this._vis)document.removeEventListener('visibilitychange',this._vis);if(this.ro)this.ro.disconnect();this.clearItems();this.shell.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.r.dispose();try{this.r.forceContextLoss();}catch(e){}this.canvas.remove();}
+  destroy(){this.alive=false;if(this._vis)document.removeEventListener('visibilitychange',this._vis);if(this.ro)this.ro.disconnect();this.clearItems();this.shell.traverse(o=>{if(o.geometry)o.geometry.dispose();});try{OW.clearReal&&OW.clearReal();OW.clearCat&&OW.clearCat();}catch(e){}this.r.dispose();try{this.r.forceContextLoss();}catch(e){}this.canvas.remove();}
 }
 /* one shared little renderer draws the catalogue thumbnails, only for the items you scroll to */
 OWRoom._thumbs={};
