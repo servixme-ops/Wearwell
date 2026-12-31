@@ -258,7 +258,9 @@ class OWRoom{
     if(it.kind==='furniture'){const p=new THREE.Vector3();if(!this.ray.ray.intersectPlane(d.pl,p))return;const ox=it.x,oz=it.z;let x=p.x+d.ox,z=p.z+d.oz;const t={...it,x,z};this.clampF(t);x=t.x;z=t.z;
       if(this.collides(it,x,z)){if(!this.collides(it,x,oz))z=oz;else if(!this.collides(it,ox,z))x=ox;else return;}
       if(!d.moved)this.pushHist();d.moved=true;it.x=x;it.z=z;it.y=this.supportY(it,x,z);d.riders.forEach(r=>{r.o.x=x+r.dx;r.o.z=z+r.dz;r.o.y=it.y?r.o.y:(OW.furn(it.type).top||0)*(it.scale||1);this.clampF(r.o);this.place(r.o);});this.place(it);}
-    else{const h=this.ray.intersectObjects(this.picks,false)[0];if(!h)return;const k=h.object.userData.wall,f=this.wf()[k];if(k!==it.wall){it.wall=k;d.ou=0;d.ov=0;}
+    else{let h=this.ray.intersectObjects(this.picks,false)[0];
+      {const cf=this.wf()[it.wall||'back'];if(cf){const pl=new THREE.Plane(new THREE.Vector3(...cf.n),-(cf.n[0]*cf.o[0]+cf.n[1]*cf.o[1]+cf.n[2]*cf.o[2])),pt=new THREE.Vector3();if(this.ray.ray.intersectPlane(pl,pt)){const al=(pt.x-cf.o[0])*cf.u[0]+(pt.z-cf.o[2])*cf.u[2];if(Math.abs(al)<=cf.len/2+.9&&pt.y>-.5&&pt.y<this.H+.5)h={point:pt,object:{userData:{wall:it.wall||'back'}}};}}}
+      if(!h)return;const k=h.object.userData.wall,f=this.wf()[k];if(k!==it.wall){it.wall=k;d.ou=0;d.ov=0;}
       it.x=(h.point.x-f.o[0])*f.u[0]+(h.point.z-f.o[2])*f.u[2]+d.ou;it.y=h.point.y+d.ov;this.clampD(it);if(!d.moved)this.pushHist();d.moved=true;this.place(it);}
     this.refreshHelper();this.markDirty(true);
   }
