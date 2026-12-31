@@ -74,7 +74,7 @@ class OWRoom{
     const mk=(len,ry,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),wallM);m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);};
     
     /* invisible pick planes in front of each wall (decorations slide along them) */
-    const wf=WALLF(W,D);this.picks=[];['back'].forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len+6,H+4),new THREE.MeshBasicMaterial({visible:false}));
+    const wf=WALLF(W,D);this.picks=[];['back'].forEach(k=>{const f=wf[k],len=f.len,p=new THREE.Mesh(new THREE.PlaneGeometry(len+16,H+10),new THREE.MeshBasicMaterial({visible:false}));
       p.position.set(f.o[0]+f.n[0]*.002,H/2,f.o[2]+f.n[2]*.002);p.rotation.y=Math.atan2(f.n[0],f.n[2]);p.userData.wall=k;g.add(p);this.picks.push(p);});
     /* floor */
     /* glossy marble-style tiles in any colour (same look as the OpenWalls gallery floor) */
@@ -164,9 +164,9 @@ class OWRoom{
     if(n.helper)n.helper.update();this.markDirty(true);
   }
   fp(it){const d=OW.furn(it.type),c=Math.abs(Math.cos(it.rot||0)),s=Math.abs(Math.sin(it.rot||0)),k=it.scale||1;return{hw:(c*d.w+s*d.d)/2*k,hd:(s*d.w+c*d.d)/2*k};}
-  clampF(it){const{hw,hd}=this.fp(it);it.x=Math.max(-this.W/2+hw+.01,Math.min(this.W/2-hw-.01,it.x));it.z=Math.max(-this.D/2+hd+.01,Math.min(this.D/2-hd-.01,it.z));}
+  clampF(it){const{hw,hd}=this.fp(it);{const lx=this.W/2+5-.05-hw;it.x=Math.max(-lx,Math.min(lx,it.x));}it.z=Math.max(-this.D/2+hd+.01,Math.min(this.D/2-hd-.01,it.z));}
   clampD(it){const n=this.nodes.get(it.id),k=this.wf()[it.wall||'back'];if(!k)return;const c=Math.abs(Math.cos(it.rot||0)),s=Math.abs(Math.sin(it.rot||0)),w=n?n.w:.5,h=n?n.h:.5,hw=(c*w+s*h)/2,hh=(s*w+c*h)/2;
-    it.x=Math.max(-k.len/2-.45+hw,Math.min(k.len/2+.45-hw,it.x));it.y=Math.max(hh+.05,Math.min(this.H+.9-hh,it.y));}
+    const lim=k.len/2+5-.05-hw;it.x=Math.max(-lim,Math.min(lim,it.x));it.y=Math.max(hh+.05,Math.min(this.H+1.8-hh,it.y));}
   collides(it,x,z){const d=OW.furn(it.type);if(d.surface||d.floor)return false;const t={...it,x,z},a=this.fp(t);
     return this.items.some(o=>{if(o===it||o.kind!=='furniture')return false;const od=OW.furn(o.type);if(!od||od.surface||od.floor)return false;const b=this.fp(o);return Math.abs(x-o.x)<a.hw+b.hw-.01&&Math.abs(z-o.z)<a.hd+b.hd-.01;});}
   supportY(it,x,z){const d=OW.furn(it.type);if(!d.surface)return 0;let y=0;this.items.forEach(o=>{if(o===it||o.kind!=='furniture')return;const od=OW.furn(o.type);if(!od||!od.top)return;const b=this.fp(o);if(Math.abs(x-o.x)<=b.hw&&Math.abs(z-o.z)<=b.hd)y=Math.max(y,od.top*(o.scale||1));});return y;}
@@ -259,7 +259,7 @@ class OWRoom{
       if(this.collides(it,x,z)){if(!this.collides(it,x,oz))z=oz;else if(!this.collides(it,ox,z))x=ox;else return;}
       if(!d.moved)this.pushHist();d.moved=true;it.x=x;it.z=z;it.y=this.supportY(it,x,z);d.riders.forEach(r=>{r.o.x=x+r.dx;r.o.z=z+r.dz;r.o.y=it.y?r.o.y:(OW.furn(it.type).top||0)*(it.scale||1);this.clampF(r.o);this.place(r.o);});this.place(it);}
     else{let h=this.ray.intersectObjects(this.picks,false)[0];
-      {const cf=this.wf()[it.wall||'back'];if(cf){const pl=new THREE.Plane(new THREE.Vector3(...cf.n),-(cf.n[0]*cf.o[0]+cf.n[1]*cf.o[1]+cf.n[2]*cf.o[2])),pt=new THREE.Vector3();if(this.ray.ray.intersectPlane(pl,pt)){const al=(pt.x-cf.o[0])*cf.u[0]+(pt.z-cf.o[2])*cf.u[2];if(Math.abs(al)<=cf.len/2+.9&&pt.y>-.5&&pt.y<this.H+.5)h={point:pt,object:{userData:{wall:it.wall||'back'}}};}}}
+      {const cf=this.wf()[it.wall||'back'];if(cf){const pl=new THREE.Plane(new THREE.Vector3(...cf.n),-(cf.n[0]*cf.o[0]+cf.n[1]*cf.o[1]+cf.n[2]*cf.o[2])),pt=new THREE.Vector3();if(this.ray.ray.intersectPlane(pl,pt)){const al=(pt.x-cf.o[0])*cf.u[0]+(pt.z-cf.o[2])*cf.u[2];if(Math.abs(al)<=cf.len/2+5.9&&pt.y>-.5&&pt.y<this.H+3)h={point:pt,object:{userData:{wall:it.wall||'back'}}};}}}
       if(!h)return;const k=h.object.userData.wall,f=this.wf()[k];if(k!==it.wall){it.wall=k;d.ou=0;d.ov=0;}
       it.x=(h.point.x-f.o[0])*f.u[0]+(h.point.z-f.o[2])*f.u[2]+d.ou;it.y=h.point.y+d.ov;this.clampD(it);if(!d.moved)this.pushHist();d.moved=true;this.place(it);}
     this.refreshHelper();this.markDirty(true);
