@@ -128,7 +128,7 @@ const OWAuction=(()=>{
           (Auth.user&&Auth.guest)?h('button',{class:'da-resume',onclick:()=>{try{authSheet('signup','Save your account so your doodles and wall are never lost');}catch(e){go('#/me');}}},h('div',null,h('b',null,'Keep your doodles safe'),h('small',null,'Make a free account so nothing is ever lost'))):null,
           (me.unseen||[]).length?h('button',{class:'da-resume',onclick:()=>go('#/auction/mine')},h('div',null,h('b',null,'Your doodle sold!'),h('small',null,(me.unseen.length)+' sold \u00b7 tap to see'))):null,
           (!Auth.user||Auth.guest)?h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>authSheet('signin')},'Log in'),h('button',{class:'da-btn gold',onclick:()=>authSheet('signup','Sign up to keep your wall and coins on every device')},'Sign up')):h('div',{class:'da-2 da-auth'},h('button',{class:'da-btn light',onclick:()=>go('#/me')},'My profile')),
-          h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','A brand new one every time',()=>gate(()=>auto())),tile('mint','\u{1F98A}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
+          h('div',{class:'da-tiles'},tile('coral','\u270e','Draw','Make a doodle and sell it',()=>gate(()=>draw())),tile('violet','\u2728','Auto doodle','One new doodle a day',()=>gate(()=>auto())),tile('mint','\u{1F98A}','Enter the hall','Watch and bid',()=>gate(()=>go('#/auction/hall/1'))),tile('sky','\u25cf','Live auctions','Every hall right now',()=>go('#/auction/live'))),
           LIVE.length?h('div',{class:'da-sec'},h('b',null,'Going on right now'),strip):null,
           h('div',{class:'da-list'},
             h('button',{class:'da-lrow',onclick:()=>go('#/auction/rich')},h('b',null,'Expensive walls'),h('small',null,'Collectors with the priciest art')),
@@ -163,6 +163,7 @@ const OWAuction=(()=>{
       const fromServer=async()=>{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session?ss.data.session.access_token:sb.supabaseKey;
         const t0=Date.now(),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),110000);
         try{const r=await fetch(sb.supabaseUrl+'/functions/v1/auto-art',{method:'POST',headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+tk},body:'{}',signal:ctl.signal});
+          if(r.status===429){let j=null;try{j=await r.clone().json();}catch(e){}if(j&&j.error==='daily_limit'){const e=new Error('daily');e.daily=true;throw e;}}
           if(!r.ok)throw new Error('status '+r.status);const blob=await r.blob();if(blob.size<2000)throw new Error('empty');
           const title=decodeURIComponent(r.headers.get('X-Title')||'New doodle'),cid=r.headers.get('X-Concept')||String(Date.now());
           const url=URL.createObjectURL(blob),img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
@@ -171,14 +172,15 @@ const OWAuction=(()=>{
       const show=d=>{cur_=d;d.canvas.style.cssText='display:block;width:100%';prev.replaceChildren(d.canvas);nm.textContent=d.title;};
       const next=async()=>{if(busyA)return;busyA=true;const my=++tok;[use,more,over].forEach(b=>b.disabled=true);
         prev.replaceChildren(h('div',{class:'da-dream'},h('div',{class:'da-spin'}),h('b',null,'Dreaming up something new\u2026'),h('small',null,'This can take about 20 seconds.')));nm.textContent='\u00a0';
-        let d=null;try{d=await fromServer();}catch(e){d=null;}
+        let d=null,lim=false;try{d=await fromServer();}catch(e){d=null;lim=!!(e&&e.daily);}
         if(my!==tok||cur!=='auto')return;
+        if(lim){busyA=false;prev.replaceChildren(h('div',{class:'da-dream'},h('b',null,'You have used today\u2019s Auto doodle'),h('small',null,'You get one new Auto doodle a day. Come back tomorrow, or draw your own right now.')));nm.textContent='\u00a0';use.hidden=true;more.hidden=true;over.textContent='Draw my own';over.disabled=false;over.onclick=()=>draw();return;}
         if(!d){d=OWDoodleGen.make();toast('Made a quick doodle instead.');}
-        show(d);busyA=false;[use,more,over].forEach(b=>b.disabled=false);};
+        show(d);busyA=false;[use,more,over].forEach(b=>b.disabled=false);if(d.key&&/^ai-/.test(d.key))more.hidden=true;};
       /* "Draw on it" needs the portrait drawing canvas: place the square picture on it without stretching */
       const onCanvas=c=>{if(c.width===1024&&c.height===1024)return c.toDataURL('image/jpeg',.9);const o=document.createElement('canvas');o.width=1024;o.height=1024;const g=o.getContext('2d');g.fillStyle='#fffdf6';g.fillRect(0,0,1024,1024);const k=Math.min(1024/c.width,1024/c.height),w=c.width*k,hh=c.height*k;g.drawImage(c,(1024-w)/2,(1024-hh)/2,w,hh);return o.toDataURL('image/jpeg',.9);};
       use.onclick=()=>cur_&&finished(cur_.canvas,cur_.title,cur_.key,cur_.secs);more.onclick=next;over.onclick=()=>cur_&&draw(onCanvas(cur_.canvas));/* drawing on it makes it hand-drawn: no AI tag, and the clock starts from zero */
-      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is a brand new idea. Nobody else gets the same one.'),prev,nm,use,more,over));next();}
+      root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('p',{class:'da-fine center'},'Every doodle is a brand new idea. You get one Auto doodle a day.'),prev,nm,use,more,over));next();}
     /* ---- after drawing ---- */
     function finished(canvas,title,gen0,secs){const gen=gen0?(secs?gen0.replace(/-s\d+$/,'')+'-s'+secs:gen0):(secs>=5?'hd-'+Math.random().toString(36).slice(2,10)+'-s'+secs:null);const url=canvas.toDataURL('image/jpeg',.9);let busy=false;
       const upload=async()=>{const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));return uploadFile('room-images',blob,'jpg','image/jpeg');};
