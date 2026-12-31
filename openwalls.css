@@ -2736,3 +2736,9 @@ html .da.hallmode .da-pr.up,html .da.hallmode .da-pr.up b{color:#ffd23f}html .da
 html[data-theme=dark] .room .rtop b,html[data-theme=dark] .room .owner b,html[data-theme=dark] .room .rtop .title b{color:#f1f2f7}
 html[data-theme=dark] .room .rtitle b{color:#f1f2f7}
 html .da.hallmode .da-wall,html:not([data-theme=dark]) .da.hallmode .da-wall{background:radial-gradient(ellipse at 38% 42%,#a8662f 0,#8c5129 42%,#6a3a1e 78%,#55301a 100%)}
+/* v733: item panel stays small at the bottom; frames in one scrolling row */
+.panel.compact{max-height:38vh;overflow-y:auto;overscroll-behavior:contain}
+.panel .da-fg{display:flex;grid-template-columns:none;overflow-x:auto;gap:8px;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.panel .da-fsw{flex:0 0 78px;padding:6px 2px;border-radius:12px}.panel .da-fsw b{font-size:12px}.panel .da-fsw small{font-size:11px}
+.panel .da-fr.sw{width:56px;height:56px;padding:8px}
+.panel .da-fr.sw.fr-polaroid{padding:6px 6px 14px}
