@@ -2735,7 +2735,6 @@ html .da.hallmode .da-pr.up,html .da.hallmode .da-pr.up b{color:#ffd23f}html .da
 .fol-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid rgba(128,128,128,.25);padding:10px 4px;color:inherit;font:inherit;text-align:left;cursor:pointer}.fol-row b{font-size:16px}.fol-row small{opacity:.7;display:block}
 html[data-theme=dark] .room .rtop b,html[data-theme=dark] .room .owner b,html[data-theme=dark] .room .rtop .title b{color:#f1f2f7}
 html[data-theme=dark] .room .rtitle b{color:#f1f2f7}
-html .da.hallmode .da-wall,html:not([data-theme=dark]) .da.hallmode .da-wall{background:radial-gradient(ellipse at 38% 42%,#a8662f 0,#8c5129 42%,#6a3a1e 78%,#55301a 100%)}
 /* v733: item panel stays small at the bottom; frames in one scrolling row */
 .panel.compact{max-height:38vh;overflow-y:auto;overscroll-behavior:contain}
 .panel .da-fg{display:flex;grid-template-columns:none;overflow-x:auto;gap:8px;padding-bottom:6px;-webkit-overflow-scrolling:touch}
