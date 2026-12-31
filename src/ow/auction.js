@@ -512,8 +512,8 @@ const OWAuction=(()=>{
       let mqAt=0,mqAh=-1;const mqPaint=()=>{const q=st&&st.mineq;if(!q){mq.hidden=true;return;}mq.hidden=false;mq.onclick=null;mq.className='da-mq';
         if(st.art&&st.art.mine){mq.className='da-mq on';mq.textContent='Your drawing is on now!';return;}
         if(q.status==='live'){mq.className='da-mq on';mq.textContent='Your drawing is on now in another hall. Tap to go';mq.onclick=()=>{if(q.hall&&q.hall!==id)go('#/auction/hall/'+q.hall);else if(!q.hall)go('#/auction/live');};return;}
-        if(q.ahead!==mqAh){mqAh=q.ahead;mqAt=Date.now()+etaSec(q.ahead)*1000;}
-        mq.textContent='Your drawing: '+q.ahead+' ahead ('+cdTxt(mqAt-Date.now())+')';};
+        const rem=st.art&&st.ends?Math.max(0,st.ends-(Date.now()+off)):0;
+        mq.textContent='Your drawing: '+q.ahead+' ahead ('+cdTxt(rem+Math.floor(q.ahead/6)*30000)+')';};
       let cheerId=null;let busy=false;const poll=async()=>{if(busy||!alive)return;busy=true;try{const s=await rpc('da_hall',{p_hall:id});if(s){off=s.now-Date.now();if(st&&st.mine_high&&!s.mine_high&&st.art&&s.art&&st.art.id===s.art.id&&s.phase==='open')toast('Outbid! Your coins are back','ok');st=s;me.coins=Math.max(0,s.me.coins-(s.me.held||0));if(s.phase==='open'&&Array.isArray(s.ladder)&&!document.hidden){const S_=OWHall.script(),sf=OWHall.vlang()==='fr'?' pi\u00e8ces !':OWHall.vlang()==='ja'?'\uff01':'!';s.ladder.slice(0,3).forEach(pv=>{try{V.fetchRemote(S_.w(pv)+sf,'fast');}catch(e){}});}paint();}}catch(e){}busy=false;};
       resumeHall=()=>{busy=false;if(L){L.said.g1=L.said.g2=L.said.g3=1;}poll();};
       poll();T(poll,650);T(()=>{if(V.active&&V.since&&Date.now()-V.since>14000){V.cancel();pqBusy=false;pump();}},3000);T(paint,250);}
