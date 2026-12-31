@@ -116,11 +116,13 @@ const OWAuction=(()=>{
       const artEl=h('img',{src:FEATURED[Math.floor(Math.random()*FEATURED.length)],alt:'Featured doodle'});const priceT=top?'Top sale '+fmt(top.paid)+' coins':'From 100M coins';
       const hero=h('div',{class:'da-hero2'},h('div',{class:'da-ht'},h('small',null,'Put a price on your art'),h('h1',null,'Doodle',h('br'),'Auction')),h('div',{class:'da-hf'},h('div',{class:'da-hi'},artEl),h('span',{class:'da-hp'},priceT)));
       let myq=[];try{myq=await rpc('da_queue_info');}catch(e){}if(!alive)return;
+      let unread=0;try{if(Auth.user)unread=+(await rpc('pay_chat_unread'))||0;}catch(e){}if(!alive)return;
       const unfinished=OWDoodle.draft.get();
             const tile=(cls,ic,t,sub,fn)=>h('button',{class:'da-tile '+cls,onclick:fn},h('span',{class:'da-ic'},ic),h('b',null,t),h('small',null,sub));
       const LIVE=L.filter(x=>x.path&&(x.phase==='intro'||(x.phase==='open'&&(!x.ends||x.ends+0>(x.now||0)))));const strip=h('div',{class:'da-strip'},...LIVE.map(x=>h('button',{class:'da-sl',onclick:()=>go('#/auction/hall/'+x.id)},h('img',{src:pub(x.path),alt:x.title||''}),h('b',null,fmt(x.price)),h('small',null,x.crowd+' here'))));
       root.replaceChildren(bar('#/auction'),
         h('div',{class:'da-home'},hero,
+          unread>0?h('button',{class:'da-chatfab','aria-label':'You have a message',title:'You have a message',onclick:()=>go('#/auction/pay')},'\u{1F4AC}',h('i',null,String(unread))):null,
           unfinished?h('button',{class:'da-resume',onclick:()=>gate(()=>draw())},h('img',{src:unfinished,alt:''}),h('div',null,h('b',null,'You have an unfinished drawing'),h('small',null,'Tap to carry on drawing'))):null,
           ...myq.map(a=>a.status==='live'?h('button',{class:'da-resume da-on',onclick:()=>go(a.hall?'#/auction/hall/'+a.hall:'#/auction/live')},h('img',{src:pub(a.path),alt:''}),h('div',null,h('b',null,'Your drawing is on now!'),h('small',null,'\u201c'+a.title+'\u201d \u00b7 tap to watch it in the hall'))):h('button',{class:'da-resume',onclick:()=>go('#/auction/queue')},h('img',{src:pub(a.path),alt:''}),h('div',null,h('b',null,'\u201c'+a.title+'\u201d is waiting'),h('small',null,['Starts in about ',cdEl(Math.max(0,a.pos-1),'')])))),
           (Auth.user&&Auth.guest)?h('button',{class:'da-resume',onclick:()=>{try{authSheet('signup','Save your account so your doodles and wall are never lost');}catch(e){go('#/me');}}},h('div',null,h('b',null,'Keep your doodles safe'),h('small',null,'Make a free account so nothing is ever lost'))):null,
@@ -277,11 +279,16 @@ const OWAuction=(()=>{
       const paintC=async()=>{if(!alive||cur!=='pay')return;try{const l=await rpc('pay_chat_list');const k=JSON.stringify(l.map(x=>x.id));if(k===last)return;last=k;const near=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<60;msgs.replaceChildren(...(l.length?l.map(x=>h('div',{class:'da-cmm'+(x.admin?' adm':'')},h('small',null,x.admin?'OpenWalls team':'You'),h('span',null,x.body))):[h('p',{class:'da-fine'},'Send us a message after you pay. We are always online.')]));if(near||l.length)msgs.scrollTop=msgs.scrollHeight;}catch(e){}};
       const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';sendB.disabled=true;try{await rpc('pay_chat_send',{p_body:t});last='';await paintC();}catch(e){toast(friendlyError(e),'err');inp.value=t;}sendB.disabled=false;};
       sendB.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send();};
+      const cn=h('input',{class:'da-in',maxlength:'80',placeholder:'Your name',autocomplete:'name'}),ce=h('input',{class:'da-in',type:'email',maxlength:'120',placeholder:'Your email',autocomplete:'email'}),cx=h('input',{class:'da-in',maxlength:'60',placeholder:'Your X account, e.g. @name'}),cs=h('button',{class:'da-btn gold'},'Start chat');
+      const form=h('div',{class:'da-cform'},h('p',{class:'da-fine'},'Before you chat with us, tell us who you are:'),cn,ce,cx,cs),cmi=h('div',{class:'da-cmi'},inp,sendB);
+      cmi.hidden=true;form.hidden=true;
+      cs.onclick=async()=>{cs.disabled=true;try{await rpc('pay_chat_contact_set',{p_name:cn.value,p_email:ce.value,p_x:cx.value});form.hidden=true;cmi.hidden=false;}catch(e){toast(friendlyError(e),'err');}cs.disabled=false;};
+      rpc('pay_chat_contact_get').then(c=>{if(c&&c.name){cmi.hidden=false;}else form.hidden=false;}).catch(()=>{cmi.hidden=false;});
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad da-pay'},h('h1',{class:'da-h left'},'Pay with crypto'),
         h('div',{class:'da-paybox'},h('small',null,'Send exactly'),h('b',{class:'da-payamt'},'0.03 SOL'),h('small',null,'on the Solana network, to this address:'),h('code',{class:'da-payaddr'},SOL),h('div',{class:'da-2'},cb,ca)),
         h('p',{class:'da-fine'},'0.03 SOL is about $2 for one month of membership. For Support you can send any amount you like.'),
         h('p',{class:'da-fine'},'Crypto does not confirm by itself. After you send it, chat with us below and we will confirm your payment.'),
-        h('h2',{class:'da-h2'},'Live chat'),h('p',{class:'da-fine'},'Chat us up so we confirm your payment. We are always online.'),msgs,h('div',{class:'da-cmi'},inp,sendB)));
+        h('h2',{class:'da-h2'},'Live chat'),h('p',{class:'da-fine'},'Chat us up so we confirm your payment. We are always online.'),msgs,form,cmi));
       paintC();T(paintC,4000);}
     function promoCards(){return h('div',{class:'da-promo'},memberCard());}
     function loginBonus(){const st=me.streak||1,cd=((st-1)%7)+1,L=me.ladder||[50,60,70,80,90,100,200];
@@ -454,9 +461,10 @@ const OWAuction=(()=>{
       let hidAt=0;const rsy=()=>{if(!alive){document.removeEventListener('visibilitychange',rsy);return;}if(document.hidden)hidAt=Date.now();if(!document.hidden){if(hidAt&&Date.now()-hidAt>45000)welcomed=false;hidAt=0;try{V.cancel();}catch(e){}pq.length=0;pqBusy=false;clearTimeout(fuT.t);if(L)L.resync=1;}};document.addEventListener('visibilitychange',rsy);
       /* the lot, event by event */
       function events(left){const a=st.art,ph=st.phase,now=Date.now()+off;
-        if(a&&(!L||L.id!==a.id)){pq.length=0;pqBusy=false;try{V.dropLow();}catch(e){}L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;L.introDone=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
-        if(!a&&ph==='idle'){if(!welcomed){welcomed=true;const S=SCR();bubble.textContent=S.welcome[1];og.say(3000);V.say(S.welcome[1],'welcome',3);}else if(!bubble.textContent)bubble.textContent='Waiting for guests';}
-        if(!welcomed&&ph==='open'&&a){welcomed=true;{const S=SCR(),wt=(OWHall.vlang()==='en')?'Welcome, take your seat.':S.welcome[1];bubble.textContent=wt;og.say(3000);V.say(wt,'welcome',3);}}else if(!welcomed&&(ph==='intro'||ph==='sold'||ph==='unsold'))welcomed=true;
+        if(L&&(ph==='sold'||ph==='unsold'||!a))L.ended=1;
+        if(a&&(!L||L.id!==a.id||(L.ended&&(ph==='intro'||ph==='open')))){pq.length=0;pqBusy=false;try{V.dropLow();}catch(e){}L={id:a.id,said:{},bids:st.bids,openAt:null,gav:false};if(ph!=='intro'){L.said.intro=L.said.open=1;L.introDone=1;}if(ph==='sold'||ph==='unsold'){L.said.sold=L.said.unsold=1;L.gav=true;}if(ph==='open')L.openAt=now;}
+        if(!welcomed&&(ph==='open'||ph==='sold'||ph==='unsold'||ph==='idle')){welcomed=true;{const S=SCR(),wt=(OWHall.vlang()==='en')?'Welcome, take your seat.':S.welcome[1];bubble.textContent=wt;og.say(3000);V.say(wt,'welcome',3);}}else if(!welcomed&&ph==='intro')welcomed=true;
+        else if(!a&&!bubble.textContent)bubble.textContent='Waiting for guests';
         if(!L)return;
         if(ph==='intro'&&a&&!L.said.intro){L.said.intro=1;A.stopMusic();dim.classList.add('on');spot.classList.add('on');pic.classList.remove('rv');void pic.offsetWidth;pic.classList.add('rv');A.chime();
           const S=SCR(),tt=String(a.title||'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().slice(0,24),ln=S.intro(tt,S.w(st.price),fmt(st.price));

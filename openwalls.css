@@ -2742,3 +2742,7 @@ html .da.hallmode .da-wall,html:not([data-theme=dark]) .da.hallmode .da-wall{bac
 .panel .da-fsw{flex:0 0 78px;padding:6px 2px;border-radius:12px}.panel .da-fsw b{font-size:12px}.panel .da-fsw small{font-size:11px}
 .panel .da-fr.sw{width:56px;height:56px;padding:8px}
 .panel .da-fr.sw.fr-polaroid{padding:6px 6px 14px}
+/* v736: chat icon on home, contact form */
+.da-chatfab{position:fixed;right:16px;bottom:calc(20px + var(--sab,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:2px solid #f2c14e;background:#1f2f63;font-size:26px;display:grid;place-items:center;box-shadow:0 8px 20px #0008;cursor:pointer}
+.da-chatfab i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px sans-serif;text-align:center;font-style:normal;padding:0 4px}
+.da-cform{display:grid;gap:8px;margin-top:8px}
