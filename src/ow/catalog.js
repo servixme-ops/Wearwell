@@ -158,6 +158,7 @@ function frameTex(k){if(_ft[k])return _ft[k];const S=128,c=canvas(S,S),g=c.getCo
  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(0,0,S,S);
  return _ft[k]=tex(c);}
 const _fm={};
+OW.clearCat=()=>{[_m,_ft,_fm].forEach(o=>{for(const k in o){const v=o[k];try{if(v&&v.dispose)v.dispose();if(v&&v.map&&v.map.dispose)v.map.dispose();}catch(e){}delete o[k];}});};
 function fmat(k){if(k in _fm)return _fm[k];const t=frameTex(k);if(!t)return _fm[k]=null;const o={map:t,roughness:k==='neon'?.55:.35,metalness:frameMat[k]||0};if(k==='neon'){o.emissive=new T.Color('#2de5ff');o.emissiveMap=t;o.emissiveIntensity=1.2;}return _fm[k]=new T.MeshStandardMaterial(o);}
 /* returns {group (face = +z), pic (mesh to put the picture on), w, h} in wall metres, already scaled */
 OW.buildDecor=(item,def,theme)=>{

@@ -147,6 +147,7 @@ function rbox(w,h,d,r,m){const g=new T.BoxGeometry(w,h,d,6,6,6),p=g.attributes.p
   for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i));const c=new T.Vector3(Math.max(-hx,Math.min(hx,v.x)),Math.max(-hy,Math.min(hy,v.y)),Math.max(-hz,Math.min(hz,v.z)));const o=v.clone().sub(c);if(o.length()>1e-6)o.setLength(r);p.setXYZ(i,c.x+o.x,c.y+o.y,c.z+o.z);}
   g.computeVertexNormals();const me=new T.Mesh(g,m);me.castShadow=true;me.receiveShadow=true;return me;}
 const _fm={};
+OW.clearReal=()=>{[_lt,_lm,_lg,_fm].forEach(o=>{for(const k in o){const v=o[k];try{if(v&&v.dispose)v.dispose();if(v&&v.map&&v.map.dispose)v.map.dispose();}catch(e){}delete o[k];}});};
 function fabric(col,o){o=o||{};const k=col+JSON.stringify(o);if(_fm[k])return _fm[k];
   const c=canvas(128,128),x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,128,128);const r=rnd(5);
   if(o.leather){for(let i=0;i<700;i++){x.fillStyle='rgba(0,0,0,'+(.03+r()*.05)+')';x.beginPath();x.arc(r()*128,r()*128,.6+r()*1.6,0,7);x.fill();}}
