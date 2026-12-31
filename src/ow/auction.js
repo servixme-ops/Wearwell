@@ -65,7 +65,10 @@ const OWAuction=(()=>{
   const ago=t=>{if(!t)return'';const s=Math.max(0,(Date.now()-new Date(t).getTime())/1000);if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400){const n=Math.floor(s/3600);return n+(n===1?' hr':' hrs')+' ago';}const n=Math.floor(s/86400);return n+(n===1?' day':' days')+' ago';};
   const etaSec=ahead=>(Math.floor((ahead||0)/6)+1)*30;
   const cdTxt=ms=>{if(ms<=0)return'any moment now';const s=Math.ceil(ms/1000),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0');};
-  const cdEl=(ahead,pre)=>{const e=document.createElement('em');e.className='da-cdn';e.dataset.cdt=String(Date.now()+etaSec(ahead)*1000);e.dataset.pre=pre||'';e.textContent=(pre||'')+cdTxt(etaSec(ahead)*1000);return e;};
+  let stageEnd=0;
+  const stageSet=l=>{try{const ends=(l||[]).filter(x=>x.path&&x.phase==='open'&&x.ends&&x.ends>(x.now||0)).map(x=>Date.now()+(x.ends-x.now));stageEnd=ends.length?Math.min(...ends):0;}catch(e){stageEnd=0;}};
+  const cdMs=ahead=>stageEnd>Date.now()?(stageEnd-Date.now())+Math.floor((ahead||0)/6)*30000:etaSec(ahead)*1000;
+  const cdEl=(ahead,pre)=>{const e=document.createElement('em');e.className='da-cdn';const ms=cdMs(ahead);e.dataset.cdt=String(Date.now()+ms);e.dataset.pre=pre||'';e.textContent=(pre||'')+cdTxt(ms);return e;};
   const cdTick=()=>document.querySelectorAll('[data-cdt]').forEach(e=>{e.textContent=(e.dataset.pre||'')+cdTxt(+e.dataset.cdt-Date.now());});
   function view(path){
     const v=setView(true);v.classList.add('da-view');document.title='OpenWalls \u00b7 Doodle Auction';
@@ -106,7 +109,7 @@ const OWAuction=(()=>{
     const madeTag=a=>a?(a.ai?'Made with AI'+(a.secs?' \u00b7 '+fmtSecs(a.secs):''):(a.secs?'Hand-drawn \u00b7 '+fmtSecs(a.secs):'')):'';
     const noteEl=a=>h('div',{class:'da-note'},h('b',null,'Sold! \u201c'+a.title+'\u201d went for '+fmt(a.paid)+' coins'),h('div',{class:'da-row'},h('button',{class:'da-btn gold small',onclick:()=>shareCard({...a,artist:me.nick},'sold')},'Share on X'),h('button',{class:'da-btn small',onclick:async function(){try{await rpc('da_seen',{p_art:a.id});}catch(e){}me.unseen=(me.unseen||[]).filter(x=>x.id!==a.id);this.closest('.da-note').remove();}},'Dismiss')));
     /* ---- home ---- */
-    async function home(){cur='home';stop();let L=[];try{L=await rpc('da_halls_list');}catch(e){}if(!alive)return;
+    async function home(){cur='home';stop();let L=[];try{L=await rpc('da_halls_list');stageSet(L);}catch(e){}if(!alive)return;
       let top=null;try{const g=await rpc('da_gallery',{p_sort:'top',p_limit:1,p_off:0});top=g&&g[0];}catch(e){}if(!alive)return;
       /* the homepage frame shows a featured picture (add new ones to FEATURED); the tag shows the top sale */
       const FEATURED=['assets/featured/01.jpg'];
@@ -332,7 +335,7 @@ const OWAuction=(()=>{
       const load=async()=>{[...tabs.children].forEach((b,k)=>b.classList.toggle('on',['top','new','liked'][k]===sort));grid.replaceChildren(h('p',null,'\u2026'));try{const l=await rpc('da_gallery_q',{p_sort:sort,p_limit:40,p_off:0,p_q:q});grid.replaceChildren(...(l.length?l.map(card):[h('p',null,q?'No doodles match "'+q+'".':'Nothing has sold yet.')]));}catch(e){grid.textContent=friendlyError(e);}};
       inp.value=q;tabs.append(h('button',{class:'da-btn on',onclick:()=>{sort='top';load();}},'Highest price'),h('button',{class:'da-btn',onclick:()=>{sort='new';load();}},'Newest'),h('button',{class:'da-btn',onclick:()=>{sort='liked';load();}},'Most liked'));load();
 }
-    async function mygallery(){cur='mygallery';let all=[],f='all';const resBox=h('div',{class:'da-resl top'});const g2=h('div',{class:'da-gg'}),t2=h('div',{class:'da-3 da-4'});
+    async function mygallery(){cur='mygallery';try{stageSet(await rpc('da_halls_list'));}catch(e){}let all=[],f='all';const resBox=h('div',{class:'da-resl top'});const g2=h('div',{class:'da-gg'}),t2=h('div',{class:'da-3 da-4'});
       root.replaceChildren(bar('#/auction'),h('div',{class:'da-pad'},h('h1',{class:'da-h'},'My gallery'),h('p',{class:'da-fine'},'Everything you drew or bought, and the drawings you liked. Tap a picture to open it.'),promoCards(),h('h2',{class:'da-h2'},'Auction results'),resBox,t2,g2));
       const when=a=>a.status==='sold'?(a.mine?'Sold \u00b7 ':a.bought?'Bought \u00b7 ':'')+fmt(a.paid)+' coins'+(a.ended_at?' \u00b7 '+ago(a.ended_at):''):a.status==='unsold'?'Not sold'+(a.ended_at?' \u00b7 '+ago(a.ended_at):''):'';
       const gcard=a=>{const b=h('button',{class:'da-gc',onclick:()=>detail(a,'mine')},h('div',{class:'da-fr fr-'+(a.frame||'nof')},h('img',{src:pub(a.path),alt:a.title,loading:'lazy',draggable:'false'})),h('b',null,a.title),a.status==='queued'?cdEl(a.ahead,'Starts in about '):a.status==='live'?h('em',{class:'da-cdn'},'On the stage now!'):h('em',null,when(a)),h('small',null,'Art: '+a.artist+(a.liked&&!a.mine&&!a.bought?'  \u2665 liked':'')));
