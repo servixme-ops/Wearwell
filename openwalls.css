@@ -2752,3 +2752,9 @@ html[data-theme=dark] .room .rtitle b{color:#f1f2f7}
 .da-stage[data-glow="1"]{--gl:#f2c14e66}.da-stage[data-glow="2"]{--gl:#ffb02ecc}.da-stage[data-glow="3"]{--gl:#ff7a2ecc}.da-stage[data-glow="4"]{--gl:#ff3d81d9}.da-stage[data-glow="5"]{--gl:#b24dffe6}.da-stage[data-glow="6"]{--gl:#37e6ffff}
 .da-stage[data-glow="4"]::after,.da-stage[data-glow="5"]::after,.da-stage[data-glow="6"]::after{animation-duration:.9s}
 @keyframes dagl{0%,100%{filter:brightness(.8)}50%{filter:brightness(1.4)}}
+/* v739: frames on their own full-width scrolling row; buttons stay small */
+.panel.compact .acts{flex-wrap:wrap;overflow:visible;align-items:flex-start}
+.panel.compact .acts .btn{flex:none;height:34px;min-height:34px;padding:0 12px;align-self:flex-start}
+.panel.compact .acts .da-fg{order:5;flex:0 0 100%;width:100%;min-width:0;display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;margin-top:2px}
+.panel.compact .da-fsw{flex:0 0 74px}
+.panel.compact{max-height:34vh}
