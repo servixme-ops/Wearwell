@@ -537,6 +537,7 @@ window.OWAuction=OWAuction;
 (function(){let au=null,unlocked=false;
   const want=()=>{let on=true;try{on=localStorage.getItem('ow_da_snd_home')!=='0';}catch(e){}return unlocked&&on&&!document.hidden&&!/^#\/auction\/hall\//.test(location.hash);};
   const sync=()=>{try{if(want()){if(!au){au=new Audio('assets/audio/home-theme.mp3');au.loop=true;au.preload='auto';au.volume=.15;}if(au.paused){const p=au.play();if(p&&p.catch)p.catch(()=>{});}}else if(au&&!au.paused)au.pause();}catch(e){}};
-  const unlock=()=>{unlocked=true;sync();};
-  addEventListener('pointerdown',unlock,{once:true});addEventListener('keydown',unlock,{once:true});
+  const unlock=()=>{unlocked=true;sync();if(au&&au.paused)setTimeout(sync,150);};
+  /* phones only allow sound after a finished tap: keep listening, so any later tap starts the tune if it was blocked */
+  ['pointerup','touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,true));
   addEventListener('hashchange',sync);document.addEventListener('visibilitychange',sync);setInterval(sync,1200);})();
