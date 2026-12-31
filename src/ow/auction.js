@@ -1,4 +1,4 @@
-/* ---------- OWAuction: Doodle Auction. Draw a doodle, an owl auctions it, guests bid with pretend coins, winners hang it on their wall. Also the Christmas look of the homepage. ---------- */
+/* ---------- OWAuction: Doodle Auction. Draw a doodle, a British fox auctions it, guests bid with pretend coins, winners hang it on their wall. Also the Christmas look of the homepage. ---------- */
 const OWAuction=(()=>{
   const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data;};
   const fmt=n=>{n=+n||0;for(const[v,s]of[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(n>=v){const x=n/v;return(x>=100?Math.round(x):x>=10?Math.round(x*10)/10:Math.round(x*100)/100)+s;}return String(n);};
