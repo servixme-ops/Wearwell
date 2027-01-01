@@ -198,9 +198,12 @@ const OWHall=(()=>{
     rows.forEach((r,ri)=>{for(let k=0;k<r.n;k++){F.push({r:ri,x:(k+.5+(ri%2?.5:0)*.0)/r.n,y:r.y,s:r.s,t:Math.floor(rnd(0,5)),c:pick(COL),sc:0,ph:rnd(0,6.28),na:rnd(0,6),ae:0,occ:false});}});
     F.forEach(f=>{f.sc=Math.abs(f.x-.5)*1.3+(4-f.r)*.16+Math.random()*.55;});
     const order=[...F].sort((a,b)=>a.sc-b.sc);let count=-1,pad=[],clap=0,raf=0;let me=null;
-    const set=n=>{n=Math.max(0,Math.min(F.length,Math.round(n)));if(n===count)return;count=n;F.forEach(f=>f.occ=false);order.slice(0,n).forEach(f=>f.occ=true);me=F.filter(f=>f.occ&&f.r===3).sort((a,b)=>Math.abs(a.x-.5)-Math.abs(b.x-.5))[0]||order[0]||null;};
-    const api={setCount:set,
-      raise(no){const c=F.filter(f=>f.occ&&f.r>=2);const f=c.length?pick(c):pick(F.filter(q=>q.occ)||F);if(!f)return;pad=pad.filter(p=>p.f!==f);pad.push({f,t:performance.now()/1000,no,hold:rnd(1.5,2.2)});},
+    /* the hall's friendly house bidders each sit as their own figure, with a fixed look, so you can see them in the audience */
+    let hl=[],hk='',hf={};F.forEach(f=>{f.t0=f.t;f.c0=f.c;});
+    const assign=()=>{F.forEach(f=>{f.t=f.t0;f.c=f.c0;f.hb=0;});hf={};if(!hl.length)return;const c=F.filter(f=>f.occ&&f!==me&&f.r>=1).sort((a,b)=>a.x-b.x),used=new Set();hl.forEach((q,i)=>{if(!c.length)return;let k=Math.min(c.length-1,Math.floor((i+.5)*c.length/hl.length));for(let d=0;d<c.length;d++){const j=(k+d)%c.length;if(!used.has(c[j])){k=j;break;}}const f=c[k];if(used.has(f))return;used.add(f);const lk=q.look||{};if(lk.t!=null)f.t=lk.t%5;if(lk.c)f.c=lk.c;f.hb=q.no;hf[q.no]=f;});};
+    const set=n=>{n=Math.max(0,Math.min(F.length,Math.round(n)));if(n===count)return;count=n;F.forEach(f=>f.occ=false);order.slice(0,n).forEach(f=>f.occ=true);me=F.filter(f=>f.occ&&f.r===3).sort((a,b)=>Math.abs(a.x-.5)-Math.abs(b.x-.5))[0]||order[0]||null;assign();};
+    const api={setCount:set,setHouse(list){list=Array.isArray(list)?list:[];const k=list.map(q=>q.no).join(',');if(k===hk)return;hk=k;hl=list;assign();},
+      raise(no){const hx=hf[no];if(hx&&hx.occ){pad=pad.filter(p=>p.f!==hx);pad.push({f:hx,t:performance.now()/1000,no,hold:rnd(1.5,2.2)});return;}const c=F.filter(f=>f.occ&&f.r>=2);const f=c.length?pick(c):pick(F.filter(q=>q.occ)||F);if(!f)return;pad=pad.filter(p=>p.f!==f);pad.push({f,t:performance.now()/1000,no,hold:rnd(1.5,2.2)});},
       applaud(sec){clap=performance.now()/1000+sec;},
       start(alive){const g=cv.getContext('2d');const body=(x,y,s,t)=>{g.beginPath();g.moveTo(x-12*s,y+34*s);g.lineTo(x-12*s,y+9*s);g.arc(x,y+9*s,12*s,Math.PI,0);g.lineTo(x+12*s,y+34*s);g.closePath();g.fill();
           if(t===1){[-1,1].forEach(q=>{g.beginPath();g.arc(x+q*9*s,y-1.5*s,4.6*s,0,7);g.fill();});}
